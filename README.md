@@ -1,0 +1,439 @@
+Reiche der Alten Welt
+Ein strategisches Fantasy-Aufbaubrettspiel mit Helden, Wirtschaft, Magie und Eroberung
+Ich würde die strategische Tiefe des Amiga-Klassikers Fantasy Empires mit der Wirtschaft und dem Handel von Die Siedler von Catan sowie den Produktionsketten der klassischen Die Siedler-Computerspiele verbinden.
+
+Der besondere Reiz wäre, dass jeder Spieler sein Reich vollkommen unterschiedlich entwickeln kann. Während ein Spieler eine gewaltige Armee aufstellt, setzt ein anderer auf wirtschaftliche Überlegenheit und ein dritter auf mächtige Magier, die ganze Landstriche verwüsten können.
+1. Spielübersicht
+Eigenschaft	Konzept
+Spieler	2–6
+Spieldauer	120–240 Minuten
+Alter	Ab 12 Jahren
+Komplexität	Gehobenes Strategiespiel
+Spielfeld	Modular aus Hexagonen
+Interaktion	Handel, Diplomatie, Krieg, Magie
+Glücksfaktor	Mittel
+Spielziel	15 Ruhmespunkte oder militärischer Sieg
+Jeder Spieler übernimmt die Herrschaft über ein kleines Königreich in einer weitgehend unerforschten Fantasywelt.
+
+Zu Beginn besitzt jeder Spieler lediglich ein Dorf, einen Helden, einige Soldaten und einen kleinen Vorrat an Rohstoffen.
+2. Die Spielwelt
+Die Welt wird aus sechseckigen Landschaftsplättchen zusammengesetzt. Dadurch entsteht bei jeder Partie eine neue Karte.
+
+Ein Teil der Welt ist zu Beginn verdeckt und muss erkundet werden.
+Landschaften
+Landschaft	Rohstoff	Besonderheit
+🌲 Wald	Holz	Bonus für Bogenschützen
+🌾 Ebene	Nahrung	Günstiger Siedlungsbau
+⛰️ Gebirge	Erz	Erschwerte Bewegung
+🪨 Hügelland	Stein	Verteidigungsbonus
+🐑 Weideland	Wolle	Tierzucht und Handel
+💰 Goldgebirge	Gold	Selten und umkämpft
+🌋 Vulkan	Rotes Mana	Gefährliche Ereignisse
+🌳 Heiliger Hain	Grünes Mana	Regeneration
+💎 Kristallfeld	Blaues Mana	Arkane Magie
+💀 Sumpf	Schwarzes Mana	Untote und Seuchen
+☀️ Heiligtum	Weißes Mana	Heilung und Schutz
+🏚️ Ruinen	Schätze	Abenteuer für Helden
+🐉 Monsterhöhle	Unterschiedlich	Neutrale Gegner
+🌊 Wasser	Fisch	Schifffahrt
+Kartengröße
+Spieler	Landschaftsfelder
+2	37
+3	61
+4	91
+5–6	127
+Siedlungen werden wie bei Catan auf den Eckpunkten gebaut. Straßen verlaufen entlang der Kanten. Armeen und Helden bewegen sich hingegen auf den Landschaftsfeldern.
+
+Dadurch existieren zwei miteinander verbundene Spielebenen.
+- Wirtschaftsebene mit Siedlungen, Straßen und Handelswegen.
+- Militärebene mit Armeen, Helden, Monstern und Gebietskontrolle.
+3. Wirtschaft und Rohstoffe
+Die Wirtschaft bildet das Fundament jedes Königreiches.
+Grundrohstoffe
+- Holz
+- Stein
+- Erz
+- Nahrung
+- Wolle
+- Gold
+Veredelte Rohstoffe
+Um den Aufbaucharakter der Siedler-Reihe stärker einzubinden, gibt es einfache Produktionsketten.
+Gebäude	Verbrauch	Produktion
+Sägewerk	2 Holz	3 Bretter
+Schmiede	1 Erz + 1 Holz	2 Waffen
+Rüstungsschmiede	2 Erz	1 Rüstung
+Bäckerei	2 Nahrung	3 Proviant
+Weberei	2 Wolle	1 Stoff
+Münzprägerei	2 Erz	1 Gold
+Alchemistenlabor	1 Gold + 1 Mana	1 Trank
+Die Verarbeitung erfolgt automatisch einmal pro Runde, sofern der Spieler sie nutzen möchte.
+Rohstoffproduktion
+Ähnlich wie bei Catan besitzt jedes normale Landschaftsfeld eine Produktionszahl zwischen 2 und 12.
+
+Zu Beginn einer Runde werden dreimal zwei Würfel geworfen. Alle Spieler erhalten entsprechend ihrer angrenzenden Siedlungen Rohstoffe.
+Siedlungsstufe	Ertrag je Treffer
+Dorf	1
+Stadt	2
+Metropole	3
+Um extremes Würfelpech zu vermeiden, darf jeder Spieler zusätzlich einmal pro Runde einen beliebigen eigenen Grundrohstoff aus einem angrenzenden Produktionsfeld erhalten.
+
+Bei einer 7 wird eine Weltereigniskarte gezogen.
+4. Städtebau
+Jede Siedlung besitzt eine begrenzte Anzahl an Bauplätzen. Dadurch müssen sich Städte spezialisieren.
+Stufe	Bauplätze	Baukosten
+Dorf	2	2 Holz, 1 Stein, 1 Nahrung
+Stadt	4	2 Stein, 2 Bretter, 2 Nahrung
+Metropole	6	4 Stein, 3 Bretter, 3 Gold
+Hauptstadt	8	Einmalig, Startposition
+Gebäude
+Wirtschaft
+Gebäude	Effekt
+Marktplatz	Verbesserter Rohstofftausch
+Lagerhaus	Schützt vor Plünderung
+Bauernhof	Zusätzliche Nahrung
+Sägewerk	Produziert Bretter
+Schmiede	Produziert Waffen
+Hafen	Überseehandel und Schiffe
+Militär
+Gebäude	Effekt
+Kaserne	Rekrutierung von Infanterie
+Schießplatz	Rekrutierung von Bogenschützen
+Stallungen	Rekrutierung von Kavallerie
+Werkstatt	Belagerungsmaschinen
+Stadtmauer	Erhöhte Verteidigung
+Festung	Stationierung zusätzlicher Truppen
+Magie und Helden
+Gebäude	Effekt
+Taverne	Helden anwerben
+Magierturm	Arkane Zauber erforschen
+Tempel	Kleriker und Heilmagie
+Druidenzirkel	Naturmagie
+Nekropole	Untote beschwören
+Bibliothek	Zusätzliche Forschung
+Portal	Transport zwischen eigenen Portalen
+5. Die Völker
+Jedes Volk besitzt eigene Fähigkeiten, besondere Gebäude und eine einzigartige Militäreinheit.
+Volk	Stärke	Schwäche	Spezialeinheit
+Menschen	Handel und Flexibilität	Keine extreme Spezialisierung	Paladin
+Elfen	Magie und Fernkampf	Teure Truppen	Waldläufer
+Zwerge	Bergbau und Verteidigung	Langsame Armeen	Runenkrieger
+Orks	Schnelle Expansion	Schwächere Wirtschaft	Berserker
+Untote	Wiederbelebung	Anfällig für heilige Magie	Todesritter
+Echsenmenschen	Sümpfe und Naturmagie	Nachteile im Gebirge	Riesenechse
+Beispiel – Zwerge
+- Gebirge produzieren bei einem Treffer zusätzlich ein Erz, maximal einmal pro Produktionswurf.
+- Gebirge kosten keine zusätzliche Bewegung.
+- Stadtmauern sind günstiger.
+- Kavallerie steht nur eingeschränkt zur Verfügung.
+- Runenkrieger besitzen Magieresistenz.
+6. Helden – das Herzstück von Fantasy Empires
+Helden sollen einen wesentlich höheren Stellenwert besitzen als in klassischen Eroberungsbrettspielen.
+
+Jeder Held besitzt eine eigene Charakterkarte, Erfahrungspunkte, Ausrüstung und individuelle Fähigkeiten.
+Heldenklassen
+Klasse	Funktion
+Krieger	Führt Armeen und kämpft gegen Monster
+Magier	Offensive und strategische Zauber
+Druide	Naturmagie und Kreaturenbeschwörung
+Kleriker	Heilung, Schutz und Wiederbelebung
+Schurke	Spionage, Diebstahl und Sabotage
+Waldläufer	Erkundung und Monsterjagd
+Nekromant	Erschaffung untoter Armeen
+Händler	Wirtschaft und diplomatische Vorteile
+Beispiel einer Heldenkarte
+🧙 Aldemar der Flammenrufer
+Klasse Magier · Stufe 3
+Attribut	Wert
+Kampfkraft	2
+Verteidigung	2
+Magiekraft	5
+Bewegung	3
+Lebenspunkte	6
+Führungsstärke	4
+Spezialfähigkeit – Meister des Feuers
+
+Der erste Feuerzauber jeder Runde kostet ein rotes Mana weniger.
+
+Ausrüstung
+- Stab der Glut
+- Mantel des Reisenden
+- Ein freier Artefaktplatz
+Helden können bis Stufe 10 aufsteigen und erhalten dabei neue Fähigkeiten.
+Heldenmissionen
+Wie bei Fantasy Empires können Helden unabhängig von den eigenen Armeen auf Missionen geschickt werden.
+Mission	Schwierigkeit	Mögliche Belohnung
+Ruine untersuchen	Leicht	Gold, Erfahrung
+Karawane beschützen	Leicht	Rohstoffe
+Verlorenen Tempel erkunden	Mittel	Zauberspruch
+Feindliche Stadt infiltrieren	Mittel	Informationen
+Monsterhöhle säubern	Mittel	Artefakt
+Drachen töten	Schwer	Legendärer Gegenstand
+Dämonenportal schließen	Sehr schwer	2 Ruhmespunkte
+Ein Held kann während einer Mission verwundet, gefangen genommen oder getötet werden.
+7. Das Magiesystem
+Hier würde ich mich besonders stark am Spielgefühl von Fantasy Empires orientieren.
+
+Magie wird über die gesamte Weltkarte eingesetzt. Ein mächtiger Magier kann dadurch Einfluss auf einen weit entfernten Krieg nehmen, ohne selbst vor Ort zu sein.
+Die fünf Manafarben
+Mana	Schule	Schwerpunkt
+🔴 Rot	Elementarmagie	Zerstörung
+🔵 Blau	Arkane Magie	Kontrolle und Manipulation
+🟢 Grün	Naturmagie	Wachstum und Beschwörung
+⚪ Weiß	Göttliche Magie	Heilung und Schutz
+⚫ Schwarz	Dunkle Magie	Tod, Flüche und Seuchen
+Mana wird durch kontrollierte magische Orte, Gebäude, Helden und Artefakte erzeugt.
+
+Es kann über mehrere Runden angespart werden.
+Beispielzauber
+🔴 Elementarmagie
+Zauber	Kosten	Wirkung
+Blitzschlag	2 🔴	Eine normale Einheit vernichten
+Feuerball	4 🔴	Zwei Einheiten treffen
+Feuersturm	7 🔴	Bis zu vier Einheiten treffen
+Meteor	10 🔴	Armee und Gebäude beschädigen
+Vulkanausbruch	15 🔴	Ein Gebiet vorübergehend unbewohnbar machen
+🟢 Naturmagie
+Zauber	Kosten	Wirkung
+Fruchtbarkeit	2 🟢	Zusätzliche Nahrung
+Wuchernde Wurzeln	3 🟢	Armee immobilisieren
+Wolfsrudel	4 🟢	Zwei temporäre Einheiten
+Waldwachstum	6 🟢	Ebene in Wald verwandeln
+Erwachen der Wälder	12 🟢	Mächtige Baumwesen beschwören
+⚫ Dunkle Magie
+Zauber	Kosten	Wirkung
+Fluch	2 ⚫	Kampfkraft reduzieren
+Tote erwecken	3 ⚫	Gefallene als Skelette zurückholen
+Seuche	6 ⚫	Verluste und Produktionsausfall
+Hungersnot	8 ⚫	Nahrungsproduktion blockieren
+Armee der Toten	14 ⚫	Sechs untote Einheiten beschwören
+🔵 Arkane Magie
+- Teleportation
+- Gegenzauber
+- Unsichtbarkeit
+- Magische Barriere
+- Gedankenkontrolle
+- Portalerschaffung
+⚪ Göttliche Magie
+- Heilung
+- Segnung
+- Wiederbelebung
+- Heiliges Schild
+- Vertreibung der Untoten
+- Göttliche Intervention
+Besonders interessant – kombinierte Zauber
+Mächtige Zauber benötigen mehrere Manafarben.
+Zauber	Kosten	Wirkung
+Kettenblitz	4 🔴 + 2 🔵	Mehrere benachbarte Armeen treffen
+Blutregen	4 ⚫ + 3 🔴	Verluste und Moralverlust
+Wiedergeburt	5 ⚪ + 3 🟢	Gefallenen Helden zurückholen
+Weltentor	6 🔵 + 4 🟢	Dauerhaftes Portal errichten
+Sonnenfinsternis	6 ⚫ + 6 🔵	Magieproduktion der Gegner reduzieren
+Um übermächtige Magie zu verhindern, benötigt jeder Zauber einen entsprechend ausgebildeten Helden. Außerdem können Gegner mit Gegenzaubern oder Schutzgebäuden reagieren.
+8. Militär und Armeen
+Anstatt Hunderte einzelne Miniaturen aufzustellen, würde ich mit Armeefiguren und separaten Armeetableaus arbeiten.
+
+Auf der Karte steht beispielsweise eine rote Fahne mit der Nummer 3. Auf dem zugehörigen Tableau befindet sich die tatsächliche Zusammensetzung dieser Armee.
+Einheiten
+Einheit	Angriff	Verteidigung	Bewegung	Kosten
+Miliz	1	1	2	1 Nahrung
+Speerträger	2	3	2	1 Waffe
+Schwertkämpfer	3	3	2	1 Waffe, 1 Rüstung
+Bogenschütze	3	1	2	1 Holz, 1 Waffe
+Ritter	5	4	3	2 Gold, 1 Waffe, 1 Rüstung
+Katapult	6	1	1	2 Bretter, 2 Erz
+Kampfmagier	4	2	2	3 Gold, 2 Mana
+Drache	8	7	4	Spezialbedingung
+Unterhalt
+Große Armeen benötigen eine funktionierende Wirtschaft.
+- Je drei reguläre Einheiten kosten eine Nahrung pro Runde, aufgerundet.
+- Ritter kosten zusätzlich Gold.
+- Untote benötigen schwarzes Mana anstelle von Nahrung.
+- Unversorgte Armeen verlieren Kampfkraft und schließlich Einheiten.
+Dadurch kann ein wirtschaftlich geschickter Spieler einen militärisch überlegenen Gegner durch die Unterbrechung seiner Versorgung besiegen.
+9. Kampfsystem
+Das Kampfsystem sollte taktisch sein, aber auch bei großen Schlachten höchstens wenige Minuten dauern.
+
+Eine Schlacht besteht aus fünf Phasen.
+1. Zauber und Heldenfähigkeiten
+2. Fernkampf
+3. Kavallerieangriff
+4. Nahkampf
+5. Moral und Rückzug
+Würfelmechanik
+Jede Einheit würfelt einen sechsseitigen Würfel. Ist das Ergebnis kleiner oder gleich ihrem Angriffswert, erzielt sie einen Treffer.
+
+Der Verteidiger darf entsprechend seinem Verteidigungswert einen Rettungswurf durchführen.
+
+Einheiten mit Werten über 6 erhalten zusätzliche Würfel für den überzähligen Wert.
+Taktische Vorteile
+Situation	Vorteil
+Speerträger gegen Kavallerie	+2 Angriff
+Bogenschützen im Wald	+1 Angriff
+Verteidigung im Gebirge	+1 Verteidigung
+Angriff über einen Fluss	−1 Angriff
+Stadtmauer	Zusätzliche Trefferpunkte
+Angriff aus mehreren Richtungen	+1 Angriff in der ersten Runde
+Rettungswürfe gelingen höchstens bei einer 5. So bleiben auch schwer gepanzerte Einheiten verwundbar.
+10. Handel und Diplomatie
+Der freie Handel von Catan sollte ein wesentlicher Bestandteil bleiben.
+
+Spieler dürfen miteinander handeln und Verträge abschließen.
+Handelbare Güter
+- Rohstoffe
+- Gold
+- Mana
+- Artefakte
+- Söldner
+- Informationen
+- Durchmarschrechte
+Diplomatische Verträge
+Vertrag	Effekt
+Handelsabkommen	Zusätzliche Einnahmen durch verbundene Städte
+Nichtangriffspakt	Frieden für eine festgelegte Rundenzahl
+Militärbündnis	Gemeinsame Verteidigung
+Forschungsabkommen	Austausch von Zaubersprüchen
+Tributvertrag	Regelmäßige Zahlungen für Frieden
+Verträge werden mit Vertragsplättchen festgehalten. Ein Vertragsbruch ist möglich, kostet aber zwei Ruhmespunkte.
+
+Damit entsteht Raum für politische Intrigen, wechselnde Bündnisse und Verrat.
+11. Die lebendige Spielwelt
+Ein Problem vieler Eroberungsspiele ist, dass schwächere Spieler früh ausscheiden und anschließend lange zusehen müssen.
+
+Deshalb würde ich eine unabhängige Bedrohung einbauen, die alle Spieler betrifft.
+Die Bedrohungsleiste
+Mit jeder Runde steigt die Bedrohung der Welt.
+Bedrohungsstufe	Ereignis
+1–3	Räuber und kleinere Monster
+4–6	Monster beginnen sich auszubreiten
+7–9	Untote Armeen erscheinen
+10–12	Drachen erwachen
+13–15	Dämonenportale öffnen sich
+16	Der Weltenverschlinger erscheint
+Die Spieler können gemeinsam gegen diese Bedrohungen vorgehen oder versuchen, ihre Konkurrenten die Probleme lösen zu lassen.
+Weltereigniskarten
+Beispiele wären:
+- Goldrausch – Goldminen produzieren doppelt.
+- Harter Winter – Armeen benötigen zusätzliche Nahrung.
+- Orkinvasion – Eine neutrale Armee erscheint am Kartenrand.
+- Magischer Sturm – Alle Manaquellen produzieren doppelt.
+- Erdbeben – Straßen und Gebäude können beschädigt werden.
+- Wandernder Händler – Seltene Artefakte stehen zum Verkauf.
+- Drachenflug – Ein Drache zieht über die Karte und plündert Siedlungen.
+- Königsturnier – Helden können gegeneinander antreten.
+12. Forschung und Entwicklung
+Jeder Spieler besitzt einen eigenen Forschungsbaum mit fünf Bereichen.
+#chatgpt-mermaid-_r_o0_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_o0_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_o0_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_o0_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-_r_o0_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-_r_o0_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_o0_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_o0_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_o0_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_o0_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_o0_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_o0_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_o0_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_o0_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;}#chatgpt-mermaid-_r_o0_ p{margin:0;}#chatgpt-mermaid-_r_o0_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_o0_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_o0_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_o0_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_o0_ .label text,#chatgpt-mermaid-_r_o0_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_o0_ .node rect,#chatgpt-mermaid-_r_o0_ .node circle,#chatgpt-mermaid-_r_o0_ .node ellipse,#chatgpt-mermaid-_r_o0_ .node polygon,#chatgpt-mermaid-_r_o0_ .node path{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-_r_o0_ .rough-node .label text,#chatgpt-mermaid-_r_o0_ .node .label text,#chatgpt-mermaid-_r_o0_ .image-shape .label,#chatgpt-mermaid-_r_o0_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_o0_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_o0_ .rough-node .label,#chatgpt-mermaid-_r_o0_ .node .label,#chatgpt-mermaid-_r_o0_ .image-shape .label,#chatgpt-mermaid-_r_o0_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_o0_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_o0_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_o0_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-_r_o0_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-_r_o0_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-_r_o0_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_o0_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-_r_o0_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_o0_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-_r_o0_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-_r_o0_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_o0_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-_r_o0_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_o0_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-_r_o0_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_o0_ .icon-shape,#chatgpt-mermaid-_r_o0_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-_r_o0_ .icon-shape p,#chatgpt-mermaid-_r_o0_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-_r_o0_ .icon-shape .label rect,#chatgpt-mermaid-_r_o0_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-_r_o0_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_o0_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_o0_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-_r_o0_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_o0_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_o0_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_o0_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_o0_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_o0_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_o0_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_o0_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_o0_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-_r_o0_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_o0_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_o0_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_o0_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_o0_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_o0_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_o0_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_o0_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-_r_o0_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-_r_o0_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_o0_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_o0_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-_r_o0_ .node rect,#chatgpt-mermaid-_r_o0_ .node circle,#chatgpt-mermaid-_r_o0_ .node ellipse,#chatgpt-mermaid-_r_o0_ .node polygon,#chatgpt-mermaid-_r_o0_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_o0_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_o0_ .mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2px,2px;}#chatgpt-mermaid-_r_o0_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_o0_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-_r_o0_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;}KönigreichWirtschaftMilitärMagieKulturErkundungHandelsgildenBankwesenBerufssoldatenBelagerungstechnikManaspeicherMeisterzauberUniversitätenWeltwunderKartografieExpeditionen
+Jede Forschungsrichtung bietet drei bis fünf Entwicklungsstufen. Forschung kostet Gold und gegebenenfalls weitere Rohstoffe.
+
+Ein Spieler wird innerhalb einer normalen Partie kaum alle Bereiche vollständig entwickeln können.
+13. Rundenablauf
+Eine Runde entspricht einer Jahreszeit.
+Phase 1 – Produktion
+- Produktionswürfel werfen.
+- Rohstoffe verteilen.
+- Mana erzeugen.
+- Produktionsgebäude verwenden.
+Phase 2 – Handel und Diplomatie
+Alle Spieler dürfen gleichzeitig miteinander handeln und verhandeln.
+Phase 3 – Aktionen
+Jeder Spieler erhält zunächst vier Aktionspunkte. Die Spieler führen reihum jeweils eine Aktion aus, bis alle gepasst oder ihre Punkte verbraucht haben.
+Aktion	Aktionspunkte
+Bis zu zwei Straßen bauen	1
+Siedlung gründen	1
+Gebäude errichten	1
+Stadt ausbauen	1
+Bis zu drei Einheiten rekrutieren	1
+Armee bewegen und gegebenenfalls kämpfen	1
+Helden bewegen und Mission ausführen	1
+Zauber wirken	1
+Technologie erforschen	1
+Helden anwerben	1
+Phase 4 – Weltphase
+- Monster bewegen sich.
+- Neutrale Armeen greifen an.
+- Bedrohungsleiste steigt.
+- Zeitlich begrenzte Effekte werden aktualisiert.
+Phase 5 – Versorgung
+- Armeeunterhalt bezahlen.
+- Verwundete Helden regenerieren.
+- Ruhmespunkte überprüfen.
+- Startspieler wechseln.
+Durch die abwechselnden Einzelaktionen bleiben die Wartezeiten überschaubar.
+14. Siegbedingungen
+Besonders wichtig wäre mir, dass ein Spieler auch ohne große militärische Eroberungen gewinnen kann.
+
+Wer am Ende einer Runde mindestens 15 Ruhmespunkte und die meisten Punkte besitzt, gewinnt.
+Errungenschaft	Ruhmespunkte
+Dorf	1
+Stadt	2
+Metropole	3
+Größtes Handelsnetz	2
+Mächtigste Armee	2
+Mächtigster lebender Held	2
+Vollständiger Forschungszweig	2
+Legendäres Artefakt	1
+Besiegter Drache	2
+Errichtetes Weltwunder	3
+Kontrollierte fremde Hauptstadt	3
+Erfüllter geheimer Auftrag	1–3
+Siedlungswerte ersetzen sich beim Ausbau.
+Alternative Siege
+- Militärsieg: Kontrolle über die Mehrheit aller ursprünglichen Hauptstädte für zwei aufeinanderfolgende Runden.
+- Magiesieg: Errichtung des Turms der fünf Elemente und Vollendung eines dreiründigen Rituals.
+- Wirtschaftssieg: Errichtung der Handelsmetropole und Anhäufung von 40 Gold bei mindestens drei aktiven Handelsrouten.
+- Legendärer Sieg: Vernichtung des Weltenverschlingers durch einen eigenen Helden mit drei legendären Artefakten.
+15. Beispiel einer Spielsituation
+Vier Spieler befinden sich in Runde neun.
+🔴 Das Menschenreich
+Besitzt fünf Städte und kontrolliert den größten Teil des Handels. Es verfügt über enorme Goldreserven, aber nur über eine kleine Armee.
+🔵 Das Zwergenreich
+Kontrolliert die Gebirge und produziert große Mengen an Waffen und Rüstungen. Seine Festungen gelten als nahezu uneinnehmbar.
+🟢 Das Elfenreich
+Hat zwei hochstufige Druiden und kontrolliert drei grüne Manaquellen. Es kann innerhalb einer Runde eine Armee aus Waldwesen erschaffen.
+⚫ Das Reich der Untoten
+Hat heimlich zwölf schwarze Mana angespart und bereitet eine Invasion vor.
+
+Der Nekromant belegt die größte Menschenstadt mit einer Seuche. Gleichzeitig marschiert seine Armee über die Grenze.
+
+Die Menschen bezahlen die Zwerge mit sechs Gold für militärische Unterstützung. Die Elfen bieten an, die untote Armee durch Wurzeln aufzuhalten, verlangen dafür allerdings die Kontrolle über einen heiligen Hain.
+
+Während die Spieler verhandeln, erwacht im Norden ein Drache und bedroht die einzigen beiden Goldminen der Menschen.
+
+Genau solche Situationen sollten den Kern des Spiels bilden.
+16. Benötigtes Spielmaterial
+Für eine umfangreiche Grundversion mit vier Spielern:
+Material	Anzahl
+Landschaftshexagone	91
+Siedlungsfiguren	40
+Straßen	100
+Armeefiguren	24
+Heldenfiguren	24
+Einheitenplättchen	180
+Gebäudeplättchen	120
+Heldenkarten	32
+Zauberkarten	75
+Artefaktkarten	50
+Abenteuerkarten	60
+Ereigniskarten	50
+Geheime Aufträge	24
+Rohstoffmarker	300
+Manamarker	100
+Spielertableaus	4
+Armeetableaus	24
+Würfel	12
+17. Was ich für einen ersten Prototyp vereinfachen würde
+Das vollständige Konzept dürfte spielerisch in Richtung eines großen 4X-Strategiespiels gehen. Für einen ersten spielbaren Prototyp würde ich die Komplexität gezielt reduzieren.
+Mechanik	Erster Prototyp	Vollversion
+Völker	4	6
+Landschaftsfelder	61	91–127
+Rohstoffarten	5	6 + Veredelung
+Manafarben	5	5
+Heldenklassen	4	8
+Einheitentypen	5	8+
+Zaubersprüche	25	75
+Gebäudetypen	10	25+
+Forschung	9 Technologien	20+
+Spieldauer als Ziel	90–150 Min.	120–240 Min.
+Die genannten Kosten, Kampfwerte und Siegbedingungen sind erste Entwurfswerte und müssen durch Testpartien ausbalanciert werden.
+
+Meine wichtigste Designentscheidung wäre, die Helden und die strategische Magie bereits im ersten Prototyp vollständig als zentrale Mechaniken einzubauen. Gerade die Möglichkeit, über mehrere Runden Mana anzusparen, Helden auf Abenteuer zu schicken und anschließend mit einem gewaltigen Zauber den Verlauf eines Krieges zu verändern, macht für mich den besonderen Reiz von Fantasy Empires aus.
