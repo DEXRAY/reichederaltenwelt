@@ -1,0 +1,418 @@
+// Original line drawings. All sprites share one SVG definition sheet.
+const Art = (() => {
+  const colors = ['#d23d35', '#317bdc', '#318d55', '#a15cc8', '#e38124', '#1aa2af'];
+  const glyphs = {
+    users:
+      'M8 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8M1 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 4a3.6 3.6 0 0 1 0 7m2 3q5 1 5 7',
+    book: 'M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4q-6-1-10 2v15M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1',
+    swords:
+      'M3 2l4 1 13 14-3 3L3 6zM14 21l7-7m-2 5 3 3M10 14l-4 5-2-2 4-5m6-4 4-5 4-1-1 5-5 4M3 14l7 7M5 19l-3 3',
+    shuffle: 'M2 6h3c6 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3q2 0 4-3M15 8q1-2 4-2h3m-4-4 4 4-4 4',
+    arrow: 'M3 12h17m-7-7 7 7-7 7',
+    down: 'M5 9l7 7 7-7',
+    back: 'M21 12H4m7-7-7 7 7 7',
+    close: 'M5 5l14 14m0-14L5 19',
+    edit: 'M15 5l4 4M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z',
+    full: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+    menu: 'M3 6h18M3 12h18M3 18h18',
+    log: 'M19 18V6a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v2h5M5 3q2 1 2 4v11a3 3 0 0 0 3 3h10q2 0 2-4H12q0 4-2 4M10 8h6m-6 4h5',
+    crown: 'M5 16 2 5l6 5 4-7 4 7 6-5-3 11zM5 20h14',
+    shield: 'M12 2Q7 5 3 5q0 14 9 17 9-3 9-17-4 0-9-3zM12 6v12m-5-8h10',
+    move: 'M2 22 17 7m-4 14 8-18L3 11l8 2z',
+    build: 'M14 3h5l3 3-4 4-2-2-3 3-4-4zM10 4 5 3 2 6l5 1 6 6 3-3M9 10 2 19l3 3 8-10',
+    magic: 'M12 1q1 10 8 11-7 1-8 11-1-10-9-11 8-1 9-11zM20 2v5m-2-2h4M4 17v5m-2-3h4',
+    harvest:
+      'M2 22 17 7M15 9q-1-7 7-7 0 8-7 7M11 13Q6 10 10 4q5 3 1 9 4-4 9 0-6 4-9 0M6 18q-5-3-2-9 5 3 2 9 4-4 9 0-6 4-9 0',
+    trade: 'M3 8h18l-5-5M21 16H3l5 5',
+    pass: 'M4 5v14l11-7zM20 5v14',
+    die: 'M6 2h12q4 0 4 4v12q0 4-4 4H6q-4 0-4-4V6q0-4 4-4M7 7h.5m9.5 0h.5M7 17h.5m9.5 0h.5M12 12h.5',
+    plus: 'M5 12h14M12 5v14',
+    minus: 'M5 12h14',
+    check: 'M3 13l6 6L21 5',
+    road: 'M7 22Q-3 13 14 10q8-1 1-8M16 22Q4 16 18 13q10-2 0-11',
+    town: 'M3 21V4h3v3h3V4h6v3h3V4h3v17H3M9 21v-6a3 3 0 0 1 6 0v6',
+    up: 'M12 21V5m-7 7 7-7 7 7M4 2h16',
+    home: 'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
+    star: 'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
+    target: 'M12 4a8 8 0 1 1 0 16 8 8 0 1 1 0-16M12 1v6m0 10v6M1 12h6m10 0h6',
+    info: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 16v-5m0-4v.5',
+  };
+  const icon = (key) =>
+    `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[key]}"/></svg>`;
+  const use = (id, x = 0, y = 0, scale = 1) =>
+    `<use href="#${id}" transform="translate(${x} ${y}) scale(${scale})"/>`;
+  const emblems = [
+    'M0-15l3 4 6 1-2 3 3 4 4 1-3 4H5l-1 3 5 4-9 6-1-6-8 3 2-6-7 1 4-6-5-1 6-6-4-1 8-2zM2-6l3 2-1-2z',
+    'M0-11l4 5 12-6-3 7-8 4 9-2-4 6-6 1 5 5-6-1-3 7-3-7-6 1 5-5-6-1-4-6 9 2-8-4-3-7 12 6z',
+    'M0-15L5-4l8-5-3 10-7 4 1 8-4 3-4-3 1-8-7-4-3-10 8 5z',
+    'M0-15l5 10 10 3L6 3 0 14-6 3l-9-5 10-3zM0-6l-3 5 3 6 3-6z',
+    'M0-15l13 7-2 9-3-5-5 7v9h-6V3l-5-7-3 5-2-9z',
+    'M0-16l3 7 8-3-3 8 7 4-7 3 3 8-8-3-3 7-3-7-8 3 3-8-7-3 7-4-3-8 8 3z',
+  ];
+  function crest(i) {
+    return `<svg class="crest" viewBox="-25 -27 50 56" aria-hidden="true" style="color:${colors[i]}">
+    <path d="M-22-20Q-11-20 0-25Q11-20 22-20L20 3Q19 16 0 26Q-19 16-20 3Z" fill="currentColor" stroke="url(#metal)" stroke-width="3"/>
+    <path d="M0-22Q10-18 20-18L18 3Q16 15 0 23" fill="#260d19" opacity=".23"/>
+    <path d="${emblems[i]}" fill-rule="evenodd" fill="#fff2c3" stroke="#744127" stroke-width=".6"/></svg>`;
+  }
+  const gems = { red: '#f0673a', green: '#56d884', blue: '#46b7f9', white: '#fcf1ce', dark: '#ab7ae6' };
+  const goods = {
+    wood: '<path fill="#9d5931" d="M1 13 14 3l5 3-2 5-11 9zM8 17l11-9 4 3-1 5-11 7z"/><path fill="#f3bf74" d="M1 13l5 1 2 4-2 2-4-2zM8 17l5 1 1 4-3 1-3-3z"/>',
+    stone:
+      '<path fill="#b4bfc4" d="M1 15 6 7l7-1 3 6 4 1 3 6-6 3L4 20z"/><path fill="#6c818e" d="m3 16 7 1 6-5-3 7-7 1zm10 3 7-6 2 6-5 2z"/>',
+    food: '<path d="M3 23 19 6" stroke="#e9b64c" stroke-width="2"/><path fill="#ffc952" d="M6 19Q1 15 3 9q6 3 4 8Q11 12 16 17q-4 4-10 2M11 14Q6 10 8 4q6 3 4 8Q16 7 21 12q-4 4-10 2M14 10Q12 2 22 1q-1 8-8 9"/>',
+    ore: '<path fill="#7397ba" d="M1 16 6 6l10-4 4 6 3 8-9 6-9-2z"/><path fill="#374b72" d="m7 6 2 8-4 6 9 2-2-8 5-9 3 4-1 7-5 6-2-9z"/>',
+    gold: '<ellipse fill="#c98619" cx="12" cy="14" rx="10" ry="9"/><circle fill="#ffd152" cx="12" cy="11" r="9.5"/><path d="m12 4 5 7-5 6-5-6z" fill="#d8841d"/>',
+  };
+  function item(key) {
+    return `<svg class="item" viewBox="0 0 24 24" stroke="#372528" stroke-linejoin="round" stroke-width="1" aria-hidden="true">${goods[key] || `<path d="M12 1 21 10 12 23 3 10Z" fill="${gems[key]}"/><path fill="#fff" opacity=".6" stroke="none" d="m12 2-2 9-6-1z"/><path fill="#14152c" opacity=".35" stroke="none" d="m12 22 3-12 5 .5z"/>`}</svg>`;
+  }
+  const palette = {
+    food: ['#ffe08a', '#dfa038'],
+    wood: ['#9cc871', '#449268'],
+    stone: ['#c0ce87', '#7fa269'],
+    ore: ['#bfced1', '#6f929e'],
+    gold: ['#efd080', '#c19050'],
+    ruin: ['#dbd17c', '#90ae61'],
+    red: ['#e79659', '#ac4c3b'],
+    green: ['#c6e872', '#4cb580'],
+    blue: ['#87e2e8', '#388bb5'],
+    white: ['#fff0b0', '#daa96e'],
+    dark: ['#c2a2d4', '#805990'],
+    dragon: ['#bf8362', '#724751'],
+  };
+  const tree = (x, y, s) => use('fir', x, y, s);
+  const rock = (x, y, s) => use('rock', x, y, s);
+  const stroke = 'stroke="#283d3a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+  const hex = 'M0-57.735 50-28.8675V28.8675L0 57.735-50 28.8675V-28.8675Z';
+  const sprites = `
+    <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#ffec99"/><stop offset=".5" stop-color="#cf9139"/><stop offset="1" stop-color="#f0c66f"/></linearGradient>
+    <path id="hex" d="${hex}"/>
+    <clipPath id="crop"><use href="#hex"/></clipPath>
+    <g id="fir" ${stroke}>
+      <ellipse cx="1" cy="2" rx="13" ry="3" fill="#173f36" stroke="none" opacity=".38"/>
+      <path d="M-2-10h4V3h-4z" fill="#a86832"/>
+      <path fill="#196047" d="M0-40-8-23l3-1-7 12 5-2L-15-3q15 6 30 0L7-14l5 2-7-12 3 1z"/>
+      <path fill="#449550" stroke="none" d="M0-38-6-24l6-3-10 13 9-3-11 13 9-2 2 3 4-9-4-1 3-9-3 1z"/>
+      <path fill="#bad065" stroke="none" d="M-1-36-6-25l4-3zm-4 15-5 7 5-3zm-2 11-5 6 7-4z"/>
+    </g>
+    <g id="rock" ${stroke}>
+      <path fill="#778384" d="M-19-4-13-18-3-24 11-22 20-8 16 0-4 3z"/>
+      <path fill="#c1c3ac" d="M-19-4-13-18-3-24 11-22 5-14-6-11-4 3z"/>
+      <path d="M5-14 16 0M-6-11l-7-7" fill="none"/>
+      <path d="M-13-18-3-24l14 2-9 4z" fill="#fcf1cf" stroke="none"/>
+    </g>
+    <g id="peak" ${stroke}>
+      <path fill="#647b8d" d="M-33 0-23-15-9-43 0-56 12-31 31-4 20 1-7 4z"/>
+      <path fill="#a9b5b5" d="M-33 0-23-15-9-43 0-56-1-35-9-21-6-15-19 1z"/>
+      <path fill="#475e70" stroke="none" d="M10-26 28-4 20-7 15-5zM0-31 11-7 2-15-5-12z"/>
+      <path fill="#fff8e4" d="M-18-24-9-43 0-56 12-31l5 7-11-6-2 7-7-9-7 10-1-6z"/>
+      <path d="M-24-6-14-21m4 18 6-7M3-6l4 5" fill="none"/>
+    </g>
+    <g id="pillar" ${stroke}>
+      <path fill="#f3d9a1" d="M-9-2v-5h3v-21h-2v-5H8v5H6v21h3v5z"/>
+      <path fill="#a88057" stroke="none" d="M1-32h6v3H5v22H2v-18l-7-2H1z"/>
+      <path d="M-6-7H6M-6-28H6m-11 8 6 2-3 6" fill="none"/>
+    </g>
+    <g id="crystal" ${stroke}>
+      <path fill="#3ba5ec" d="M-10-8-8-33 0-46 9-29 7 0z"/>
+      <path fill="#a7ffff" d="M-10-8-8-33 0-46 2-27-1-4z"/>
+      <path fill="#eaffff" d="M-8-33 0-46 2-27z"/>
+    </g>
+    <g id="wood" ${stroke}>
+      ${tree(-17, -8, 0.85) + tree(8, -10, 0.85) + tree(23, 5, 1.05) + tree(-28, 12, 1.03) + tree(-3, 12, 1.27) + tree(13, 23, 0.87) + tree(-16, 23, 0.8)}
+    </g>
+    <g id="stone" ${stroke}>
+      <path fill="#90aa62" stroke="#688552" d="M-50 0q25-31 49-20 27-27 56 13l-2 15-99 11z"/>
+      <path fill="#cdd785" stroke="none" d="M-50-1q29-32 56-13Q-18-20-50 9M1-19q21-24 47 5Q17-33 0-10"/>
+      ${tree(-23, 3, 0.78) + tree(29, 1, 0.6) + rock(0, 6, 1.2) + rock(20, 14, 0.91) + rock(-21, 15, 0.8) + rock(-4, 20, 0.55)}
+    </g>
+    <g id="ore">
+      ${use('peak', 18, 8, 0.9) + use('peak', -18, 11, 0.83) + use('peak', 0, 17, 1.15) + tree(-28, 18, 0.61) + tree(27, 17, 0.51) + rock(12, 21, 0.36)}
+    </g>
+    <g id="food" stroke="#975c22" stroke-width="1.4" stroke-linejoin="round">
+      <path fill="#f0b739" d="M-52-16Q-13-17 52 19V41L-30 52-56 29Z"/>
+      <path d="M-52-9Q-25-10 45 29M-52-1Q-23 0 29 35M-52 8Q-23 13 14 41M-52 18Q-22 27-1 46M-10-10q27-11 62-9M5-4q21-9 52-7M22 4q17-7 33-6" fill="none" stroke="#ffd971" stroke-width="5"/>
+      <path fill="#92a04e" d="M-51-17Q-30-28-9-14Q31-37 52-20L8-14l-20 4z"/>
+      <path fill="#e6c690" d="M-14 12-10-19H7L12 12Z"/>
+      <path fill="#99603a" d="M4-15H7L12 12H4zM-5 12V6q3-5 6 0v6z"/>
+      <path fill="#b84427" d="M-16-15-3-31 12-15z"/>
+      <g transform="translate(-2 -11) rotate(-32)" stroke="#62391f">
+        <path fill="#fff4c4" d="M0 0V-26H7V-6H0M0 0V26H-7V6H0M0 0H26V7H6V0M0 0H-26V-7H-6V0"/>
+        <circle r="3" fill="#653b24"/>
+      </g>
+    </g>
+    <g id="gold" ${stroke}>
+      ${rock(-19, 0, 1.1) + rock(4, -6, 1.42) + rock(23, 4, 0.93)}
+      <path fill="#3d3131" d="M-15 10V-13L-8-20H6L15-12V10z"/>
+      <path fill="#91522b" d="M-20 11v-24h-3v-8h46v8h-3v24h-6v-24h-28v24z"/>
+      <path d="M-7 4-17 25M7 4 17 25M-11 11h22M-15 19h30" fill="none" stroke-width="3.5"/>
+      <path fill="#ffcf31" d="M11 16l3-9 8-2 3-7 9 3 4 11-10 5-3 5zM-37 12l5-8 10-2 4 8-5 7z"/>
+      <path d="M15 9l7-3 4 6m1-12 5 2m-65 8 5-5" fill="none" stroke="#fff9a6" stroke-width="3"/>
+    </g>
+    <g id="ruin" ${stroke}>
+      <path fill="#bdad7b" d="M-32 8h63v6l6 5-59 2-13-5z"/>
+      ${use('pillar', -18, 11, 1.23) + use('pillar', 1, 11, 1) + use('pillar', 21, 11, 0.48)}
+      <path fill="#e6d5aa" d="M-32-29v-7l18-6 23 9-3 5-17-1-5 5z"/>
+      <path d="M-29-34l13-4 16 6-11-1-2 7m-11 1 2 10" fill="none" stroke="#6b8440" stroke-width="3"/>
+      ${rock(26, 18, 0.45) + rock(-22, 19, 0.43)}
+    </g>
+    <g id="red" ${stroke}>
+      <path fill="#643f40" d="M-44 17-28 3-16-26 13-27 26 0 43 15 25 21-11 22z"/>
+      <path d="M-30 12-17-1-11-15-10-7-4-5-16 9M6-9 17 14 22 6 13-18" fill="#372f38"/>
+      <path fill="#ff712e" stroke="#ae2e20" d="M-36 17-19-2-15-25 13-27 19-9 29 1 20-2 11-15 4-7 8 12 1 0-3-13-8-20-15-1z"/>
+      <path fill="#ffe575" stroke="#941f21" d="M-16-24Q-6-31 13-27Q2-21-16-24"/>
+      <path fill="#f9d078" stroke="none" d="M-4-29q-17-12 1-17-5 7 4 8l5-7q4 11-10 16"/>
+    </g>
+    <g id="green" ${stroke}>
+      <path fill="#855038" d="M-21 19Q4 6-9-12l10-8 6 14 13-9Q-1 8 23 19L5 15 0 23-5 16z"/>
+      <path fill="#389b51" d="M-23-1a12 12 0 1 1 0-24q-2-11 12-10 6-13 21-3 14-2 14 13 13-3 12 12T15-4Q8 4 0-3q-11 11-23 2z"/>
+      <path fill="#a2d84a" stroke="none" d="M-33-10q0-12 13-13-2-13 11-10 4-12 20-2 9-1 11 10l-11-3Q6-15-3-23q-1 8-15 6z"/>
+      <path d="M-28 6v10m-5-5h10M10-19v12m-6-6h12M27 1v7m-4-3h8" stroke="#fffeb4" stroke-width="3"/>
+    </g>
+    <g id="blue">
+      <ellipse cy="10" rx="41" ry="13" fill="#217aaa" stroke="#c1ffff" stroke-width="2"/>
+      <g transform="translate(0 10) rotate(-35)">${use('crystal', -10, 3, 0.87)}</g>
+      <g transform="translate(2 10) rotate(34)">${use('crystal', 9, -4, 0.92)}</g>
+      ${use('crystal', -2, 11, 1.18) + use('crystal', 10, 16, 0.6)}
+    </g>
+    <g id="white" ${stroke}>
+      <circle r="20" cy="-19" fill="#ffdf53" stroke="#f8f8bd" stroke-width="4"/>
+      <path d="M-37 18H37L30 12H-30ZM-30-15 0-30 30-15Z" fill="#f8ecd0"/>
+      ${[-20, 0, 20].map((x) => use('pillar', x, 13, 0.83)).join('')}
+      <path d="M0-24l4 6h-8z" fill="#ffa025"/>
+    </g>
+    <g id="dark" ${stroke}>
+      <ellipse cy="14" rx="39" ry="9" fill="#694c82"/>
+      <path fill="#594055" d="M-28 17-8 4-11-6-24-10-34-21-18-14-23-31-9-12-5-23-14-39-3-32 6-46 2-28 10-31 2-10 19-19 28-37 26-21 37-22 6-1 12 9 28 16 4 12-4 21-8 13z"/>
+      <path stroke="#e2bbff" d="M-31-6q10 6-1 12 3-8 1-12M23-10q12 7-1 13l1-13" fill="#b965fb"/>
+    </g>
+    <g id="dragon" stroke="#402633" stroke-width="2" stroke-linejoin="round">
+      <path fill="#dd5332" d="M-2 12Q-10-26-44-35q12 17 2 38 15-13 22 9L0 23 24 9Q30-6 43 4q-11-24 3-39Q16-30-2 12"/>
+      <path fill="#7e2730" d="M-35-26-20 1l-14-7zm11 8 15 23-7-4zM36-27 22 1l12-7zm-11 8L9 5l8-5z"/>
+      <path fill="#f7be57" d="M-10-21-20-43-4-31 2-46 6-30 21-39 9-15Z"/>
+      <path fill="#d3472d" d="M-8 28Q10 1-10 0L-23-2-16-15-8-19-9-27 2-23 13-28 9-16Q28 9 12 24Z"/>
+      <path fill="#f7be57" d="M-7 27Q4 1-9 0 14-4 7 23z"/>
+      <path d="M-9-13l9-2-4 6z" fill="#fff896"/>
+    </g>
+    <g id="keep" stroke="#352e2b" stroke-width="2.1" stroke-linejoin="round">
+      <ellipse cy="6" rx="35" ry="7" fill="#222631" stroke="none" opacity=".45"/>
+      <path fill="#f7d8a4" d="M-15 7v-44h30V7Z"/>
+      <path fill="currentColor" d="M-19-33 0-57 19-33Z"/>
+      <path fill="#fce4b5" d="M-29 5v-26h13v6h5v-6h6v6H5v-6h6v6h5v-6h13V5z"/>
+      <path fill="#bd936a" d="M-16-11h32V3h-32zM-29-21v26h13v-26zM16-21v26h13v-26z"/>
+      <path fill="currentColor" d="M-34-20-23-40-12-20ZM12-20 23-40 34-20Z"/>
+      <path fill="#30272a" d="M-5 6V-2a5 5 0 0 1 10 0V6ZM-1-29h2v5h-2zM-23-14h1v5h-1zm45 0h1v5h-1z"/>
+    </g>
+    <g id="castle" stroke="#352e2b" stroke-width="2.1" stroke-linejoin="round">
+      <use href="#keep"/>
+      <path stroke="#39241a" stroke-width="3" d="M0-53v-28"/>
+      <path fill="currentColor" d="M1-80Q14-88 25-82T49-81l-6 10 6 12q-14 6-25 1T1-56Z"/>
+      <path fill="none" stroke="#fff2b0" stroke-width="1.8" d="M3-78q9-6 22-1t19 1"/>
+      <path fill="#ffedbe" stroke="none" d="M14-77l3 6 6 2-6 2-3 6-2-6-6-2 6-2z"/>
+      <circle r="3" cy="-83" fill="#ffe37a"/>
+    </g>`;
+  function definitions() {
+    const ground = Object.entries(palette)
+      .map(
+        ([id, [light, shade]]) => `
+      <linearGradient id="land-${id}" x1=".2" y1="0" x2=".7" y2="1">
+        <stop stop-color="${light}"/><stop offset="1" stop-color="${shade}"/>
+      </linearGradient>
+      <g id="tile-${id}" clip-path="url(#crop)">
+        <use href="#hex" fill="url(#land-${id})"/>
+        <path d="M-50 13Q-7-10 50 9V49H-50" fill="#404935" opacity=".1"/>
+        ${use(id, 0, 1, 0.95)}
+      </g>`,
+      )
+      .join('');
+    return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${sprites}${ground}
+      <g id="tuft" fill="none" stroke="#30462b" stroke-width="1.7" opacity=".52">
+        <path d="M-4-4-1 0 0-7M2-1l3-4"/>
+      </g>
+      <g id="hero">
+        <circle cy="2" r="22" fill="#152028" stroke="#241c1c" stroke-width="3"/>
+        <circle r="21" fill="currentColor" stroke="url(#metal)" stroke-width="3.5"/>
+        <path d="M-11 0q1-13 11-13T11 0L9 9 3 14 2 5 8 1 0 3-8 1-2 5-3 14-9 9Z" fill="#fff3cd" stroke="#372834" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M0-15V-2M-10-2H10" stroke="#513e37" stroke-width="2"/>
+      </g>
+      <g id="house" stroke="#362421" stroke-width="2.2" stroke-linejoin="round">
+        <ellipse cy="12" rx="21" ry="5" fill="#241926" opacity=".45" stroke="none"/>
+        <path fill="#ffedbc" d="M-17 12V-4l11-12L6-4v16Z"/>
+        <path fill="#c28e5a" d="M6-4h11v16H6Z"/>
+        <path fill="#f3cb92" d="M6-9v-10h6v10Z"/>
+        <path fill="currentColor" d="M-21-3-6-21H7L21-3H4L-6-14-16-3Z"/>
+        <path fill="none" stroke="#fff1bc" stroke-width="1.5" d="M-18-4-6-18H5"/>
+        <path fill="#553126" d="M-10 12V5a4 4 0 0 1 8 0v7Z"/>
+        <circle cx="-6" cy="-6" r="2.6" fill="#5a3826" stroke="none"/>
+        <path d="M-16 0h20M-13 0v12M1 0v12" fill="none" stroke="#79442b" stroke-width="1.7"/>
+      </g>
+      <g id="capital-flag" stroke="#382526" stroke-width="1.7" stroke-linejoin="round">
+        <path d="M10-10v-14"/>
+        <path fill="currentColor" d="M10-23Q15-25 20-23T28-23L25-18 28-13Q25-11 20-13T10-13Z"/>
+        <path fill="#fff5bb" stroke="none" d="M16-22l4 4-4 4-4-4Z"/>
+      </g>
+    </defs></svg>`;
+  }
+  const pos = (v) => [v.x * 50, v.y * 28.86751346];
+  function interactive(act, value, title, body, attrs = '') {
+    return `<g class="hit" role="button" aria-label="${title}" tabindex="0" data-do="${act}" data-key="${value}" ${attrs}><title>${title}</title>${body}</g>`;
+  }
+  function marker(x, y) {
+    return `<g transform="translate(${x} ${y})"><circle r="14" stroke="#57321b" stroke-width="3" fill="#ffec89"/>
+      <path d="M-7 0H7M0-7V7" stroke="#593823" stroke-width="4" stroke-linecap="round"/></g>`;
+  }
+  function settlement(town, x, y, game) {
+    const color = colors[town.control ?? town.owner];
+    if (!game) return `<g style="color:${color}">${use('castle', x, y + 6, 1.03)}</g>`;
+    const village = !town.capital && town.level === 1;
+    return `<g transform="translate(${x} ${y})" style="color:${color}">
+      ${village ? use('house') : use('keep', -2, 10.5, 0.58)}
+      ${town.capital ? use('capital-flag') : ''}
+      <g transform="translate(13 8)">
+        <circle r="11.5" fill="#362421"/>
+        <circle r="9.5" fill="currentColor" stroke="#ffe596" stroke-width="2"/>
+        <text y="5.6" fill="#fff" font-size="16" font-weight="800" text-anchor="middle">${town.level}</text>
+      </g>
+    </g>`;
+  }
+  function board(g, mode = '') {
+    const game = !!g.players,
+      p = game && g.players[g.active];
+    const moves = game ? World.reach(g, p) : [];
+    const planning = mode === 'road' || mode === 'village';
+    const targets =
+      mode === 'road'
+        ? World.roads(g, p)
+        : mode === 'village'
+          ? World.sites(g, p)
+          : mode === 'siege'
+            ? World.sieges(g, p)
+            : [];
+    // Corner 3 is directly below the roll. Reserve space for its roof and for a hero on this tile.
+    const raisedLabel = (c) =>
+      (c.roll || (c.rank && !c.cleared)) &&
+      (g.vertices[c.points[3]].town || (mode === 'village' && targets.includes(c.points[3])));
+    const coast = g.cells.map((c) => use('hex', ...pos(c))).join('');
+    const land = g.cells
+      .map((c) => {
+        const [x, y] = pos(c),
+          label = World.encounter(c)?.name || World.terrain[c.type];
+        const available = mode === 'move' && moves.includes(c.id);
+        const texture = Array.from({ length: 13 }, (_, i) => {
+          const dx = ((c.id * 7 + 27 * i) % 83) - 41,
+            dy = ((c.id * 37 + i * 51) % 73) - 36;
+          return Math.abs(dx) < 32 && dy > -23 && dy < 18
+            ? ''
+            : i % 4 === 0
+              ? use('tuft', dx, dy, 0.7)
+              : `<ellipse cx="${dx}" cy="${dy}" rx="${2 + (i % 3)}" ry="1.5" opacity=".34" fill="${i % 2 ? '#fffbd2' : '#394524'}"/>`;
+        }).join('');
+        const labelY = raisedLabel(c) ? 18 : 31;
+        const number =
+          game && c.roll
+            ? `<circle cy="${labelY}" r="13" fill="#fff0c1" stroke="#5d4834" stroke-width="2"/><text y="${labelY + 7}" text-anchor="middle" fill="${[6, 8].includes(c.roll) ? '#ad331d' : '#292325'}" font-size="20" font-weight="800">${c.roll}</text>`
+            : '';
+        const body = `
+        <use href="#tile-${c.type}"/>${texture}
+        <use href="#hex" fill="none" stroke="#493c2d" stroke-width="3" opacity=".73"/>
+        <use href="#hex" fill="none" stroke="#f8dda0" stroke-width="1.65" transform="scale(.966)" opacity=".72"/>
+        ${number}
+        ${c.rank && !c.cleared ? `<rect x="-16" y="${labelY - 13}" width="32" height="25" rx="6" stroke="#ffe3a2" stroke-width="2" fill="#45304c"/><text y="${labelY + 6}" text-anchor="middle" fill="#fff1bc" font-weight="800" font-size="19">${'I'.repeat(c.rank)}</text>` : ''}
+        ${c.cleared ? '<use href="#hex" fill="#18202c" opacity=".52"/><text fill="white" y="12" font-size="36" text-anchor="middle">✓</text>' : ''}
+        ${available ? '<use href="#hex" transform="scale(.93)" fill="none" stroke="#fff491" stroke-width="5"/>' : ''}
+        ${mode === 'move' && !available && p.pos !== c.id ? '<use href="#hex" fill="#0b182c" opacity=".55"/>' : ''}
+        <use href="#hex" class="glow" fill="transparent"/>`;
+        const content =
+          game && (!mode || available)
+            ? interactive('cell', c.id, label + (c.roll ? ' · ' + c.roll : ''), body)
+            : body;
+        return `<g transform="translate(${x} ${y})">${content}</g>`;
+      })
+      .join('');
+    const lines = Object.entries(g.roads)
+      .map(([k, r]) => {
+        const path = 'M' + r.ends.map((end) => pos(g.vertices[end]).join(' ')).join('L');
+        const line = (w, col) =>
+          `<path d="${path}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+        if (r.owner !== undefined) return line(10, '#361e1c') + line(6, colors[r.owner]);
+        if (!targets.includes(k)) return '';
+        const [a, b] = r.ends.map((end) => pos(g.vertices[end]));
+        return interactive(
+          'pick',
+          k,
+          'Straße bauen',
+          line(14, '#5b3e1b') +
+            line(9, '#ffe475') +
+            marker((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) +
+            line(29, 'transparent'),
+        );
+      })
+      .join('');
+    const villages = Object.entries(g.vertices)
+      .map(([k, v]) => {
+        const [x, y] = pos(v),
+          town = v.town;
+        if (!town)
+          return mode === 'village' && targets.includes(k)
+            ? interactive('pick', k, 'Dorf gründen', marker(x, y))
+            : '';
+        const body = settlement(town, x, y, game);
+        if (mode === 'siege' && targets.includes(k))
+          return interactive(
+            'pick',
+            k,
+            'Hauptstadt angreifen',
+            `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ffe14644" stroke="#fff38d" stroke-width="3"/>` +
+              body,
+          );
+        return !game || mode ? body : interactive('town', k, World.tier[town.level], body);
+      })
+      .join('');
+    const heroes =
+      game && !planning
+        ? g.players
+            .map((o) => {
+              const cell = g.cells[o.pos];
+              const [x, y] = pos(cell);
+              const raised = raisedLabel(cell);
+              return `<g transform="translate(${x} ${y - (raised ? 18 : 10)}) scale(${raised ? 0.76 : 1})" style="color:${colors[o.id]}" pointer-events="none">
+        ${o === p ? '<circle r="25" stroke="#fff491" stroke-width="3" fill="#61371d" stroke-dasharray="8 3"/>' : ''}${use('hero')}</g>`;
+            })
+            .join('')
+        : '';
+    return `<svg class="map" viewBox="-480 -434 960 880" aria-label="Weltkarte mit 61 Feldern">
+      <g stroke-linejoin="round" fill="#36899b">
+        <g transform="translate(0 10)" stroke="#d7f6d5" opacity=".28" stroke-width="32">${coast}</g>
+        <g transform="translate(0 10)" stroke="#69c3be" stroke-width="23">${coast}</g>
+        <g transform="translate(0 10)" stroke="#c7ead6" stroke-width="15">${coast}</g>
+        <g transform="translate(0 10)" stroke="#533d29" stroke-width="9">${coast}</g>
+        <g transform="translate(0 6)" stroke="#b58548" stroke-width="8">${coast}</g>
+        <g stroke="#ffe3a2" stroke-width="7">${coast}</g>
+      </g>
+      ${land}
+      ${planning ? `<g fill="#061625" opacity=".34" pointer-events="none">${coast}</g>` : ''}
+      ${mode === 'road' ? `<g opacity=".58">${villages}</g>${lines}` : lines + villages}
+      ${heroes}</svg>`;
+  }
+  const compass = `<svg viewBox="-100 -100 200 200" class="compass">
+    <g fill="none" stroke="currentColor">
+      <circle r="62"/><circle r="55"/><circle r="58" stroke-width="4" stroke-dasharray="1 4"/>
+      <circle r="38"/><circle r="36"/>
+      ${Array.from({ length: 8 }, (_, i) => `<g transform="rotate(${i * 45}) scale(${i % 2 ? 0.63 : 1})"><path d="M-10-10 0-78 10-10 0 0Z" fill="#113847"/><path d="M0-78 10-10 0 0Z" fill="currentColor"/></g>`).join('')}
+      <circle r="9" fill="#0f3947"/><circle r="5" fill="currentColor"/>
+    </g><g fill="currentColor" font-family="Cinzel,serif" text-anchor="middle" font-weight="600" font-size="15">
+      <text y="-82">N</text><text x="88" y="6">O</text><text y="93">S</text><text x="-88" y="6">W</text>
+    </g></svg>`;
+  const ship = `<svg class="ship" viewBox="0 0 130 134">
+    <g fill="none" stroke="#9cd0cc" stroke-width="2"><path d="M3 109q23 10 99 4m-83 6q28 4 43 2m12-1h12M7 95H1m119-9h9"/></g>
+    <g stroke="#182f39" stroke-width="2.8" stroke-linejoin="round">
+      <path d="M13 85q63 13 103-8l-21 27-66 3Z" fill="#8f512c"/>
+      <path d="M13 85q63 13 103-8l-6 7q-25 13-90 9z" fill="#f3b257"/>
+      <path d="M58 93V7M92 88V36m-65 54V41M57 15l60 60M58 17 10 82" fill="none"/>
+      <path d="M59 10q-11-8-30 0l11 3-8 5q12-6 27 0Z" fill="#cd4b33"/>
+      <path d="M27 42q-10 17-17 33l20 5zM92 37q12 11 19 34L88 81Q99 61 92 37M38 26q23 7 36-2 12 12 11 25-28 9-51 1 6-7 4-24M33 53q31 6 50 0 6 9 2 27-25 13-58 1 10-11 6-28" fill="#f7e4ba"/>
+      <path d="M31 79q27 7 52-3M37 47q23 6 45-1" stroke="#b69669" fill="none"/>
+    </g></svg>`;
+  return { board, colors, crest, item, icon, definitions, ship, compass };
+})();

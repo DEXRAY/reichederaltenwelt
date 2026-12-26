@@ -1,0 +1,13 @@
+<svg width="324" height="250" viewBox="0 0 324 250" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="a" d="M0 4q6 0 9-4 6 8 13 0 6 5 12 4M6 9q6 2 10-1 4 3 9 1" stroke-linecap="round" fill="none" stroke="#9ee6e3" stroke-width="1.7"/>
+    <path id="b" d="M0 6q20-9 39 0t39 0m-56 5q11 0 19 3" fill="none" stroke="#82dddf" stroke-width="1.2"/>
+  </defs>
+  <g opacity=".32">
+    <use href="#a" x="30" y="29"/><use href="#a" x="216" y="120"/>
+    <use href="#a" transform="translate(261 221) scale(.7)"/><use href="#a" transform="translate(75 179) scale(.7)"/>
+    <use href="#a" transform="translate(154 63) scale(.56)"/>
+    <path stroke="#b4e2dc" stroke-linecap="round" stroke-width="2" d="M133 132h9m5 3h7M25 214h7m-11 3h3m81-121h8m166-17h11m-2 3h8M213 13h8m-8 3h3"/>
+  </g>
+  <g opacity=".16"><use href="#b" x="125" y="208"/><use href="#b" x="8" y="119"/><use href="#b" x="217" y="40"/><use href="#b" x="86" y="6"/></g>
+</svg>

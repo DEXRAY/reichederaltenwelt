@@ -1,0 +1,1197 @@
+(() => {
+  'use strict';
+  const W = World;
+  const { icon, crest, item } = Art;
+  const app = document.querySelector('#app'),
+    dialog = document.querySelector('#dialog');
+  const saveKey = 'reiche-der-alten-welt-1';
+  const seats = Array.from({ length: 6 }, (_, i) => ({
+    name: 'Spieler ' + (i + 1),
+    race: i % W.races.length,
+  }));
+  let count = 2,
+    board = W.map(count),
+    game = null,
+    saved = null,
+    mode = '',
+    storageWarning = false,
+    noticeTimer;
+  const esc = (s) =>
+    String(s).replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    );
+  const name = (p) => esc(p.name);
+  const player = () => game.players[game.active];
+  const btn = (act, body, key = '', cls = '', disabled = false, title = '') =>
+    `<button type="button" class="${cls}" data-do="${act}" data-key="${key}" ${disabled ? 'disabled' : ''} ${title ? `title="${title}" aria-label="${title}"` : ''}>${body}</button>`;
+  const tool = (act, id, title, show = false) =>
+    btn(act, icon(id) + (show ? `<span>${title}</span>` : ''), '', 'tool', false, title);
+  const corners = '<i class="corner"></i>'.repeat(4);
+  const line = '<i class="flourish"></i>';
+  const brand = `<div class="brand">
+    <div class="crown">${line}<img src="assets/crown.svg" alt="">${line}</div>
+    <h1>Reiche <small>der</small><br>Alten Welt</h1>
+  </div>`;
+  document.querySelector('#sea').innerHTML =
+    Art.definitions() +
+    `
+    <svg class="route" viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <path d="M-20 720Q210 730 395 842T796 702M1026-20Q1113 62 1246 104T1463 296"/>
+    </svg>${Art.ship}${Art.compass}`;
+  function notice(text) {
+    const box = document.querySelector('#notice');
+    clearTimeout(noticeTimer);
+    box.textContent = text;
+    box.classList.add('visible');
+    noticeTimer = setTimeout(() => box.classList.remove('visible'), 3500);
+  }
+  function modal(title, html, wide = false) {
+    dialog.className = wide ? 'panel wide' : 'panel';
+    dialog.innerHTML = `${corners}<header><h2 id="modal-heading">${title}</h2>${tool('close', 'close', 'Schließen')}</header>
+      <div class="contents">${html}</div>`;
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector('.contents').scrollTop = 0;
+  }
+  function save() {
+    saved = game;
+    try {
+      localStorage.setItem(saveKey, JSON.stringify(game));
+    } catch {
+      if (!storageWarning) notice('Speichern ist hier nur bis zum Neuladen möglich.');
+      storageWarning = true;
+    }
+  }
+  const resourceName = (key) => W.goods[key] || W.schools[key] + 'mana';
+  const bonusLine = (race) =>
+    Object.entries(W.startBonus(race))
+      .map(([k, n]) => `<span>${item(k)} +${n} ${resourceName(k)}</span>`)
+      .join(' ');
+  const raceInfo = (race) => `<span class="race-start">Start ${bonusLine(race)}</span>${race.bonus}`;
+  function setup() {
+    game = null;
+    document.body.className = 'setup';
+    app.innerHTML = `<nav class="tools">${tool('rules', 'book', 'Spielregeln', true)}${document.fullscreenEnabled ? tool('fullscreen', 'full', 'Vollbild') : ''}</nav>
+      <section class="lobby">
+        ${brand}
+        <div class="panel setup-box">
+          ${corners}
+          <h2>${line}Neue Partie${line}</h2>
+          <div class="labelrow">Spieleranzahl <span>${icon('users')} Hotseat</span></div>
+          <div class="numbers" role="group" aria-label="Spieleranzahl">
+            ${[2, 3, 4, 5, 6].map((n) => `<button data-do="count" data-key="${n}" aria-pressed="${n === count}">${n}</button>`).join('')}
+          </div>
+          <div class="seats">${seats
+            .slice(0, count)
+            .map(
+              (s, i) => `
+            <div class="seat">
+              ${crest(i)}
+              <label class="name-field"><input aria-label="Name Spieler ${i + 1}" maxlength="18" data-seat="${i}" value="${name(s)}" placeholder="Spieler ${i + 1}" autocomplete="off">${icon('edit')}</label>
+              <label class="select-field"><select aria-label="Volk Spieler ${i + 1}" data-race="${i}" aria-describedby="race-${i}">
+                ${W.races.map((r, j) => `<option value="${j}" ${s.race === j ? 'selected' : ''}>${r.name}</option>`).join('')}
+              </select>${icon('down')}</label>
+              <small class="race-info" id="race-${i}" aria-live="polite">${raceInfo(W.races[s.race])}</small>
+            </div>`,
+            )
+            .join('')}</div>
+          ${btn('start', icon('swords') + 'Partie starten', '', 'primary start')}
+          ${saved ? btn('resume', saved.win ? 'Ergebnis anzeigen' : 'Partie fortsetzen · Runde ' + saved.round, '', 'resume') : ''}
+        </div>
+      </section>
+      <section class="world">
+        ${Art.board(board)}
+        ${btn('shuffle', icon('shuffle') + 'Karte mischen', '', 'shuffle')}
+      </section>`;
+  }
+  function start() {
+    game = W.create(
+      seats.slice(0, count).map((s, i) => ({ ...s, name: s.name.trim() || 'Spieler ' + (i + 1) })),
+      board,
+    );
+    board = W.map(count);
+    save();
+    render();
+  }
+  app.addEventListener('input', (e) => {
+    const d = e.target.dataset;
+    if (d.seat !== undefined) seats[d.seat].name = e.target.value;
+    if (d.race !== undefined) {
+      seats[d.race].race = Number(e.target.value);
+      const race = W.races[e.target.value];
+      document.getElementById('race-' + d.race).innerHTML = raceInfo(race);
+    }
+  });
+  app.addEventListener('focusin', (e) => {
+    if (e.target.hasAttribute('data-seat')) e.target.select();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mode && !dialog.open) setMode('');
+    if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('g.hit')) {
+      e.preventDefault();
+      e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+  });
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-do]');
+    if (!el || el.disabled) return;
+    const { do: act, key } = el.dataset;
+    switch (act) {
+      case 'fullscreen':
+        (document.fullscreenElement
+          ? document.exitFullscreen()
+          : document.documentElement.requestFullscreen()
+        ).catch(() => notice('Vollbild ist hier nicht verfügbar.'));
+        break;
+      case 'count':
+        if (count !== +key) {
+          count = +key;
+          board = W.map(count);
+          setup();
+        }
+        break;
+      case 'shuffle':
+        board = W.map(count);
+        document.querySelector('.world .map').outerHTML = Art.board(board);
+        break;
+      case 'start':
+        if (saved && !saved.win)
+          modal(
+            'Neue Partie',
+            `<p>Die gespeicherte Partie aus Runde ${saved.round} wird ersetzt.</p>${btn('replace', 'Neue Partie starten', '', 'primary')}`,
+          );
+        else start();
+        break;
+      case 'replace':
+        dialog.close();
+        start();
+        break;
+      case 'resume':
+        game = saved;
+        render();
+        break;
+      case 'close':
+        dialog.close();
+        break;
+      case 'rules':
+        rules();
+        break;
+      default:
+        handle(act, key);
+    }
+  });
+  try {
+    const data = JSON.parse(localStorage.getItem(saveKey));
+    if (data?.players && data?.cells?.length === 61) saved = W.restore(data);
+  } catch {
+    /* Private browsing can disable storage. */
+  }
+
+  const season = () => ['Frühling', 'Sommer', 'Herbst', 'Winter'][(game.round - 1) % 4];
+  const amount = (key, n) =>
+    `<span class="amount" title="${W.resources[key]}" aria-label="${n} ${W.resources[key]}">${item(key)}${n}</span>`;
+  const cost = (items, bag = player().bag) =>
+    Object.entries(items)
+      .filter(([, n]) => n)
+      .map(([k, n]) => `<span class="${bag[k] < n ? 'short' : ''}">${amount(k, n)}</span>`)
+      .join(' ');
+  const command = (cmd, body, disabled = false, cls = 'primary') =>
+    btn(
+      'cmd',
+      body,
+      esc(JSON.stringify(cmd)),
+      cls,
+      disabled || player().used.includes(W.actionType(game, cmd)),
+    );
+  const stack = (html) => `<div class="stack">${html}</div>`;
+  const row = (heading, detail, action = '') =>
+    `<div class="row"><div><strong>${heading}</strong><small>${detail}</small></div>${action}</div>`;
+  const muted = (text) => `<p class="muted">${text}</p>`;
+  const balance = (resources = W.resources) =>
+    `<div class="balance">${Object.keys(resources)
+      .map((k) => amount(k, player().bag[k]))
+      .join('')}</div>`;
+  const dice = () =>
+    game.rolls.map((n) => `<b class="die">${n}</b>`).join('') || '<small class="gold">Startvorrat</small>';
+  const effects = (p) =>
+    [
+      p.effects.roots && 'Wurzeln',
+      p.effects.barrier && 'Barriere',
+      p.effects.curse && 'Fluch −' + p.effects.curse,
+      p.effects.boost && 'Stärke +' + p.effects.boost,
+      p.effects.shield && 'Schutz +' + p.effects.shield,
+      p.effects.speed && 'Windlauf',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  const actionNames = {
+    move: 'Held ziehen',
+    attack: 'Angreifen',
+    road: 'Straße',
+    village: 'Dorf',
+    upgrade: 'Ausbau',
+    building: 'Gebäude',
+    research: 'Forschen',
+    spell: 'Zaubern',
+    recruit: 'Rekrutieren',
+  };
+  const used = (type) => player().used.includes(type);
+  function points(score) {
+    return Object.entries(score.parts)
+      .filter(([, n]) => n)
+      .map(([k, n]) => k + ' +' + n)
+      .join(' · ');
+  }
+  function ranking(scores) {
+    return `<div class="ranking" style="--cols:${Math.min(3, game.players.length)}">${game.players
+      .map((o) =>
+        btn(
+          'scores',
+          `<span>${crest(o.id)}${name(o)} <b>${icon('crown')}${scores[o.id].total} / ${W.target}</b></span>
+      <small>${points(scores[o.id])}</small>`,
+          '',
+          o === player() ? 'current' : '',
+        ),
+      )
+      .join('')}</div>`;
+  }
+  function foodWarning(p) {
+    const missing = W.shortage(p);
+    return missing
+      ? `<p class="danger" role="alert">Nahrungsdefizit von ${missing}. Am Rundenende droht der Verlust von ${missing} ${missing === 1 ? 'Einheit' : 'Einheiten'}.</p>`
+      : '';
+  }
+  function status(p) {
+    const race = W.races[p.race];
+    const lock = W.bound(game, p) ? 'In der Ruine bis Ende Runde ' + (p.freeFrom - 1) : '';
+    const action = p.used.find((type) => actionNames[type]);
+    return `<div class="ap">Aktionen <span>${[1, 2].map((n) => `<i class="${p.ap >= n ? 'on' : ''}"></i>`).join('')}</span><b>${p.ap} / 2</b></div>
+      ${action ? `<p class="used">Genutzt · ${actionNames[action]}</p>` : ''}
+      ${btn(
+        'profile',
+        `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${p.xp} EP</small></span>
+      <span class="stat" title="Kampfkraft">${icon('swords')}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${lock || p.effects.roots ? 0 : W.speed(p)}</span>`,
+        p.id,
+        'profile',
+      )}
+      <div class="supply ${W.shortage(p) ? 'short' : ''}">${item('food')}Unterhalt ${W.supply(p)} · Vorrat ${p.bag.food}</div>
+      ${foodWarning(p)}${lock ? '<p class="lock">' + lock + '</p>' : ''}${effects(p) ? muted(effects(p)) : ''}`;
+  }
+  function render() {
+    dialog.close();
+    if (game.win || game.handoff) return curtain();
+    document.body.className = 'play';
+    const p = player(),
+      scores = W.scores(game);
+    const race = W.races[p.race];
+    const actions = [
+      ['move', 'move', 'Held ziehen'],
+      ['attack', 'swords', 'Angreifen'],
+      ['build', 'build', 'Bauen'],
+      ['recruit', 'shield', 'Rekrutieren'],
+      ['spell', 'magic', 'Zaubern'],
+      ['research', 'book', 'Forschen'],
+    ];
+    app.innerHTML = `
+      <header class="toolbar">
+        ${btn('history', `<span>Runde ${game.round}<small>${season()}</small></span><span>${dice()}</span>`, '', 'season')}
+        ${btn('stock', balance(), '', 'stock', false, 'Vorräte und Mana')}
+        <nav>${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
+      </header>
+      <div class="field">
+        <aside class="panel side">
+          ${corners}
+          <div class="identity">${crest(p.id)}
+            <div><h2>${name(p)}</h2><small>${race.name}</small></div>
+            ${btn('scores', icon('crown') + scores[p.id].total + '/' + W.target, '', 'score', false, 'Ruhm und Rangliste')}
+          </div>
+          ${status(p)}
+          ${
+            mode
+              ? instructions()
+              : `
+            <h3>${line}Kostenlos${line}</h3>
+            <div class="actions">
+              ${btn('harvest', icon(used('harvest') ? 'check' : 'harvest') + (used('harvest') ? 'Geerntet' : 'Ernten'), '', '', used('harvest'))}
+              ${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}
+            </div>
+            <h3>${line}1 Aktionspunkt${line}</h3>
+            <div class="actions main-actions">
+              ${actions.map(([key, id, label]) => btn(key, icon(used(key) ? 'check' : id) + label, '', '', used(key) || (['move', 'attack'].includes(key) && (p.effects.roots || W.bound(game, p))))).join('')}
+            </div>
+            ${btn('pass', icon('pass') + 'Runde passen', '', 'pass')}
+          `
+          }
+        </aside>
+        <section class="atlas">
+          ${Art.board(game, mode)}
+          ${ranking(scores)}
+        </section>
+      </div>`;
+  }
+  function curtain() {
+    const { win, handoff } = game;
+    document.body.className = 'between';
+    const p = win ? game.players[win.id] : player();
+    app.innerHTML = `<section class="panel curtain">
+      ${corners}
+      <h3>${line}${win ? win.reason : 'Runde ' + game.round + ' · ' + season()}${line}</h3>
+      ${
+        win
+          ? ''
+          : `<p class="result"><b>${name(game.players[handoff.prev])}</b> · ${esc(handoff.message)}</p>
+      ${handoff.newRound ? `<p>Neue Produktion ${dice()}</p>${game.events.map(muted).join('')}` : ''}`
+      }
+      ${win?.message && game.players[win.prev].used.at(-1) === 'attack' ? `<p class="result">${name(game.players[win.prev])} · ${esc(win.message)}</p>` : ''}
+      ${((win || handoff).hunger || []).map((msg) => `<p class="danger">${esc(msg)}</p>`).join('')}
+      ${crest(p.id)}
+      <h2>${name(p)}${win ? ' gewinnt!' : ''}</h2>
+      ${
+        win
+          ? `<p>Runde ${game.round} · ${p.reign >= 2 ? 'Zwei Runden mit der Mehrheit der Hauptstädte.' : 'Alleinige Führung mit ' + W.scores(game)[p.id].total + ' Ruhm.'}</p>${standings()}${btn('lobby', icon('home') + 'Zurück zum Start', '', 'primary')}`
+          : `<p>Du bist am Zug · ${p.ap} ${p.ap === 1 ? 'Aktionspunkt' : 'Aktionspunkte'}</p>
+         ${btn('ready', 'Zug beginnen' + icon('arrow'), '', 'primary')}
+          ${ranking(W.scores(game))}`
+      }
+    </section>`;
+    window.scrollTo(0, 0);
+  }
+  function submit(cmd, confirmed = false) {
+    let message;
+    try {
+      if (!confirmed) {
+        const risks = W.foodRisks(game, cmd);
+        if (risks.length) {
+          modal(
+            'Nahrung knapp',
+            risks.map((o) => '<strong>' + name(o) + '</strong>' + foodWarning(o)).join('') +
+              btn('confirm', 'Trotzdem ausführen', esc(JSON.stringify(cmd)), 'primary') +
+              btn('close', 'Abbrechen'),
+          );
+          return;
+        }
+      }
+      message = W.act(game, cmd);
+    } catch (error) {
+      if (dialog.open) {
+        let msg = dialog.querySelector('.error');
+        if (!msg) {
+          msg = document.createElement('p');
+          msg.className = 'error';
+          dialog.querySelector('header').after(msg);
+        }
+        msg.textContent = error.message;
+      } else notice(error.message);
+      return;
+    }
+    mode = '';
+    document.querySelector('#notice').classList.remove('visible');
+    save();
+    render();
+    if (cmd.type === 'trade') {
+      const p = player();
+      const keys = new Set((cmd.exchanges || [cmd]).flatMap(({ give, take }) => [give, take]));
+      modal(
+        'Handel abgeschlossen',
+        `<p>${esc(message)}</p>` +
+          row(
+            'Dein neuer Bestand',
+            [...keys].map((k) => amount(k, p.bag[k]) + ' ' + W.goods[k]).join(' · '),
+          ) +
+          btn('close', 'Fertig', '', 'primary'),
+      );
+    } else if (!game.handoff && !game.win) {
+      if (player().used.at(-1) === 'attack')
+        modal('Kampfbericht', '<p>' + esc(message) + '</p>' + btn('close', 'Weiter', '', 'primary'));
+      else notice(message);
+    }
+  }
+  function setMode(next) {
+    mode = next;
+    render();
+    if (mode && innerWidth <= 850) document.querySelector('.side').scrollIntoView();
+  }
+  function instructions() {
+    const data = {
+      move: [
+        'Held ziehen',
+        'Wähle ein helles Feld für deinen Helden und seine Armee. Ruinen und der Drache starten ein Abenteuer. Ein fremder Held löst einen Kampf aus.',
+      ],
+      road: ['Straße bauen', 'Wähle eine goldene Kante. Eine Straße kostet 1 Holz und 1 Aktion.'],
+      village: [
+        'Dorf gründen',
+        'Wähle einen goldenen Eckpunkt am eigenen Straßennetz. Zwischen Dörfern muss ein Eckpunkt frei bleiben.',
+      ],
+      siege: ['Belagern', 'Wähle eine markierte Hauptstadt.'],
+    }[mode];
+    return `<div class="instructions"><h2>${data[0]}</h2><p>${data[1]}</p>
+      ${btn('cancel', 'Abbrechen')}</div>`;
+  }
+  function standings() {
+    const scores = W.scores(game);
+    return stack(
+      [...game.players]
+        .sort((a, b) => scores[b.id].total - scores[a.id].total)
+        .map((p) => {
+          const score = scores[p.id];
+          const details = Object.entries(score.parts)
+            .filter(([, n]) => n)
+            .map(([k, n]) => k + ' +' + n)
+            .join(' · ');
+          return row(
+            `<span class="stat">${crest(p.id)}${name(p)} · ${score.total} Ruhm</span>`,
+            details +
+              (p.reign ? ' · Mehrheit seit ' + p.reign + (p.reign === 1 ? ' Runde' : ' Runden') : '') +
+              (game.win ? '' : ' · ' + p.ap + ' AP'),
+          );
+        })
+        .join(''),
+    );
+  }
+  function profile(p) {
+    const r = W.races[p.race],
+      army = p.army
+        .map((n, i) => n + ' × ' + W.units[i].name)
+        .filter((_, i) => p.army[i])
+        .join(', ');
+    modal(
+      name(p),
+      `
+      <h3>${r.hero} · ${r.role}</h3>
+      <p>Stufe ${W.level(p)} · ${p.xp} EP · ${W.bound(game, p) || p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
+      ${muted(r.name + ' · ' + r.bonus)}<p class="race-start">Startbonus ${bonusLine(r)}</p>
+      ${stack(
+        row('Armee · ' + W.size(p) + ' Einh. · Stärke ' + W.strength(p), army || 'Keine Truppen') +
+          row('Unterhalt', W.supply(p) + ' Nahrung am Rundenende') +
+          row(
+            'Siedlungen',
+            W.towns(game, p).length +
+              ' eigene · ' +
+              W.control(game, p).length +
+              ' Hauptstädte unter Kontrolle',
+          ) +
+          row('Aktive Zauber', effects(p) || 'Keine'),
+      )}
+      ${p === player() ? btn('move', icon('move') + 'Held ziehen', '', 'primary') : ''}`,
+    );
+  }
+  function stock() {
+    const p = player();
+    const fromBuildings = W.buildingIncome(p, W.buildingCounts(game, p));
+    const list = (keys) =>
+      Object.entries(keys)
+        .map(([key, label]) => `<div>${amount(key, p.bag[key])} ${label}</div>`)
+        .join('');
+    modal(
+      'Vorräte',
+      `<div class="inventory"><div><h3>Rohstoffe</h3>${list(W.goods)}</div><div><h3>Mana</h3>${list(W.schools)}</div></div>
+      ${row(game.rolls.length ? 'Produktion in Runde ' + game.round : 'Startbonus · ' + W.races[p.race].name, cost(p.income, p.income))}
+      ${Object.keys(fromBuildings).length ? row('Gebäudeerträge für die nächste Runde', cost(fromBuildings, fromBuildings)) : ''}
+      ${muted('Unterhalt am Rundenende · ' + W.supply(p) + ' Nahrung')}${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}`,
+    );
+  }
+  const decimal = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+  const odds = (chance) => `<strong class="odds">Siegchance ${decimal.format(100 * chance)} %</strong>`;
+  const expected = (outcome, side) => (outcome ? decimal.format(outcome[side]) : '–');
+  function targetInfo(other, key) {
+    const { chance, victory, defeat } = W.forecast(game, player(), other, key);
+    return `${odds(chance)}<br>Ø eigene Verluste · bei&nbsp;Sieg&nbsp;${expected(victory, 'ours')} · bei&nbsp;Niederlage&nbsp;${expected(defeat, 'ours')}`;
+  }
+  function attack() {
+    const p = player();
+    const range = W.reach(game, p);
+    const targets = game.players
+      .filter((o) => o !== p)
+      .map((o) =>
+        row(
+          name(o) + ' · ' + W.size(o) + ' Einh. · Stärke ' + W.strength(o),
+          range.includes(o.pos)
+            ? targetInfo(o)
+            : W.bound(game, o)
+              ? 'In einer Ruine gebunden'
+              : 'Außer Reichweite',
+          btn('cell', 'Angreifen', o.pos, '', !range.includes(o.pos)),
+        ),
+      )
+      .join('');
+    const sites = range
+      .map((i) => {
+        const site = W.encounter(game.cells[i]);
+        if (!site || game.players.some((o) => o !== p && o.pos === i)) return '';
+        return row(site.name + ' · +' + site.fame + ' Ruhm', targetInfo(site), btn('cell', 'Angreifen', i));
+      })
+      .join('');
+    const sieges = W.sieges(game, p)
+      .map((key) => {
+        const t = game.vertices[key].town;
+        return row(
+          'Hauptstadt von ' + name(game.players[t.owner]),
+          targetInfo(game.players[t.control], key),
+          btn('siege', 'Belagern'),
+        );
+      })
+      .join('');
+    modal(
+      'Angreifen',
+      `<p>Deine Armee · ${W.size(p)} Einh. · Stärke ${W.strength(p)}</p>
+      ${stack(sites + sieges + targets)}
+      ${sieges ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`,
+      true,
+    );
+  }
+  function battlePreview({ chance, victory, defeat }) {
+    const line = (label, result) =>
+      `<tr><th scope="row">${label}</th>${result ? `<td>${expected(result, 'ours')}</td><td>${expected(result, 'theirs')}</td>` : '<td colspan="2">Nicht möglich</td>'}</tr>`;
+    return `<section class="forecast">
+      ${odds(chance)}
+      <meter min="0" max="1" value="${chance}" aria-label="Siegchance"></meter>
+      <table>
+        <thead><tr><th>Ø Verluste</th><th>Dein Heer</th><th>Gegner</th></tr></thead>
+        <tbody>${line('Bei Sieg', victory)}${line('Bei Niederlage', defeat)}</tbody>
+      </table>
+    </section>`;
+  }
+  function formationInfo(label, p, side) {
+    const diff = side.adjusted - side.base;
+    const match = diff === 0 ? 'neutral' : (diff > 0 ? '+' : '') + diff;
+    return row(
+      label + ' · ' + W.size(p) + ' Einh.',
+      W.armyText(p.army) + '<br>Kontereffekt ' + match + ' · Gesamtstärke ' + side.total,
+    );
+  }
+  function battle(p, other, key, siteId) {
+    const npc = siteId !== undefined;
+    const prediction = W.forecast(game, p, other, key);
+    const { attack, defense } = prediction;
+    const cmd = key ? { type: 'siege', key } : { type: 'move', index: npc ? siteId : other.pos };
+    return (
+      battlePreview(prediction) +
+      stack(
+        formationInfo('Dein Heer', p, attack) + formationInfo(npc ? 'Wächter' : name(other), other, defense),
+      ) +
+      `<div class="duel">${attack.total} + 10 × W6 <small>gegen</small> ${defense.total} + 10 × W6</div>` +
+      muted(
+        'Bei Gleichstand gewinnt die Verteidigung. Beide Seiten erleiden Verluste.' +
+          (npc
+            ? ''
+            : key
+              ? ' Bei Sieg übernimmst du die Hauptstadt.'
+              : ' Bei Sieg bekommst du 2 Gold und besetzt das Feld.'),
+      ) +
+      command(cmd, 'Angreifen · 1 AP')
+    );
+  }
+  function cell(id) {
+    const p = player(),
+      c = game.cells[id],
+      site = W.encounter(c);
+    const other = game.players.find((o) => o.pos === id);
+    const can = W.reach(game, p).includes(id);
+    const details = site
+      ? `<p class="gold">Beute · ${site.fame} Ruhm · ${site.xp} EP · ${site.gold} Gold</p>` +
+        (c.type === 'ruin'
+          ? muted(
+              'Bei Sieg und Niederlage bleibt der Held in der Ruine. Er kann ab Runde ' +
+                (game.round + 2) +
+                ' wieder ziehen oder angreifen.',
+            )
+          : '')
+      : c.roll
+        ? `<p class="stat">${item(c.type)} ${W.resources[c.type]} · Produktion bei ${c.roll}</p>`
+        : muted('Abenteuer bereits abgeschlossen.');
+    let body;
+    if (other && other !== p && can) body = battle(p, other);
+    else if (can && site) body = battle(p, site, null, id);
+    else if (other)
+      body =
+        row(
+          name(other),
+          W.races[other.race].hero + ' · Stärke ' + W.strength(other),
+          btn('profile', 'Details', other.id),
+        ) +
+        (W.bound(game, other)
+          ? muted('Gebunden bis Ende Runde ' + (other.freeFrom - 1) + '.')
+          : other === p
+            ? btn('move', 'Held ziehen', '', 'primary', used('move') || p.effects.roots)
+            : muted(used('attack') ? 'Angriff bereits genutzt.' : 'Außer Reichweite.'));
+    else if (can)
+      body =
+        (c.roll ? muted('Beim Betreten erhältst du 1 ' + W.resources[c.type] + '.') : '') +
+        command({ type: 'move', index: id }, 'Hierhin ziehen · 1 AP');
+    else
+      body = muted(
+        W.bound(game, p)
+          ? 'Dein Held ist in der Ruine gebunden.'
+          : used(site ? 'attack' : 'move')
+            ? 'Diese Aktion ist bereits verbraucht.'
+            : 'Außer Reichweite. ' +
+              W.speed(p) +
+              ' Bewegung pro Aktion, Gebirge kosten für Nichtzwerge 2 Schritte.',
+      );
+    const sites = c.points
+      .filter((k) => game.vertices[k].town)
+      .map(townRow)
+      .join('');
+    modal(site?.name || W.terrain[c.type], details + body + (sites ? stack(sites) : ''), !!site || !!other);
+  }
+  const townTitle = (t) => W.tier[t.level] + (t.capital ? ' · Hauptstadt' : '');
+  function townRow(k) {
+    const t = game.vertices[k].town;
+    const fields = game.vertices[k].cells.map((i) => W.terrain[game.cells[i].type]).join(' · ');
+    return row(
+      townTitle(t),
+      name(game.players[t.owner]) +
+        ' · ' +
+        t.build.length +
+        ' von ' +
+        t.level * 2 +
+        ' Bauplätzen<br>' +
+        fields,
+      btn('town', t.owner === game.active ? 'Verwalten' : 'Details', k),
+    );
+  }
+  function build() {
+    const p = player();
+    const canSettle = W.sites(game, p).length;
+    modal(
+      'Bauen',
+      balance(W.goods) +
+        stack(
+          row(
+            'Straße',
+            `1 Kante · ${cost({ wood: 1 })} · 1 AP`,
+            btn('road', 'Planen', '', '', used('road') || !p.bag.wood || !W.roads(game, p).length),
+          ) +
+            row(
+              'Dorf',
+              cost(W.costs[1]) + (canSettle ? '' : '<br>Baue erst zwei Straßen zu einem freien Platz.'),
+              btn('village', 'Gründen', '', '', used('village') || !canSettle || !W.enough(p, W.costs[1])),
+            ),
+        ) +
+        '<h3>Ausbau und Gebäude</h3>' +
+        stack(W.towns(game, p).map(townRow).join('')),
+    );
+  }
+  function buildingNames(ids) {
+    return [...new Set(ids)]
+      .map((id) => {
+        const count = ids.filter((k) => k === id).length;
+        return (count > 1 ? count + ' × ' : '') + W.buildings[id].name;
+      })
+      .join(', ');
+  }
+  function town(key) {
+    const p = player(),
+      v = game.vertices[key],
+      t = v.town;
+    const next = t.level + 1;
+    const mine = t.owner === p.id;
+    const fields = v.cells
+      .map((id) => game.cells[id])
+      .map((c) => W.terrain[c.type] + (c.roll ? ' (' + c.roll + ')' : ''))
+      .join(' · ');
+    modal(
+      townTitle(t),
+      `
+      <p>${name(game.players[t.owner])}${t.capital && t.control !== t.owner ? ' · Besetzt von ' + name(game.players[t.control]) : ''}</p>
+      ${muted(fields)}
+      ${muted('Gebäude · ' + (buildingNames(t.build) || 'Keine') + ' (' + t.build.length + '/' + 2 * t.level + ')')}
+      ${
+        mine
+          ? balance(W.goods) +
+            stack(
+              (next <= 3
+                ? row(
+                    W.tier[next] + ' · +1 Ruhm',
+                    cost(W.costs[next]),
+                    command({ type: 'upgrade', key }, 'Ausbauen', !W.enough(p, W.costs[next]), ''),
+                  )
+                : '') +
+                row(
+                  'Gebäude',
+                  t.build.length === 2 * t.level ? 'Kein freier Bauplatz' : 'Mehrfachbau möglich',
+                  btn('building', 'Auswählen', key, '', used('building') || t.build.length === 2 * t.level),
+                ),
+            )
+          : ''
+      }
+      ${W.sieges(game, p).includes(key) ? battle(p, game.players[t.control], key) : ''}
+      ${mine ? btn('build', icon('back') + 'Bauübersicht') : ''}`,
+    );
+  }
+  function building(key) {
+    const p = player();
+    const counts = W.buildingCounts(game, p);
+    const town = game.vertices[key].town;
+    const free = 2 * town.level - town.build.length;
+    const list = Object.entries(W.buildings)
+      .map(([id, building]) => {
+        const { name, cost: price } = building;
+        const product = W.product(building, p);
+        let detail = building.detail || '';
+        if (id === 'market') {
+          const { rate, maxGive, limit } = W.marketTerms(counts.market + 1);
+          detail = `Marktkurs 1 für ${rate}. Du kannst bis zu ${maxGive} geben und ${limit} erhalten.`;
+        }
+        const yieldText = product ? `+1 ${resourceName(product)} je Runde. ` : '';
+        return row(
+          name +
+            (counts[id] ? ` <span class="gold">· ${counts[id]} im Reich</span>` : '') +
+            ` <span class="row-cost">${cost(price)}</span>`,
+          yieldText + detail,
+          command({ type: 'building', key, item: id }, 'Bauen', !free || !W.enough(p, price), ''),
+        );
+      })
+      .join('');
+    modal(
+      'Gebäude',
+      balance(W.goods) +
+        muted(
+          `${free} von ${town.level * 2} Bauplätzen frei. Die Erträge aller Gebäude addieren sich ab der nächsten Runde.`,
+        ) +
+        stack(list) +
+        btn('town', icon('back') + 'Zur Siedlung', key),
+      true,
+    );
+  }
+  function recruit() {
+    const plural = ['Miliz', 'Speerträger', 'Bogenschützen', 'Ritter', 'Kampfmagier'];
+    const p = player();
+    const limits = W.recruitment(game, p);
+    function unitRow(index, count = 1) {
+      const unit = W.units[index];
+      const { limit, missing } = limits[index];
+      const c = W.recruitCost(unit, count);
+      const requirement = limit
+        ? `<span class="gold">Max. ${limit} · +1 je ${W.buildings[unit.training].name}</span>`
+        : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
+      const quantity =
+        limit > 1
+          ? `<select data-unit="${index}" aria-label="Anzahl ${unit.name}">${Array.from({ length: limit }, (_, i) => `<option value="${i + 1}" ${count === i + 1 ? 'selected' : ''}>${i + 1} ×</option>`).join('')}</select>`
+          : '';
+      const button = command(
+        { type: 'recruit', index, count },
+        limit ? 'Anwerben' : 'Gesperrt',
+        !limit || !W.enough(p, c),
+        '',
+      );
+      return row(
+        `${unit.name} · ${p.army[index]} im Heer <span class="row-cost">Stärke ${unit.strength} · ${cost(c)}</span>`,
+        `${requirement}<br>` +
+          `<span class="good">+${W.advantage} % gegen ${plural[unit.beats]}</span><br><span class="short">−${W.penalty} % gegen ${plural[W.units.findIndex((u) => u.beats === index)]}</span>`,
+        `<div class="hire">${quantity}${button}</div>`,
+      );
+    }
+    modal(
+      'Rekrutieren',
+      balance() +
+        muted(
+          `${W.size(p)} Einheiten · Unterhalt ${W.supply(p)} Nahrung · Kosten für die gewählte Anzahl` +
+            (p.race === 3 ? ' Orks erhalten 1 Miliz zusätzlich.' : ''),
+        ) +
+        stack(W.units.map((_, i) => unitRow(i)).join('')) +
+        muted('Eine Truppenart je Aktion. Alle eigenen Siedlungen zählen zusammen.'),
+      true,
+    );
+    dialog.classList.add('recruitment');
+    dialog.querySelector('.stack').onchange = (e) => {
+      const index = Number(e.target.dataset.unit);
+      const row = e.target.closest('.row');
+      row.outerHTML = unitRow(index, Number(e.target.value));
+      dialog.querySelector(`[data-unit="${index}"]`).focus({ preventScroll: true });
+    };
+  }
+  function research() {
+    const p = player();
+    const list = Object.entries(W.branches)
+      .map(([key, label]) => {
+        const n = p.tech[key];
+        const path = W.tech[key]
+          .map(
+            ([title, desc], i) =>
+              `<p class="${i === n ? 'gold' : ''}">${i < n ? '✓' : i + 1 + '.'} ${title} · ${desc}</p>`,
+          )
+          .join('');
+        return row(
+          label + ' · ' + n + '/3',
+          path + (n < 3 ? cost(W.price(p, key)) : 'Abgeschlossen · +2 Ruhm'),
+          command({ type: 'research', key }, 'Forschen', n === 3 || !W.enough(p, W.price(p, key)), ''),
+        );
+      })
+      .join('');
+    modal('Forschen', balance(W.goods) + stack(list), true);
+  }
+  function spell(key = W.races[player().race].mana) {
+    const p = player();
+    const keys = Object.keys(W.schools)
+      .map((k) => btn('spell', amount(k, p.bag[k]), k, key === k ? 'chosen' : '', false, W.schools[k]))
+      .join('');
+    const list = W.spells[key]
+      .map(([title, , text, target], index) => {
+        const c = W.spellCost(p, key, index);
+        const disabled = !W.enough(p, c);
+        return row(
+          title + ' ' + cost(c),
+          text,
+          target
+            ? btn('aim', 'Ziel', key + index, '', disabled)
+            : command({ type: 'spell', key, index }, 'Wirken', disabled, ''),
+        );
+      })
+      .join('');
+    modal('Zaubern', `<div class="options">${keys}</div><h3>${W.schools[key]}</h3>` + stack(list));
+  }
+  function aim(value) {
+    const key = value.slice(0, -1),
+      index = Number(value.slice(-1));
+    const list = game.players
+      .filter((p) => p !== player())
+      .map((p) =>
+        row(
+          name(p),
+          p.effects.barrier ? 'Geschützt' : 'Stärke ' + W.strength(p),
+          command(
+            { type: 'spell', key, index, enemy: p.id },
+            'Wirken',
+            p.effects.barrier || (key === 'blue' && !p.army.some(Boolean)),
+            '',
+          ),
+        ),
+      )
+      .join('');
+    modal(
+      W.spells[key][index][0],
+      muted(W.spells[key][index][2]) + stack(list) + btn('spell', icon('back') + 'Zurück', key),
+    );
+  }
+  function trade() {
+    const p = player();
+    const options = (initial) =>
+      Object.entries(W.goods)
+        .map(([k, label]) => `<option value="${k}" ${k === initial ? 'selected' : ''}>${label}</option>`)
+        .join('');
+    const players = game.players
+      .filter((o) => o !== p)
+      .map((o) => `<option value="${o.id}">${name(o)}</option>`)
+      .join('');
+    const markets = W.buildingCounts(game, p).market;
+    const { rate, limit, maxGive } = W.marketTerms(markets);
+    // Keep trades usable in embedded views that disallow form submission.
+    modal(
+      'Handeln',
+      balance(W.goods) +
+        `
+      <div id="deal">
+        <div class="deal-row">Handelspartner<select aria-label="Handelspartner" name="partner"><option value="market">Markt · 1 für ${rate}</option>${players}</select></div>
+        <div class="offer stack"></div>
+        <div class="quote" aria-live="polite"></div>
+        <button type="button" class="primary"></button>
+      </div>` +
+        muted('Ein kostenloser Handel pro Zug. Alle Waren werden zusammen getauscht.'),
+      true,
+    );
+    const deal = dialog.querySelector('#deal');
+    const offer = deal.querySelector('.offer');
+    const partner = deal.querySelector('[name=partner]');
+    const button = deal.querySelector('button');
+    const quote = deal.querySelector('.quote');
+    function marketRows() {
+      const pairs = offer.querySelector('.pairs');
+      const count = Number(offer.querySelector('[name=receive]')?.value || 1);
+      while (pairs.childElementCount > count) pairs.lastElementChild.remove();
+      while (pairs.childElementCount < count) {
+        const i = pairs.childElementCount;
+        const previous = pairs.lastElementChild?.querySelectorAll('select');
+        pairs.insertAdjacentHTML(
+          'beforeend',
+          `<div class="exchange">
+          ${rate} × <select name="give${i || ''}" aria-label="Abgabe ${i + 1}">${options(previous?.[0].value || 'wood')}</select>
+          ${icon('arrow')} 1 × <select name="take${i || ''}" aria-label="Erhalt ${i + 1}">${options(previous?.[1].value || 'gold')}</select>
+        </div>`,
+        );
+      }
+    }
+    function showOffer() {
+      if (partner.value === 'market') {
+        const volumes = Array.from(
+          { length: limit },
+          (_, i) => `<option value="${i + 1}">${(i + 1) * rate} geben → ${i + 1} erhalten</option>`,
+        ).join('');
+        offer.innerHTML =
+          muted(
+            markets
+              ? `${markets} ${markets === 1 ? 'Marktplatz' : 'Marktplätze'} · Bis zu ${maxGive} Rohstoffe abgeben. Sorten je Paar frei wählbar.`
+              : 'Ohne Marktplatz kannst du 3 gleiche Rohstoffe gegen 1 anderen tauschen.',
+          ) +
+          (markets
+            ? `<label class="deal-row">Umfang<select name="receive">${volumes}</select></label>`
+            : '') +
+          '<div class="pairs stack"></div>';
+      } else {
+        offer.innerHTML = `
+        <div class="deal-row">Ich gebe <input type="number" min="1" max="99" name="amount" aria-label="Anzahl Abgabe" value="1"><select name="give" aria-label="Abgabe">${options('wood')}</select></div>
+        <div class="deal-row">Ich erhalte <input type="number" min="1" max="99" name="receive" aria-label="Anzahl Erhalt" value="1"><select name="take" aria-label="Erhalt">${options('gold')}</select></div>`;
+      }
+      update();
+    }
+    function update() {
+      const market = partner.value === 'market';
+      const cmd = { type: 'trade', partner: partner.value };
+      if (market) {
+        marketRows();
+        cmd.exchanges = [...offer.querySelectorAll('.exchange')].map((pair) => {
+          const [give, take] = pair.querySelectorAll('select');
+          return { give: give.value, take: take.value };
+        });
+      } else {
+        for (const input of offer.querySelectorAll('[name]'))
+          cmd[input.name] = input.type === 'number' ? input.valueAsNumber : input.value;
+      }
+      button.textContent = market ? 'Tauschen' : 'Angebot vorlegen';
+      let trade;
+      try {
+        trade = W.quoteTrade(game, p, cmd);
+      } catch (error) {
+        quote.innerHTML = '<span class="short">' + esc(error.message) + '</span>';
+        button.disabled = true;
+        return;
+      }
+      const { offered, requested, other } = trade;
+      quote.innerHTML = Object.keys({ ...offered, ...requested })
+        .map((k) => {
+          const next = p.bag[k] - (offered[k] || 0) + (requested[k] || 0);
+          return `<span>${item(k)} ${W.goods[k]} ${p.bag[k]} → ${next}</span>`;
+        })
+        .join('');
+      button.disabled = false;
+      button.onclick = () => {
+        if (market) return submit(cmd);
+        modal(
+          'Handelsangebot',
+          `<p>${name(other)}, nimmst du das Angebot von ${name(p)} an?</p>` +
+            stack(
+              row('Du erhältst', amount(cmd.give, cmd.amount) + ' ' + W.goods[cmd.give]) +
+                row('Du gibst', amount(cmd.take, cmd.receive) + ' ' + W.goods[cmd.take]),
+            ) +
+            command(cmd, 'Annehmen') +
+            btn('close', 'Ablehnen'),
+        );
+      };
+    }
+    partner.onchange = showOffer;
+    offer.oninput = offer.onchange = update;
+    showOffer();
+  }
+  function rules() {
+    const chapter = (title, body) => `<details><summary>${title}</summary>${body}</details>`;
+    modal(
+      'Spielregeln',
+      `
+      <p>Wer am Rundenende mit mindestens <b>15 Ruhm</b> allein führt, gewinnt. Oder kontrolliere an zwei Rundenenden in Folge mehr als die Hälfte aller Hauptstädte.</p>
+      <h3>Dein erster Zug</h3>
+      <p>Ernte kostenlos Holz. Baue unter „Bauen“ die erste Straße und wirb eine Miliz an. Im nächsten Zug kannst du die Straße verlängern und ein Dorf gründen.</p>
+      ${chapter(
+        'Runden und Hotseat',
+        `
+        <p>Jeder führt pro Runde zwei unterschiedliche Aktionen nacheinander aus. Jede kostet 1 Aktionspunkt (AP). Danach wechselt der Zug zum nächsten Spieler. Straßenbau, Dorfgründung, Ausbau und Gebäude sind eigene Aktionen. Jeder Kampf zählt als Angriff, auch über die Karte. Gib den Rechner weiter, bevor „Zug beginnen“ gedrückt wird. Passen beendet alle eigenen Aktionen dieser Runde.</p>
+        <p>Haben alle gepasst oder keine AP mehr, folgen Unterhalt und Siegprüfung. Die Reihenfolge bleibt gleich. Die neue Runde beginnt mit der Produktion. Der Spielstand wird nach jeder Aktion lokal gespeichert, sofern der Browser es erlaubt.</p>`,
+      )}
+      ${chapter(
+        'Rohstoffe und Handel',
+        `
+        <p>Jeder beginnt mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farbe. Dazu kommen die Startboni des Volkes. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jede passende Feldzahl bringt allen angrenzenden Dörfern 1, Städten 2 und Metropolen 3 Rohstoffe bzw. Mana. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
+        <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe, plus 1 bei einem passenden Wurf.</p>
+        <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 3 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 2 gegen 1. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst die Sorten für jedes Paar frei wählen. Wähle den Umfang und bestätige den gesamten Tausch.</p>
+        <p>Mit Mitspielern vereinbart ihr eigene Mengen. Der Handelspartner muss zustimmen.</p>
+        <div class="legend">${Object.entries(W.resources)
+          .map(([k, n]) => `<span>${item(k)} ${W.terrain[k]} · ${n}</span>`)
+          .join('')}</div>`,
+      )}
+      ${chapter(
+        'Bauen und Forschen',
+        `
+        <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. Am eigenen Netz darfst du ein Dorf gründen, wenn mindestens ein Eckpunkt Abstand zur nächsten Siedlung bleibt.</p>
+        <p>Siedlungen haben 2 Bauplätze je Stufe. Du kannst Gebäude mehrfach bauen, auch in derselben Siedlung. Jedes Produktionsgebäude liefert ab der nächsten Runde 1 Einheit seiner Sorte. Jeder Magierturm liefert 1 Mana deines Volkes. Die Erträge addieren sich. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
+        <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Die freie Ernte und der Handel helfen bei Engpässen. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
+      )}
+      ${chapter(
+        'Völker, Helden und Magie',
+        `
+        ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r))).join('')}
+        <p>Ab Runde 2 erhält jeder Held 1 Mana seiner Farbe pro Runde. Sammle weitere Farben durch Bewegung, Produktion und Gebäude. Mana bleibt erhalten. Alle Helden können alle fünf Schulen nutzen. Zauber wirken weltweit.</p>
+        <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Das Zielfeld bringt eine Ressource oder ein Abenteuer. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ruinen haben drei Stufen. Nach jedem Angriff bleibt der Held dort bis zum Ende der nächsten Runde. In dieser Zeit kann er weder ziehen noch angreifen oder direkt angegriffen werden. Bei einer Niederlage bleiben die überlebenden Wächter zurück.</p>`,
+      )}
+      ${chapter(
+        'Kämpfe und Versorgung',
+        `
+        <p>Pro Aktion wirbst du eine Truppenart an. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen und Speerträger um 1.</p>
+        <p>Mit einer Kaserne kannst du pro Schießplatz 1 Bogenschützen anwerben. Ab der ersten Stadt oder Metropole kommen mit Kaserne pro Magierturm 1 Kampfmagier und mit zusätzlicher Schmiede pro Stall 1 Ritter hinzu. Die Kosten fallen pro Einheit an.</p>
+        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz, Miliz kontert Kampfmagier und Kampfmagier kontern Speerträger.</p>
+        <p>Der Vorteil von +50 % und der Nachteil von −30 % gelten anteilig nach der gegnerischen Grundstärke. Die Vorschau enthält bereits alle Boni, etwa +20 für Gebirge und +10 je Bogenschütze im Wald bei der Verteidigung. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände.</p>
+        <p>Die Vorschau wertet alle 36 Würfelpaare aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen. Ein Strich steht für einen unmöglichen Ausgang.</p>
+        <p>Bei gleicher Kampfkraft verlieren beide Seiten etwa 40 % ihrer Truppen, bei vorhandenen Truppen mindestens eine Einheit. Überlegenheit und günstige Konter reduzieren den Anteil. Der Verlierer eines Feldkampfs zieht sich zur eigenen Hauptstadt zurück.</p>
+        <p>Für eine Belagerung stehe auf einem der drei Felder einer fremd kontrollierten Hauptstadt. Die verteidigende Armee hilft von überall, mit +20 je Stadtstufe. Bei Sieg wechselt die Kontrolle. Besitzer behalten Produktion und Bauplätze und können die Hauptstadt zurückerobern.</p>
+        <p>Am Rundenende kostet jede angefangene Gruppe von drei Einheiten eine Nahrung. Je fehlender Nahrung geht eine Einheit verloren. Danach enden die vorübergehenden Zauber.</p>`,
+      )}
+      ${chapter(
+        'Ruhmespunkte',
+        `
+        <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 4, abgeschlossener Forschungszweig 2, fremde Hauptstadt 3. Auch mächtige Zauber bringen Ruhm.</p>
+        <p>Je 2 zusätzliche Punkte für die alleinige Führung bei Straßenanzahl, Truppenstärke ohne Boni und Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Klicke auf die Krone, um die Wertung zu sehen.</p>`,
+      )}
+      ${btn('close', 'Verstanden', '', 'primary')}`,
+      true,
+    );
+  }
+  function handle(act, key) {
+    if (!game) return;
+    const p = player();
+    switch (act) {
+      case 'confirm':
+        submit(JSON.parse(key), true);
+        break;
+      case 'cmd':
+        submit(JSON.parse(key));
+        break;
+      case 'ready':
+        game.handoff = null;
+        save();
+        render();
+        break;
+      case 'lobby':
+        mode = '';
+        dialog.close();
+        setup();
+        break;
+      case 'menu':
+        modal(
+          'Spielmenü',
+          stack(
+            btn('rules', icon('book') + 'Spielregeln') +
+              btn('history', icon('log') + 'Chronik') +
+              (document.fullscreenEnabled ? btn('fullscreen', icon('full') + 'Vollbild') : '') +
+              btn('lobby', icon('home') + 'Zurück zum Start') +
+              btn('close', 'Weiterspielen', '', 'primary'),
+          ),
+        );
+        break;
+      case 'history':
+        modal('Chronik', stack(game.history.map((h) => row('Runde ' + h.round, esc(h.text))).join('')));
+        break;
+      case 'scores':
+        modal(
+          'Ruhm',
+          standings() +
+            muted(
+              'Sieg bei alleiniger Führung mit mindestens 15 Ruhm oder zwei Runden mit einer Mehrheit der Hauptstädte.',
+            ),
+        );
+        break;
+      case 'stock':
+        stock();
+        break;
+      case 'profile':
+        profile(game.players[+key]);
+        break;
+      case 'cell':
+        cell(+key);
+        break;
+      case 'town':
+        town(key);
+        break;
+      case 'build':
+        build();
+        break;
+      case 'building':
+        building(key);
+        break;
+      case 'research':
+        research();
+        break;
+      case 'recruit':
+        recruit();
+        break;
+      case 'spell':
+        spell(key || undefined);
+        break;
+      case 'aim':
+        aim(key);
+        break;
+      case 'attack':
+        attack();
+        break;
+      case 'trade':
+        trade();
+        break;
+      case 'harvest':
+        modal(
+          'Ernten',
+          muted(
+            'Wähle einen Rohstoff oder ein Manafeld an deinen Siedlungen. Jedes Feld zählt mit der höchsten eigenen Stufe und gibt bei passendem Wurf 1 zusätzlich.',
+          ) +
+            stack(
+              Object.entries(W.harvests(game, p))
+                .map(([k, h]) => {
+                  const details = [
+                    h.fields && h.fields + (h.fields === 1 ? ' Feld' : ' Felder') + ' · Ertrag ' + h.levels,
+                    h.hits && 'Würfel +' + h.hits,
+                    h.research && 'Forschung +' + h.research,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return row(
+                    `${resourceName(k)} <span class="harvest-stock">${p.bag[k]} → ${p.bag[k] + h.total}</span>`,
+                    details,
+                    command({ type: 'harvest', key: k }, amount(k, '+' + h.total), false, ''),
+                  );
+                })
+                .join(''),
+            ),
+        );
+        break;
+      case 'pass':
+        modal(
+          'Runde passen',
+          `<p>Du verzichtest auf ${p.ap === 1 ? 'deinen letzten Aktionspunkt' : 'deine ' + p.ap + ' verbleibenden Aktionspunkte'} in dieser Runde.</p>
+        ${used('harvest') ? '' : muted('Du kannst vor dem Passen noch kostenlos ernten.')}
+        ${command({ type: 'pass' }, 'Jetzt passen')}${btn('close', 'Weiterspielen')}`,
+        );
+        break;
+      case 'road':
+      case 'village':
+      case 'siege':
+        setMode(act);
+        break;
+      case 'move':
+        if (W.bound(game, p) || used('move')) return;
+        if (p.effects.roots)
+          modal(
+            'Wurzeln',
+            muted('Du bist bis zum Rundenende gebunden. Der Zauber Heilung hebt den Effekt auf.') +
+              btn('spell', 'Lichtzauber', 'white'),
+          );
+        else setMode('move');
+        break;
+      case 'cancel':
+        setMode('');
+        break;
+      case 'pick':
+        if (mode === 'road') {
+          modal(
+            'Straße bauen',
+            muted('Eine Kante für 1 Holz. In diesem Zug kannst du keine weitere Straße bauen.') +
+              command({ type: 'road', edges: [key] }, 'Straße bauen · 1 AP'),
+          );
+        } else if (mode === 'village') {
+          const terrain = game.vertices[key].cells.map((id) => W.terrain[game.cells[id].type]).join(' · ');
+          modal(
+            'Dorf gründen',
+            muted(terrain) + cost(W.costs[1]) + command({ type: 'village', key }, 'Dorf gründen · 1 AP'),
+          );
+        } else if (mode === 'siege')
+          modal('Hauptstadt', battle(p, game.players[game.vertices[key].town.control], key), true);
+        break;
+    }
+  }
+  setup();
+})();

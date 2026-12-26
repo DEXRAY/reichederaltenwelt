@@ -1,0 +1,282 @@
+"""Browser checks for the self-contained export (Python Playwright + Chromium)."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+URL = "http://127.0.0.1:4123/standalone.html"
+SAVE = "reiche-der-alten-welt-1"
+
+
+def click(frame, action):
+    frame.locator(f'[data-do="{action}"]:visible').first.click()
+
+
+def command(frame, kind):
+    frame.locator(f'[data-do="cmd"]:visible[data-key*="{kind}"]').first.click()
+
+
+def state(page):
+    return json.loads(page.evaluate("key => localStorage.getItem(key)", SAVE))
+
+
+def load_state(page, g):
+    page.evaluate("([key,data]) => localStorage.setItem(key,data)", [SAVE, json.dumps(g)])
+    page.reload()
+    click(page, "resume")
+
+
+def market(frame):
+    race = frame.locator('[data-race="0"]')
+    race.select_option(label="Schattenelfen")
+    assert "+2 Schattenmana" in frame.locator("#race-0").inner_text()
+    assert "+1 Stein" in frame.locator("#race-0").inner_text()
+    assert "Schattenzauber" in frame.locator("#race-0").inner_text()
+    race.select_option(label="Menschen")
+    assert "+20 Kampfkraft" in frame.locator("#race-0").inner_text()
+    click(frame, "start")
+    amounts = frame.locator(".stock .amount")
+    before = list(map(int, amounts.all_text_contents()))
+    assert before == [4, 3, 5, 2, 3, 2, 2, 2, 4, 2]
+    click(frame, "trade")
+    frame.locator('[name="give"]').select_option("stone")
+    frame.locator('[name="take"]').select_option("stone")
+    assert frame.locator("#deal button").is_disabled()
+    frame.locator('[name="take"]').select_option("ore")
+    frame.get_by_role("button", name="Tauschen").click()
+    assert frame.locator("#modal-heading").inner_text() == "Handel abgeschlossen"
+    before[1] -= 3
+    before[3] += 1
+    assert list(map(int, amounts.all_text_contents())) == before
+    click(frame, "close")
+    assert frame.locator('[data-do="trade"]').is_disabled()
+
+
+def turns(page):
+    wood = state(page)["players"][0]["bag"]["wood"]
+    click(page, "harvest")
+    preview = page.locator("dialog .row").filter(has_text="Holz").locator(".harvest-stock").inner_text()
+    command(page, "wood")
+    assert preview == f"{wood} → {state(page)['players'][0]['bag']['wood']}"
+    assert state(page)["players"][0]["ap"] == 2
+    click(page, "build")
+    click(page, "road")
+    click(page, "pick")
+    command(page, "road")
+    page.reload()
+    click(page, "resume")
+    assert state(page)["active"] == 0
+    assert state(page)["players"][0]["ap"] == 1
+    click(page, "build")
+    assert page.locator('[data-do="road"]').is_disabled()
+    click(page, "close")
+    click(page, "recruit")
+    assert "+50 %" in page.locator("dialog").inner_text()
+    assert "−30 %" in page.locator("dialog").inner_text()
+    assert page.locator('.recruitment [data-do=cmd]:disabled').count() == 4
+    assert "Magierturm" in page.locator(".recruitment").inner_text()
+    command(page, "recruit")
+    assert page.locator(".curtain h2").inner_text() == "Spieler 2"
+    assert "Straßennetz" in page.locator(".ranking").inner_text()
+    click(page, "ready")
+    before = state(page)
+    click(page, "trade")
+    page.locator('[name="partner"]').select_option("0")
+    page.locator('[name="give"]').select_option("wood")
+    page.locator('[name="take"]').select_option("gold")
+    page.locator("#deal button").click()
+    page.get_by_role("button", name="Ablehnen").click()
+    assert state(page) == before
+    click(page, "trade")
+    page.locator('[name="partner"]').select_option("0")
+    page.locator("#deal button").click()
+    command(page, "trade")
+    after = state(page)
+    for i, delta in enumerate([1, -1]):
+        prev = before["players"][i]["bag"]
+        bag = after["players"][i]["bag"]
+        assert bag["wood"] == prev["wood"] + delta and bag["gold"] == prev["gold"] - delta
+    click(page, "close")
+    after["players"][1]["bag"]["food"] = 2
+    load_state(page, after)
+    click(page, "recruit")
+    command(page, "recruit")
+    assert page.locator("#modal-heading").inner_text() == "Nahrung knapp"
+    assert state(page) == after
+    click(page, "confirm")
+    assert "1 Einheit" in page.locator(".side .danger").inner_text()
+    assert "4 Einheiten" in page.locator(".profile").inner_text()
+    click(page, "harvest")
+    command(page, "food")
+    assert page.locator(".danger:visible").count() == 0
+    click(page, "pass")
+    command(page, "pass")
+    assert state(page)["round"] == 2
+    click(page, "ready")
+
+
+def economy(page):
+    original = state(page)
+    g = state(page)
+    p = g["players"][0]
+    p["race"] = 4
+    p["bag"].update(wood=5, gold=6, food=6, red=2, blue=2)
+    town = g["vertices"][p["home"]]["town"]
+    town.update(level=3, build=["barracks", "tower", "tower", "market"])
+    load_state(page, g)
+    click(page, "spell")
+    assert page.locator("dialog h3").inner_text() == "Schatten"
+    click(page, "close")
+    click(page, "build")
+    page.locator('dialog [data-do=town]').first.click()
+    assert "2 × Magierturm" in page.locator("dialog").inner_text()
+    click(page, "building")
+    assert "+1 Schattenmana" in page.locator("dialog").inner_text()
+    command(page, "market")
+    assert state(page)["vertices"][p["home"]]["town"]["build"].count("market") == 2
+    click(page, "trade")
+    page.locator('[name="receive"]').select_option("3")
+    assert page.locator("#deal button").is_disabled()
+    page.locator('[name="give2"]').select_option("food")
+    page.locator('[name="take2"]').select_option("ore")
+    assert "Holz 4 → 0" in page.locator(".quote").inner_text()
+    page.get_by_role("button", name="Tauschen").click()
+    after = state(page)["players"][0]
+    assert after["ap"] == 1
+    assert [after["bag"][k] for k in ["wood", "gold", "food", "ore"]] == [0, 7, 4, p["bag"]["ore"] + 1]
+    click(page, "close")
+    click(page, "recruit")
+    page.locator('[data-unit="4"]').select_option("2")
+    page.locator(".recruitment .row").filter(has=page.locator('[data-unit="4"]')).locator("button").click()
+    recruited = state(page)["players"][0]
+    assert recruited["army"][4] == 2
+    assert [recruited["bag"][k] for k in ["gold", "red", "blue"]] == [5, 0, 0]
+    load_state(page, original)
+
+
+def settlements(page):
+    # Put a hero, a two-digit roll and the new building below it on the same tile.
+    original = state(page)
+    g = state(page)
+    player = g["players"][0]
+    cell = next(c for c in g["cells"] if c["points"][0] == player["home"])
+    player["pos"] = cell["id"]
+    player["bag"].update(wood=6, food=6, stone=6)
+    cell["roll"] = 12
+    corners = cell["points"][:4]
+    for a, b in zip(corners, corners[1:]):
+        g["roads"]["/".join(sorted([a, b]))]["owner"] = player["id"]
+    load_state(page, g)
+    key = corners[-1]
+    click(page, "build")
+    click(page, "village")
+    page.locator(f'.map [data-do=pick][data-key="{key}"]').click()
+    command(page, "village")
+    town = page.locator(f'.map [data-do=town][data-key="{key}"]')
+    tile = page.locator(f'.map [data-do=cell][data-key="{cell["id"]}"]')
+    for tier in ("Dorf", "Stadt"):
+        assert town.get_attribute("aria-label") == tier
+        assert tile.locator("text").text_content() == "12"
+        roll = tile.locator("circle").bounding_box()
+        assert roll["y"] + roll["height"] < town.bounding_box()["y"]
+        if tier == "Dorf":
+            house = town.locator('use[href="#house"]').bounding_box()
+            badge = town.locator("circle").first.bounding_box()
+            assert house["x"] + house["width"] / 2 < badge["x"]
+            assert house["y"] + house["height"] / 3 < badge["y"]
+            town.click()
+            command(page, "upgrade")
+            click(page, "ready")
+    page.mouse.click(roll["x"] + roll["width"] / 2, roll["y"] + roll["height"] / 2)
+    assert "Produktion bei 12" in page.locator("dialog").inner_text()
+    load_state(page, original)
+
+
+def ruins(page):
+    g = state(page)
+    for participant in g["players"]:
+        participant["bag"]["food"] = 10
+    p = g["players"][0]
+    target = next(c for c in g["cells"] if c.get("rank") == 1)
+    p["pos"] = next(i for i in target["near"] if i != g["players"][1]["pos"])
+    p["army"][3] = 3
+    load_state(page, g)
+    click(page, "attack")
+    listing = page.locator("dialog").inner_text()
+    assert "Erkunden" not in listing and "Ø eigene Verluste" in listing
+    button = page.locator(f'dialog [data-do=cell][data-key="{target["id"]}"]')
+    assert "Siegchance 100 %" in button.locator("..").inner_text()
+    button.click()
+    assert "Nicht möglich" in page.locator(".forecast").inner_text()
+    click(page, "close")
+    page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]').click()
+    assert "Siegchance 100 %" in page.locator(".forecast").inner_text()
+    assert "Kontereffekt" in page.locator("dialog").inner_text()
+    command(page, "move")
+    assert "Gegenseite" in page.locator("dialog").inner_text()
+    click(page, "close")
+    assert "Ruine I" in page.locator(".ranking").inner_text()
+    for _ in range(2):
+        assert page.locator('.main-actions [data-do=move]').is_disabled()
+        for seat in range(2):
+            click(page, "pass")
+            command(page, "pass")
+            click(page, "ready")
+    assert page.locator('.main-actions [data-do=move]').is_enabled()
+
+
+def siege(page):
+    g = state(page)
+    a, d = g["players"]
+    a["army"] = [0, 12, 4, 0, 0]
+    a["bag"]["food"] = 20
+    d["bag"]["food"] = 10
+    a["pos"] = next(i for i in g["vertices"][d["home"]]["cells"] if i != d["pos"])
+    load_state(page, g)
+    click(page, "attack")
+    assert "Siegchance" in page.locator('dialog [data-do=siege]').locator("..").inner_text()
+    click(page, "siege")
+    click(page, "pick")
+    assert "Bei Niederlage" in page.locator(".forecast").inner_text()
+    command(page, "siege")
+    assert "Gegenseite" in page.locator("dialog").inner_text()
+    click(page, "close")
+    assert "Hauptstädte +3" in page.locator(".ranking").inner_text()
+    for i in range(4):
+        click(page, "pass")
+        command(page, "pass")
+        if i < 3:
+            click(page, "ready")
+    assert "gewinnt" in page.locator(".curtain h2").inner_text()
+    assert "Mehrheit seit 2 Runden" in page.locator(".curtain").inner_text()
+
+
+def main():
+    html = subprocess.check_output(["node", "scripts/export.js"], cwd=ROOT)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        page = browser.new_page(viewport={"width": 1280, "height": 720})
+        page.set_default_timeout(4000)
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.route(URL, lambda route: route.fulfill(body=html, content_type="text/html"))
+        # Reproduce an embedded viewer without form submission or local storage.
+        page.set_content(f'<iframe sandbox="allow-scripts" src="{URL}" width="1200" height="700"></iframe>')
+        market(page.frame_locator("iframe"))
+        page.goto(URL)
+        market(page)
+        turns(page)
+        economy(page)
+        settlements(page)
+        ruins(page)
+        siege(page)
+        assert not errors, errors
+        print("Race bonuses, markets, recruitment, turns, hunger, settlements, ruins and siege passed.")
+
+
+if __name__ == "__main__":
+    main()

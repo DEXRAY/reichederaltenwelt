@@ -1,3 +1,69 @@
+# Reiche der Alten Welt
+
+## Browserspiel starten
+
+Öffne **[index.html](index.html)** in einem aktuellen Browser. Das Spiel läuft lokal, ohne Installation oder Konto. Wenn dein Browser lokale Dateien blockiert, starte im Projektordner `python3 -m http.server 3000 --bind 127.0.0.1` und öffne `http://127.0.0.1:3000`.
+
+1. Wählt 2 bis 6 Spieler, tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
+2. Wählt **Partie starten**. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Straßenbau, Dorfgründung, Siedlungsausbau und Gebäudebau sind jeweils eigene Aktionen. Jede Straße kostet 1 Holz und eine Aktion.
+3. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Nach der zweiten Hauptaktion oder **Runde passen** gebt ihr den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
+4. Wer am Rundenende mit mindestens 15 Ruhm allein führt oder an zwei aufeinanderfolgenden Rundenenden die Mehrheit der Hauptstädte kontrolliert, gewinnt.
+
+Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Ein Spielstand wird nach jeder Aktion im aktuellen Browser gespeichert, soweit lokaler Speicher verfügbar ist. Öffne dieselbe Datei oder Adresse und wähle **Partie fortsetzen**. Eine neue Partie ersetzt diesen Spielstand.
+
+### Umfang des Prototyps
+
+Auf 61 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt fünf Grundrohstoffe, fünf Manafarben, 25 Zauber, fünf Truppenarten, zwölf Gebäudetypen und neun Technologien. Veredelung, Verträge, die globale Bedrohungsleiste und weitere Siegarten aus dem Konzept sind noch offen.
+
+### Völker und Startvorräte
+
+Alle starten mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farbe. Den zusätzlichen Startvorrat und die Fähigkeiten siehst du schon bei der Volkswahl. Ab Runde 2 erhält jeder Held pro Runde 1 Mana seiner Farbe.
+
+| Volk | Startbonus | Fähigkeit |
+| --- | --- | --- |
+| Menschen | +2 Lichtmana, +1 Gold | +20 Kampfkraft |
+| Elfen | +2 Naturmana, +1 Holz | +1 Bewegung und 1 weiteres Naturmana je Runde |
+| Zwerge | +2 Arkanmana, +1 Erz | +10 Kampfkraft, +1 Erz je Runde, Gebirge kosten nur 1 Schritt |
+| Orks | +2 Feuermana, +1 Nahrung | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung |
+| Schattenelfen | +2 Schattenmana, +1 Stein | Schattenzauber kosten 1 Mana weniger, mindestens 1 |
+
+### Wirtschaft und Gebäude
+
+- **Karte** — Ab Runde 2 wird dreimal mit zwei Würfeln produziert. Bei jedem Treffer erhält jede angrenzende eigene Siedlung 1, 2 oder 3 Einheiten je nach Ausbaustufe. Eine 7 löst ein Ereignis aus.
+- **Ernte** — Wähle eine Rohstoff- oder Manasorte von deinen Feldern. Die Vorschau zeigt den Bestand vor und nach der Ernte (z. B. Holz 3 → 5). Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe. Es liefert eine zusätzliche Einheit, wenn seine Zahl mindestens einmal gewürfelt wurde.
+- **Gebäude** — Du kannst jedes Gebäude mehrfach bauen, auch in derselben Siedlung. Pro Stufe gibt es zwei Bauplätze. Jedes Produktionsgebäude liefert ab der nächsten Runde genau eine Einheit seiner Sorte. Zwei Magiertürme liefern z. B. zwei zusätzliche Mana der eigenen Farbe. Gebäude erschließen keine Felder für die Ernte.
+- **Markt** — Ohne Marktplatz gibst du 3 gleiche Waren für 1 andere. Mit einem Marktplatz kannst du bis zu 4 für 2, mit zweien bis zu 6 für 3 tauschen. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst je Paar unterschiedliche Sorten wählen. Der gesamte Handel zählt einmal. Mit Mitspielern vereinbart ihr eigene Mengen.
+- **Forschung** — Handelsgilden bringen 1 Gold pro Wurf mit eigenem Feldertrag. Forstwirtschaft verbessert die Holz- und Steinernte, Manaspeicher die Manaernte. Bankwesen liefert 1 Gold je eigener Stadt oder Metropole pro Runde. Für alle Völker und Forschungsstufen gelten dieselben Marktkurse.
+
+### Rekrutierung
+
+Wähle eine Truppenart je Aktion. Die Voraussetzungen und die Obergrenze gelten für das gesamte Reich. Die Kosten fallen pro Einheit an. Eine Metropole zählt auch als Stadt.
+
+| Truppenart | Voraussetzung | Höchstmenge je Aktion |
+| --- | --- | --- |
+| Miliz | Keine | 1 + 1 je Kaserne |
+| Speerträger | Kaserne | 1 je Kaserne |
+| Bogenschütze | Kaserne und Schießplatz | 1 je Schießplatz |
+| Kampfmagier | Stadt, Kaserne und Magierturm | 1 je Magierturm |
+| Ritter | Stadt, Kaserne, Schmiede und Stall | 1 je Stall |
+
+### Kampf und Wertung
+
+- **Versorgung** — Am Rundenende kostet jede angefangene Gruppe aus drei Einheiten eine Nahrung. Logistik halbiert den Bedarf, abgerundet. Je fehlender Nahrung verlierst du eine Einheit. Die Anzeige unter dem Helden zeigt Bedarf, Vorrat und drohende Verluste.
+- **Kampf** — Truppenstärke ergibt sich aus den Rekrutierungskosten. Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz, Miliz kontert Kampfmagier und Kampfmagier kontern Speerträger. Vorteile (+50 %) und Nachteile (−30 %) werden nach dem Anteil der jeweiligen Gegner an der gegnerischen Grundstärke gewichtet. Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Verluste entstehen gleichzeitig, abhängig vom Kräfteverhältnis und der Anfälligkeit der einzelnen Truppenarten.
+- **Kampfvorschau** — Die Zielliste zeigt für jedes erreichbare Ziel die Siegchance und die durchschnittlichen eigenen Verluste bei Sieg und Niederlage. Die Detailansicht zeigt die Verluste beider Seiten. Die Vorschau berücksichtigt alle 36 Würfelpaare. Ein Strich kennzeichnet einen unmöglichen Ausgang.
+- **Ruinen** — Die Stufen I bis III bringen 1 bis 3 Ruhm und steigende Gold- und Erfahrungserträge. Jeder Angriff verbraucht eine Aktion. Greifst du in Runde 3 an, kannst du frühestens in Runde 5 wieder ziehen oder angreifen. Bei einem Fehlschlag bleiben die überlebenden Wächter zurück.
+- **Wertung** — Unter der Karte stehen für jedes Reich die Punkte und ihre Herkunft. Frühere Spielstände behalten ihre Punkte. Bereits erworbene Abenteuer- und Zauberpunkte aus der alten Version lassen sich nur als Summe anzeigen.
+
+### Entwicklung
+
+- `node --test` prüft die Spielregeln mit Node.js 20 oder neuer.
+- `python3 tests/browser.py` prüft die Einzeldatei in Chromium, unter anderem in einer eingebetteten Ansicht ohne Formularrechte. Dafür sind Python Playwright und Chromium erforderlich.
+- `node scripts/export.js > Reiche-der-Alten-Welt.html` erzeugt eine einzelne, offline spielbare Datei.
+- Die Regeln stehen in `game.js`, die Oberfläche in `app.js` und `style.css`, die Kartengrafiken in `art.js`. Die lokalen Schriften [Cinzel](assets/Cinzel-LICENSE.txt) und [Source Sans 3](assets/SourceSans-LICENSE.txt) stehen unter der SIL Open Font License.
+
+## Ursprüngliches Spielkonzept
+
 Reiche der Alten Welt
 Ein strategisches Fantasy-Aufbaubrettspiel mit Helden, Wirtschaft, Magie und Eroberung
 Ich würde die strategische Tiefe des Amiga-Klassikers Fantasy Empires mit der Wirtschaft und dem Handel von Die Siedler von Catan sowie den Produktionsketten der klassischen Die Siedler-Computerspiele verbinden.
