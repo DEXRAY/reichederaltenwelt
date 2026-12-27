@@ -5,7 +5,8 @@
   const app = document.querySelector('#app'),
     dialog = document.querySelector('#dialog');
   const saveKey = 'reiche-der-alten-welt-1';
-  const bonusInfo = 'Je +2 Ruhm für mindestens eine Straße, mindestens einen Helden-EP und eine stärkere Armee als zu Beginn.';
+  const bonusInfo = `Je +2 Ruhm ab ${W.rankMinimum.roads} Straßen, ${W.rankMinimum.xp} Helden-EP oder ${W.rankMinimum.power} Truppenstärke ohne Boni.`;
+  const towerName = (level) => 'Magierturm ' + ['–', 'I', 'II', 'III'][level];
   const seats = Array.from({ length: 6 }, (_, i) => ({
     name: 'Spieler ' + (i + 1),
     race: i % W.races.length,
@@ -75,11 +76,13 @@
   release.className = 'release';
   function showRelease(date) {
     release.dateTime = date.toISOString();
-    release.textContent = 'Version 1.1 · ' + date.toLocaleString('de-DE', {
-      timeZone: 'Europe/Berlin',
-      dateStyle: 'medium',
-      timeStyle: 'long',
-    });
+    release.textContent =
+      'Version 1.2 · ' +
+      date.toLocaleString('de-DE', {
+        timeZone: 'Europe/Berlin',
+        dateStyle: 'medium',
+        timeStyle: 'long',
+      });
   }
   showRelease(new Date(document.querySelector('meta[name="release"]').content));
   // GitHub Pages dates the deployed file. Keep the bundled timestamp when offline.
@@ -107,11 +110,16 @@
           <label class="labelrow goal">${icon('crown')} Ruhmpunkte zum Sieg
             <input id="target" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" required value="${esc(targetInput)}">
           </label>
-          ${count === 1 ? `<label class="solo-bonuses">
+          <p class="goal-info">Sieg frühestens am Ende von Runde ${W.firstVictory}</p>
+          ${
+            count === 1
+              ? `<label class="solo-bonuses">
             <input id="solo-bonuses" type="checkbox" ${soloBonuses ? 'checked' : ''} aria-describedby="bonus-info">
             Rangboni aktivieren
           </label>
-          <p id="bonus-info">${bonusInfo}</p>` : ''}
+          <p id="bonus-info">${bonusInfo}</p>`
+              : ''
+          }
           <div class="seats">${seats
             .slice(0, count)
             .map(
@@ -219,14 +227,14 @@
   });
   try {
     const data = JSON.parse(localStorage.getItem(saveKey));
-    if (data?.players && data?.cells?.length === 61) saved = W.restore(data);
+    if (data?.players && [61, 91].includes(data.cells?.length)) saved = W.restore(data);
   } catch {
     /* Private browsing can disable storage. */
   }
 
   const season = () => ['Frühling', 'Sommer', 'Herbst', 'Winter'][(game.round - 1) % 4];
-  const amount = (key, n) =>
-    `<span class="amount" title="${W.resources[key]}" aria-label="${n} ${W.resources[key]}">${item(key)}${n}</span>`;
+  const amount = (key, n, excess) =>
+    `<span class="amount${excess ? ' excess' : ''}" title="${W.resources[key]}${excess ? ' · ' + excess + ' über dem Lagerlimit nach Versorgung' : ''}" aria-label="${n} ${W.resources[key]}">${item(key)}${n}</span>`;
   const cost = (items, bag = player().bag) =>
     Object.entries(items)
       .filter(([, n]) => n)
@@ -244,9 +252,9 @@
   const row = (heading, detail, action = '') =>
     `<div class="row"><div><strong>${heading}</strong><small>${detail}</small></div>${action}</div>`;
   const muted = (text) => `<p class="muted">${text}</p>`;
-  const balance = (resources = W.resources) =>
+  const balance = (resources = W.resources, excess = {}) =>
     `<div class="balance">${Object.keys(resources)
-      .map((k) => amount(k, player().bag[k]))
+      .map((k) => amount(k, player().bag[k], excess[k]))
       .join('')}</div>`;
   const dice = () =>
     game.rolls.map((n) => `<b class="die">${n}</b>`).join('') || '<small class="gold">Startvorrat</small>';
@@ -258,7 +266,7 @@
       e.speed && 'Windlauf +' + e.speed,
     ].filter(Boolean);
   const debuffs = ({ effects: e }) => [e.roots && 'Wurzeln', e.curse && 'Fluch −' + e.curse].filter(Boolean);
-  const ruinLock = (p) => W.bound(game, p) ? 'In der Ruine bis Ende Runde ' + (p.freeFrom - 1) : '';
+
   const effects = (p) => [...buffs(p), ...debuffs(p)].join(' · ');
   const overviewButton = tool('overview', 'users', 'Spielerübersicht', true);
   const actionNames = {
@@ -300,19 +308,18 @@
   }
   function status(p) {
     const race = W.races[p.race];
-    const lock = ruinLock(p);
     const action = p.used.find((type) => actionNames[type]);
     return `<div class="ap">Aktionen <span>${[1, 2].map((n) => `<i class="${p.ap >= n ? 'on' : ''}"></i>`).join('')}</span><b>${p.ap} / 2</b></div>
       ${action ? `<p class="used">Genutzt · ${actionNames[action]}</p>` : ''}
       ${btn(
         'profile',
         `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${p.xp} EP</small></span>
-      <span class="stat" title="Kampfkraft">${icon('swords')}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${lock || p.effects.roots ? 0 : W.speed(p)}</span>`,
+      <span class="stat" title="Kampfkraft">${icon('swords')}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${p.effects.roots ? 0 : W.speed(p)}</span>`,
         p.id,
         'profile',
       )}
       <div class="supply ${W.shortage(p) ? 'short' : ''}">${item('food')}Unterhalt ${W.supply(p)} · Vorrat ${p.bag.food}</div>
-      ${foodWarning(p)}${lock ? '<p class="lock">' + lock + '</p>' : ''}${effects(p) ? muted(effects(p)) : ''}`;
+      ${foodWarning(p)}${effects(p) ? muted(effects(p)) : ''}`;
   }
   function render() {
     dialog.close();
@@ -332,7 +339,7 @@
     app.innerHTML = `
       <header class="toolbar">
         ${btn('history', `<span>Runde ${game.round}<small>${season()}</small></span><span>${dice()}</span>`, '', 'season')}
-        ${btn('stock', balance(), '', 'stock', false, 'Vorräte und Mana')}
+        ${btn('stock', balance(W.resources, W.surplus(game, p)), '', 'stock', false, 'Vorräte und Mana')}
         <nav>${overviewButton}${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
       </header>
       <div class="field">
@@ -354,7 +361,7 @@
             </div>
             <h3>${line}1 Aktionspunkt${line}</h3>
             <div class="actions main-actions">
-              ${actions.map(([key, id, label]) => btn(key, icon(used(key) ? 'check' : id) + label, '', '', used(key) || (['move', 'attack'].includes(key) && (p.effects.roots || W.bound(game, p))))).join('')}
+              ${actions.map(([key, id, label]) => btn(key, icon(used(key) ? 'check' : id) + label, '', '', used(key) || (['move', 'attack'].includes(key) && p.effects.roots))).join('')}
             </div>
             ${btn('pass', icon('pass') + 'Runde passen', '', 'pass')}
           `
@@ -385,7 +392,7 @@
       <h2>${name(p)}${win ? ' gewinnt!' : ''}</h2>
       ${
         win
-          ? `<p>Runde ${game.round} · ${p.reign >= 2 ? 'Zwei Runden mit der Mehrheit der Hauptstädte.' : W.scores(game)[p.id].total + ' Ruhm · Ziel ' + game.target}</p>${standings()}${btn('lobby', icon('home') + 'Zurück zum Start', '', 'primary')}`
+          ? `<p>Runde ${game.round} · ${win.reason === 'Militärsieg' ? p.reign + ' Runden mit der Mehrheit der Hauptstädte.' : W.scores(game)[p.id].total + ' Ruhm · Ziel ' + game.target}</p>${standings()}${btn('lobby', icon('home') + 'Zurück zum Start', '', 'primary')}`
           : `<p>Du bist am Zug · ${p.ap} ${p.ap === 1 ? 'Aktionspunkt' : 'Aktionspunkte'}</p>
          ${btn('ready', 'Zug beginnen' + icon('arrow'), '', 'primary')}
           ${ranking(W.scores(game))}`
@@ -470,19 +477,22 @@
     const scores = W.scores(game);
     const towns = players.map((p) => W.towns(game, p).map((key) => game.vertices[key].town));
     const current = (p) => (p === player() && !game.win ? ' class="current"' : '');
-    const heading = players.map((p) =>
-      `<th scope="col"${current(p)}>${crest(p.id)}${name(p)}<small>${W.races[p.race].name}</small></th>`,
-    ).join('');
+    const heading = players
+      .map(
+        (p) =>
+          `<th scope="col"${current(p)}>${crest(p.id)}${name(p)}<small>${W.races[p.race].name}</small></th>`,
+      )
+      .join('');
     const stat = (label, value) =>
       `<tr><th scope="row">${label}</th>${players.map((p) => `<td${current(p)}>${value(p)}</td>`).join('')}</tr>`;
     const settlements = (label, level) =>
       stat(label, (p) => towns[p.id].filter((town) => town.level === level).length);
-    const stockRows = (resources) => Object.keys(resources)
-      .map((key) => stat(item(key) + resourceName(key), (p) => p.bag[key]))
-      .join('');
-    const list = (items) => items.length
-      ? `<ul>${items.map((text) => `<li>${esc(text)}</li>`).join('')}</ul>`
-      : '–';
+    const stockRows = (resources) =>
+      Object.keys(resources)
+        .map((key) => stat(item(key) + resourceName(key), (p) => p.bag[key]))
+        .join('');
+    const list = (items) =>
+      items.length ? `<ul>${items.map((text) => `<li>${esc(text)}</li>`).join('')}</ul>` : '–';
     modal(
       'Spielerübersicht',
       `<table class="realms" aria-labelledby="modal-heading">
@@ -492,6 +502,7 @@
           ${stat('Heldenstufe', W.level)}
           ${stat('Armeestärke', W.strength)}
           ${stat('Gebäude', (p) => towns[p.id].reduce((n, town) => n + town.build.length, 0))}
+          ${stat('Höchste Turmstufe', (p) => W.maxTower(game, p) || '–')}
           ${stat('Straßen', (p) => W.roadCount(game, p))}
           ${settlements('Dörfer', 1)}
           ${settlements('Städte', 2)}
@@ -501,7 +512,7 @@
         <tbody aria-label="Mana">${stockRows(W.schools)}</tbody>
         <tbody class="conditions">
           ${stat('Buffs', (p) => list(buffs(p)))}
-          ${stat('Debuffs', (p) => list([...debuffs(p), ruinLock(p)].filter(Boolean)))}
+          ${stat('Debuffs', (p) => list(debuffs(p)))}
         </tbody>
       </table>`,
     );
@@ -540,7 +551,7 @@
       name(p),
       `
       <h3>${r.hero} · ${r.role}</h3>
-      <p>Stufe ${W.level(p)} · ${p.xp} EP · ${W.bound(game, p) || p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
+      <p>Stufe ${W.level(p)} · ${p.xp} EP · ${p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
       ${muted(r.name + ' · ' + r.bonus)}<p class="race-start">Startbonus ${bonusLine(r)}</p>
       ${stack(
         row('Armee · ' + W.size(p) + ' Einh. · Stärke ' + W.strength(p), army || 'Keine Truppen') +
@@ -557,9 +568,16 @@
       ${p === player() ? btn('move', icon('move') + 'Held ziehen', '', 'primary') : ''}`,
     );
   }
+  function storageWarningText(p) {
+    const excess = W.surplus(game, p);
+    return Object.keys(excess).length
+      ? `<p class="surplus">Ohne weitere Ausgaben verfällt am Rundenende ${cost(excess)}</p>`
+      : '';
+  }
   function stock() {
     const p = player();
-    const fromBuildings = W.buildingIncome(p, W.buildingCounts(game, p));
+    const fromBuildings = W.buildingIncome(game, p, game.round + 1);
+    const cap = W.capacity(game, p);
     const list = (keys) =>
       Object.entries(keys)
         .map(([key, label]) => `<div>${amount(key, p.bag[key])} ${label}</div>`)
@@ -567,6 +585,8 @@
     modal(
       'Vorräte',
       `<div class="inventory"><div><h3>Rohstoffe</h3>${list(W.goods)}</div><div><h3>Mana</h3>${list(W.schools)}</div></div>
+      ${row('Lager nach dem Unterhalt', `Je Rohstoff ${cap.goods} · je Manafarbe ${cap.mana}. Siedlungen vergrößern das Warenlager, der höchste Magierturm den Manaspeicher.`)}
+      ${storageWarningText(p)}
       ${row(game.rolls.length ? 'Produktion in Runde ' + game.round : 'Startbonus · ' + W.races[p.race].name, cost(p.income, p.income))}
       ${Object.keys(fromBuildings).length ? row('Gebäudeerträge für die nächste Runde', cost(fromBuildings, fromBuildings)) : ''}
       ${muted('Unterhalt am Rundenende · ' + W.supply(p) + ' Nahrung')}${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}`,
@@ -581,17 +601,13 @@
   }
   function attack() {
     const p = player();
-    const range = W.reach(game, p);
+    const range = W.reach(game, p, true);
     const targets = game.players
       .filter((o) => o !== p)
       .map((o) =>
         row(
           name(o) + ' · ' + W.size(o) + ' Einh. · Stärke ' + W.strength(o),
-          range.includes(o.pos)
-            ? targetInfo(o)
-            : W.bound(game, o)
-              ? 'In einer Ruine gebunden'
-              : 'Außer Reichweite',
+          range.includes(o.pos) ? targetInfo(o) : 'Außer Reichweite',
           btn('cell', 'Angreifen', o.pos, '', !range.includes(o.pos)),
         ),
       )
@@ -600,7 +616,12 @@
       .map((i) => {
         const site = W.encounter(game.cells[i]);
         if (!site || game.players.some((o) => o !== p && o.pos === i)) return '';
-        return row(site.name + ' · +' + site.fame + ' Ruhm', targetInfo(site), btn('cell', 'Angreifen', i));
+        const needs = W.expeditionNeeds(p.army, site.rank, game.round);
+        return row(
+          site.name + ' · +' + site.fame + ' Ruhm',
+          needs.length ? 'Erforderlich · ' + needs.join(' · ') : targetInfo(site),
+          btn('cell', needs.length ? 'Details' : 'Angreifen', i),
+        );
       })
       .join('');
     const sieges = W.sieges(game, p)
@@ -616,8 +637,9 @@
     modal(
       'Angreifen',
       `<p>Deine Armee · ${W.size(p)} Einh. · Stärke ${W.strength(p)}</p>
-      ${stack(sites + sieges + targets)}
-      ${sieges ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`,
+      ${sites || sieges || targets ? stack(sites + sieges + targets) : muted('Kein Abenteuer in Reichweite. Ziehe näher an eine Ruine oder den Drachenhort heran.')}
+      ${!W.siegeReady(game, p) && game.players.length > 1 ? muted('Für fremde Hauptstädte brauchst du 2 eigene Siedlungen und mindestens einen Bogenschützen, Ritter oder Kampfmagier. Die eigene Hauptstadt kannst du jederzeit zurückerobern.') : ''}
+      ${sieges || game.players.length === 1 ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`,
       true,
     );
   }
@@ -653,7 +675,7 @@
       ) +
       `<div class="duel">${attack.total} + 10 × W6 <small>gegen</small> ${defense.total} + 10 × W6</div>` +
       muted(
-        'Bei Gleichstand gewinnt die Verteidigung. Beide Seiten erleiden Verluste.' +
+        'Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Beide Seiten erleiden Verluste.' +
           (npc
             ? ''
             : key
@@ -669,15 +691,12 @@
       site = W.encounter(c);
     const other = game.players.find((o) => o.pos === id);
     const can = W.reach(game, p).includes(id);
+    const needs = site && (!other || other === p) ? W.expeditionNeeds(p.army, site.rank, game.round) : [];
     const details = site
       ? `<p class="gold">Beute · ${site.fame} Ruhm · ${site.xp} EP · ${site.gold} Gold</p>` +
-        (c.type === 'ruin'
-          ? muted(
-              'Bei Sieg und Niederlage bleibt der Held in der Ruine. Er kann ab Runde ' +
-                (game.round + 2) +
-                ' wieder ziehen oder angreifen.',
-            )
-          : '')
+        muted(
+          'Bei einem Sieg betrittst du das Feld. Bei einer Niederlage bleibst du am Ausgangsort. Der Held bleibt beweglich.',
+        )
       : c.roll
         ? `<p class="stat">${item(c.type)} ${W.resources[c.type]} · Produktion bei ${c.roll}</p>`
         : muted('Abenteuer bereits abgeschlossen.');
@@ -691,22 +710,19 @@
           W.races[other.race].hero + ' · Stärke ' + W.strength(other),
           btn('profile', 'Details', other.id),
         ) +
-        (W.bound(game, other)
-          ? muted('Gebunden bis Ende Runde ' + (other.freeFrom - 1) + '.')
-          : other === p
-            ? btn('move', 'Held ziehen', '', 'primary', used('move') || p.effects.roots)
-            : muted(used('attack') ? 'Angriff bereits genutzt.' : 'Außer Reichweite.'));
+        (other === p
+          ? btn('move', 'Held ziehen', '', 'primary', used('move') || p.effects.roots)
+          : muted(used('attack') ? 'Angriff bereits genutzt.' : 'Außer Reichweite.'));
+    else if (needs.length) body = row('Voraussetzungen für den Angriff', needs.join(' · '));
     else if (can)
       body =
         (c.roll ? muted('Beim Betreten erhältst du 1 ' + W.resources[c.type] + '.') : '') +
         command({ type: 'move', index: id }, 'Hierhin ziehen · 1 AP');
     else
       body = muted(
-        W.bound(game, p)
-          ? 'Dein Held ist in der Ruine gebunden.'
-          : used(site ? 'attack' : 'move')
-            ? 'Diese Aktion ist bereits verbraucht.'
-            : 'Außer Reichweite. ' +
+        used(site ? 'attack' : 'move')
+          ? 'Diese Aktion ist bereits verbraucht.'
+          : 'Außer Reichweite. ' +
               W.speed(p) +
               ' Bewegung pro Aktion, Gebirge kosten für Nichtzwerge 2 Schritte.',
       );
@@ -721,7 +737,7 @@
     const t = game.vertices[k].town;
     const fields = game.vertices[k].cells.map((i) => W.terrain[game.cells[i].type]).join(' · ');
     return row(
-      townTitle(t),
+      townTitle(t) + (W.towerLevel(t) ? ' · ' + towerName(W.towerLevel(t)) : ''),
       name(game.players[t.owner]) +
         ' · ' +
         t.build.length +
@@ -735,6 +751,7 @@
   function build() {
     const p = player();
     const canSettle = W.sites(game, p).length;
+    const villagePrice = W.villageCost(game, p);
     modal(
       'Bauen',
       balance(W.goods) +
@@ -746,19 +763,21 @@
           ) +
             row(
               'Dorf',
-              cost(W.costs[1]) + (canSettle ? '' : '<br>Baue erst zwei Straßen zu einem freien Platz.'),
-              btn('village', 'Gründen', '', '', used('village') || !canSettle || !W.enough(p, W.costs[1])),
+              cost(villagePrice) + (canSettle ? '' : '<br>Baue erst zwei Straßen zu einem freien Platz.'),
+              btn('village', 'Gründen', '', '', used('village') || !canSettle || !W.enough(p, villagePrice)),
             ),
         ) +
         '<h3>Ausbau und Gebäude</h3>' +
         stack(W.towns(game, p).map(townRow).join('')),
     );
   }
-  function buildingNames(ids) {
+  function buildingNames(town) {
+    const ids = town.build;
     return [...new Set(ids)]
       .map((id) => {
         const count = ids.filter((k) => k === id).length;
-        return (count > 1 ? count + ' × ' : '') + W.buildings[id].name;
+        const name = id === 'tower' ? towerName(W.towerLevel(town)) : W.buildings[id].name;
+        return (count > 1 ? count + ' × ' : '') + name;
       })
       .join(', ');
   }
@@ -768,6 +787,22 @@
       t = v.town;
     const next = t.level + 1;
     const mine = t.owner === p.id;
+    const plan = mine && W.towerPlan(game, p, key);
+    const towerRow = plan
+      ? row(
+          towerName(plan.level) + (plan.level === 3 && W.maxTower(game, p) < 3 ? ' · +2 Ruhm' : ' · Ausbau'),
+          cost(plan.cost) +
+            (plan.missing.length
+              ? '<br>Benötigt · ' + plan.missing.join(', ')
+              : '<br>Kein zusätzlicher Bauplatz nötig.'),
+          command(
+            { type: 'tower', key },
+            'Turm ausbauen',
+            !!plan.missing.length || !W.enough(p, plan.cost),
+            '',
+          ),
+        )
+      : '';
     const fields = v.cells
       .map((id) => game.cells[id])
       .map((c) => W.terrain[c.type] + (c.roll ? ' (' + c.roll + ')' : ''))
@@ -777,7 +812,7 @@
       `
       <p>${name(game.players[t.owner])}${t.capital && t.control !== t.owner ? ' · Besetzt von ' + name(game.players[t.control]) : ''}</p>
       ${muted(fields)}
-      ${muted('Gebäude · ' + (buildingNames(t.build) || 'Keine') + ' (' + t.build.length + '/' + 2 * t.level + ')')}
+      ${muted('Gebäude · ' + (buildingNames(t) || 'Keine') + ' (' + t.build.length + '/' + 2 * t.level + ')')}
       ${
         mine
           ? balance(W.goods) +
@@ -789,9 +824,10 @@
                     command({ type: 'upgrade', key }, 'Ausbauen', !W.enough(p, W.costs[next]), ''),
                   )
                 : '') +
+                towerRow +
                 row(
                   'Gebäude',
-                  t.build.length === 2 * t.level ? 'Kein freier Bauplatz' : 'Mehrfachbau möglich',
+                  t.build.length === 2 * t.level ? 'Kein freier Bauplatz' : 'Bauplatz verfügbar',
                   btn('building', 'Auswählen', key, '', used('building') || t.build.length === 2 * t.level),
                 ),
             )
@@ -815,13 +851,27 @@
           const { rate, maxGive, limit } = W.marketTerms(counts.market + 1);
           detail = `Marktkurs 1 für ${rate}. Du kannst bis zu ${maxGive} geben und ${limit} erhalten.`;
         }
-        const yieldText = product ? `+1 ${resourceName(product)} je Runde. ` : '';
+        const problem = W.buildingProblem(game, key, id);
+        const frequency =
+          id === 'tower'
+            ? 'in geraden Runden, ab Turmstufe II jede Runde'
+            : town.level === 1
+              ? 'in geraden Runden, ab Stadt jede Runde'
+              : 'jede Runde';
+        const yieldText = product
+          ? `+1 ${resourceName(product)} ${frequency}${id === 'forge' ? ' mit angrenzendem Gebirge' : ''}. `
+          : '';
         return row(
           name +
             (counts[id] ? ` <span class="gold">· ${counts[id]} im Reich</span>` : '') +
             ` <span class="row-cost">${cost(price)}</span>`,
-          yieldText + detail,
-          command({ type: 'building', key, item: id }, 'Bauen', !free || !W.enough(p, price), ''),
+          problem || yieldText + detail,
+          command(
+            { type: 'building', key, item: id },
+            'Bauen',
+            !!problem || !free || !W.enough(p, price),
+            '',
+          ),
         );
       })
       .join('');
@@ -829,7 +879,7 @@
       'Gebäude',
       balance(W.goods) +
         muted(
-          `${free} von ${town.level * 2} Bauplätzen frei. Die Erträge aller Gebäude addieren sich ab der nächsten Runde.`,
+          `${free} von ${town.level * 2} Bauplätzen frei. Je ein Gebäude pro Rohstoff und ein Magierturm je Siedlung.`,
         ) +
         stack(list) +
         btn('town', icon('back') + 'Zur Siedlung', key),
@@ -845,7 +895,7 @@
       const { limit, missing } = limits[index];
       const c = W.recruitCost(unit, count);
       const requirement = limit
-        ? `<span class="gold">Max. ${limit} · +1 je ${W.buildings[unit.training].name}</span>`
+        ? `<span class="gold">Max. ${limit} · +1 je ${unit.training === 'tower' ? 'Magierturm ab Stufe II' : W.buildings[unit.training].name}</span>`
         : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
       const quantity =
         limit > 1
@@ -872,7 +922,9 @@
             (p.race === 3 ? ' Orks erhalten 1 Miliz zusätzlich.' : ''),
         ) +
         stack(W.units.map((_, i) => unitRow(i)).join('')) +
-        muted('Eine Truppenart je Aktion. Alle eigenen Siedlungen zählen zusammen.'),
+        muted(
+          'Eine Truppenart je Aktion. Alle eigenen Siedlungen zählen zusammen. Für den Unterhalt zählen Ritter und Kampfmagier doppelt.',
+        ),
       true,
     );
     dialog.classList.add('recruitment');
@@ -896,7 +948,7 @@
           .join('');
         return row(
           label + ' · ' + n + '/3',
-          path + (n < 3 ? cost(W.price(p, key)) : 'Abgeschlossen · +2 Ruhm'),
+          path + (n < 3 ? cost(W.price(p, key)) : 'Abgeschlossen · +3 Ruhm'),
           command({ type: 'research', key }, 'Forschen', n === 3 || !W.enough(p, W.price(p, key)), ''),
         );
       })
@@ -908,20 +960,33 @@
     const keys = Object.keys(W.schools)
       .map((k) => btn('spell', amount(k, p.bag[k]), k, key === k ? 'chosen' : '', false, W.schools[k]))
       .join('');
+    const tower = W.maxTower(game, p);
     const list = W.spells[key]
       .map(([title, , text, target], index) => {
         const c = W.spellCost(p, key, index);
-        const disabled = !W.enough(p, c) || (target && game.players.length === 1);
+        const required = W.requiredTower[key][index];
+        const disabled = tower < required || !W.enough(p, c) || (target && game.players.length === 1);
         return row(
           title + ' ' + cost(c),
-          text,
+          (required
+            ? `<span class="${tower < required ? 'short' : 'gold'}">${towerName(required)}</span> · `
+            : '') + text,
           target
             ? btn('aim', 'Ziel', key + index, '', disabled)
             : command({ type: 'spell', key, index }, 'Wirken', disabled, ''),
         );
       })
       .join('');
-    modal('Zaubern', `<div class="options">${keys}</div><h3>${W.schools[key]}</h3>` + stack(list));
+    modal(
+      'Zaubern',
+      `<div class="options">${keys}</div><h3>${W.schools[key]} · ${tower ? towerName(tower) : 'Kein Turm'}</h3>` +
+        stack(list) +
+        (tower < 3
+          ? muted(
+              'Turm I im Gebäudemenü bauen. In der Siedlungsverwaltung ausbauen. Stufe II benötigt eine Stadt und zwei eigene Siedlungen, III eine Metropole und drei. Der erste Turm III bringt 2 Ruhm.',
+            ) + btn('build', 'Zu den Siedlungen')
+          : ''),
+    );
   }
   function aim(value) {
     const key = value.slice(0, -1),
@@ -1003,7 +1068,7 @@
           muted(
             markets
               ? `${markets} ${markets === 1 ? 'Marktplatz' : 'Marktplätze'} · Bis zu ${maxGive} Rohstoffe abgeben. Sorten je Paar frei wählbar.`
-              : 'Ohne Marktplatz kannst du 3 gleiche Rohstoffe gegen 1 anderen tauschen.',
+              : `Ohne Marktplatz kannst du ${rate} gleiche Rohstoffe gegen 1 anderen tauschen.`,
           ) +
           (markets
             ? `<label class="deal-row">Umfang<select name="receive">${volumes}</select></label>`
@@ -1066,14 +1131,16 @@
   }
   function victoryRule() {
     const goal = game?.target ?? Number(targetInput);
-    if (!Number.isSafeInteger(goal) || goal < 1) return 'Wähle vor dem Start ein positives, ganzzahliges Ruhmziel.';
-    if ((game?.players.length ?? count) === 1) {
-      const bonuses = (game?.soloBonuses ?? soloBonuses)
-        ? 'Rangboni aktiv. ' + bonusInfo
-        : 'Rangboni sind ausgeschaltet.';
-      return `Du gewinnst, sobald du am Rundenende mindestens ${goal} Ruhm hast. Solo gibt es keinen Militärsieg. ${bonuses}`;
+    if (!Number.isSafeInteger(goal) || goal < 1)
+      return 'Wähle vor dem Start ein positives, ganzzahliges Ruhmziel.';
+    const seats = game?.players.length ?? count;
+    const earliest = `Sieg frühestens am Ende von Runde ${W.firstVictory}.`;
+    if (seats === 1) {
+      const bonuses =
+        (game?.soloBonuses ?? soloBonuses) ? 'Rangboni aktiv. ' + bonusInfo : 'Rangboni sind ausgeschaltet.';
+      return `${earliest} Du gewinnst, wenn du am Rundenende mindestens ${goal} Ruhm hast. Solo gibt es keinen Militärsieg. ${bonuses}`;
     }
-    return `Wer am Rundenende mit mindestens ${goal} Ruhm allein führt, gewinnt. Alternativ gewinnt, wer an zwei Rundenenden in Folge mehr als die Hälfte aller Hauptstädte kontrolliert.`;
+    return `${earliest} Wer am Rundenende mit mindestens ${goal} Ruhm allein führt, gewinnt. Alternativ gewinnt, wer an ${W.reignLength(seats)} Rundenenden in Folge mehr als die Hälfte aller Hauptstädte kontrolliert.`;
   }
   function rules() {
     const chapter = (title, body) => `<details><summary>${title}</summary>${body}</details>`;
@@ -1082,7 +1149,7 @@
       `
       <p>${victoryRule()}</p>
       <h3>Dein erster Zug</h3>
-      <p>Ernte kostenlos Holz. Baue unter „Bauen“ die erste Straße und wirb eine Miliz an. Im nächsten Zug kannst du die Straße verlängern und ein Dorf gründen.</p>
+      <p>Ernte kostenlos Holz. Baue unter „Bauen“ die erste Straße und wirb eine Miliz an. Im nächsten Zug kannst du die Straße verlängern und ein Dorf gründen. Achte auf neue Felder und häufig gewürfelte Zahlen wie 6 und 8.</p>
       ${chapter(
         'Runden und Hotseat',
         `
@@ -1092,10 +1159,11 @@
       ${chapter(
         'Rohstoffe und Handel',
         `
-        <p>Jeder beginnt mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farbe. Dazu kommen die Startboni des Volkes. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jede passende Feldzahl bringt allen angrenzenden Dörfern 1, Städten 2 und Metropolen 3 Rohstoffe bzw. Mana. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
+        <p>Jeder beginnt mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farbe. Dazu kommen die Startboni des Volkes. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld 1, 2 oder 3 Einheiten der angezeigten Sorte. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
         <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe, plus 1 bei einem passenden Wurf.</p>
-        <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 3 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 2 gegen 1. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst die Sorten für jedes Paar frei wählen. Wähle den Umfang und bestätige den gesamten Tausch.</p>
+        <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 4 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 3 gegen 1. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst die Sorten für jedes Paar frei wählen. Wähle den Umfang und bestätige den gesamten Tausch.</p>
         <p>Mit Mitspielern vereinbart ihr eigene Mengen. Der Handelspartner muss zustimmen.</p>
+        <p>Nach der Versorgung verfällt alles über dem Lagerlimit. Je Rohstoff passen 7 plus die Summe deiner Siedlungsstufen ins Lager (maximal 16), je Manafarbe 5 plus 2 pro Stufe deines höchsten Magierturms. Bis zum Rundenende kannst du Überschüsse noch nutzen.</p>
         <div class="legend">${Object.entries(W.resources)
           .map(([k, n]) => `<span>${item(k)} ${W.terrain[k]} · ${n}</span>`)
           .join('')}</div>`,
@@ -1103,34 +1171,44 @@
       ${chapter(
         'Bauen und Forschen',
         `
-        <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. Am eigenen Netz darfst du ein Dorf gründen, wenn mindestens ein Eckpunkt Abstand zur nächsten Siedlung bleibt.</p>
-        <p>Siedlungen haben 2 Bauplätze je Stufe. Du kannst Gebäude mehrfach bauen, auch in derselben Siedlung. Jedes Produktionsgebäude liefert ab der nächsten Runde 1 Einheit seiner Sorte. Jeder Magierturm liefert 1 Mana deines Volkes. Die Erträge addieren sich. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
+        <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. Am eigenen Netz darfst du ein Dorf gründen, wenn mindestens ein Eckpunkt Abstand zur nächsten Siedlung bleibt. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
+        <p>Siedlungen haben 2 Bauplätze je Stufe. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Grenzt das passende Feld an, liefert das Gebäude 1 Einheit. Im Dorf in geraden Runden, ab Stadt in jeder Runde. Eine Schmiede erlaubt die Ausbildung von Rittern auch ohne angrenzendes Gebirge. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
         <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Die freie Ernte und der Handel helfen bei Engpässen. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
       )}
       ${chapter(
         'Völker, Helden und Magie',
         `
         ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r))).join('')}
-        <p>Ab Runde 2 erhält jeder Held 1 Mana seiner Farbe pro Runde. Sammle weitere Farben durch Bewegung, Produktion und Gebäude. Mana bleibt erhalten. Alle Helden können alle fünf Schulen nutzen. Zauber wirken weltweit.</p>
-        <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Das Zielfeld bringt eine Ressource oder ein Abenteuer. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ruinen haben drei Stufen. Nach jedem Angriff bleibt der Held dort bis zum Ende der nächsten Runde. In dieser Zeit kann er weder ziehen noch angreifen oder direkt angegriffen werden. Bei einer Niederlage bleiben die überlebenden Wächter zurück.</p>`,
+        <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Alle Helden können alle fünf Schulen nutzen. Zauber wirken weltweit.</p>
+        <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Das Zielfeld bringt eine Ressource oder ein Abenteuer. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
+        <p>Für Ruine I genügt eine Einheit. Als ausgebildet zählen Bogenschützen, Ritter und Kampfmagier. Zur Elite gehören Ritter und Kampfmagier. Diese zählen auch als ausgebildet.</p>
+        ${Object.entries(W.trials)
+          .slice(1)
+          .map(([rank, req]) =>
+            row(
+              rank === 'dragon' ? 'Drachenhort' : 'Ruine ' + (rank === '2' ? 'II' : 'III'),
+              `Ab Runde ${req.round} · ${req.units} Einheiten, davon ${req.trained} ausgebildet${req.elite ? ', darunter ' + req.elite + ' Eliteeinheiten' : ''}`,
+            ),
+          )
+          .join('')}<p>Die Mindestzahlen garantieren keinen Sieg.</p>`,
       )}
       ${chapter(
         'Kämpfe und Versorgung',
         `
         <p>Pro Aktion wirbst du eine Truppenart an. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen und Speerträger um 1.</p>
-        <p>Mit einer Kaserne kannst du pro Schießplatz 1 Bogenschützen anwerben. Ab der ersten Stadt oder Metropole kommen mit Kaserne pro Magierturm 1 Kampfmagier und mit zusätzlicher Schmiede pro Stall 1 Ritter hinzu. Die Kosten fallen pro Einheit an.</p>
+        <p>Mit einer Kaserne kannst du pro Schießplatz 1 Bogenschützen anwerben. Ab zwei Siedlungen, darunter eine Stadt oder Metropole, kommen mit Kaserne pro Magierturm ab Stufe II 1 Kampfmagier und mit zusätzlicher Schmiede pro Stall 1 Ritter hinzu. Die Kosten fallen pro Einheit an.</p>
         <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz, Miliz kontert Kampfmagier und Kampfmagier kontern Speerträger.</p>
-        <p>Der Vorteil von +50 % und der Nachteil von −30 % gelten anteilig nach der gegnerischen Grundstärke. Die Vorschau enthält bereits alle Boni, etwa +20 für Gebirge und +10 je Bogenschütze im Wald bei der Verteidigung. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände.</p>
-        <p>Die Vorschau wertet alle 36 Würfelpaare aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen. Ein Strich steht für einen unmöglichen Ausgang.</p>
+        <p>Der Vorteil von +50 % und der Nachteil von −30 % gelten anteilig nach der gegnerischen Grundstärke. Die Vorschau enthält bereits alle Boni, etwa +20 für Gebirge und +10 je Bogenschütze im Wald bei der Verteidigung. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände. Bei extremem Kräfteverhältnis kann eine Schicksalswende das Ergebnis drehen. Für beide Seiten liegt die Siegchance immer zwischen 5 und 95 %.</p>
+        <p>Die Vorschau wertet alle 36 Würfelpaare samt möglicher Schicksalswende aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen.</p>
         <p>Bei gleicher Kampfkraft verlieren beide Seiten etwa 40 % ihrer Truppen, bei vorhandenen Truppen mindestens eine Einheit. Überlegenheit und günstige Konter reduzieren den Anteil. Der Verlierer eines Feldkampfs zieht sich zur eigenen Hauptstadt zurück.</p>
-        <p>Für eine Belagerung stehe auf einem der drei Felder einer fremd kontrollierten Hauptstadt. Die verteidigende Armee hilft von überall, mit +20 je Stadtstufe. Bei Sieg wechselt die Kontrolle. Besitzer behalten Produktion und Bauplätze und können die Hauptstadt zurückerobern.</p>
-        <p>Am Rundenende kostet jede angefangene Gruppe von drei Einheiten eine Nahrung. Je fehlender Nahrung geht eine Einheit verloren. Danach enden die vorübergehenden Zauber.</p>`,
+        <p>Für die Eroberung fremder Hauptstädte brauchst du 2 eigene Siedlungen und mindestens einen Bogenschützen, Ritter oder Kampfmagier. Die Rückeroberung der eigenen Hauptstadt ist davon ausgenommen. Für eine Belagerung stehe auf einem der drei Felder einer fremd kontrollierten Hauptstadt. Die verteidigende Armee hilft von überall, mit +40 je Siedlungsstufe und +40 je eigener Stadtmauer. Diese Boni gelten nur für die Verteidigung der eigenen Hauptstadt. Bei ihrer Rückeroberung bekommst du +20 Angriff. Bei Sieg wechselt die Kontrolle. Besitzer behalten Produktion und Bauplätze und können die Hauptstadt zurückerobern.</p>
+        <p>Am Rundenende kostet jede angefangene Gruppe von drei Einheiten eine Nahrung. Ritter und Kampfmagier zählen dabei doppelt. Logistik reduziert die anschließend benötigte Nahrung auf zwei Drittel, aufgerundet. Je fehlender Nahrung geht eine Einheit verloren. Danach enden die vorübergehenden Zauber.</p>`,
       )}
       ${chapter(
         'Ruhmespunkte',
         `
-        <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 4, abgeschlossener Forschungszweig 2, fremde Hauptstadt 3. Auch mächtige Zauber bringen Ruhm.</p>
-        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung bei Straßenanzahl, Truppenstärke ohne Boni und Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
+        <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 5, abgeschlossener Forschungszweig 3, fremde Hauptstadt 3. Der erste Magierturm der Stufe III bringt 2 Ruhm. Mächtige Zauber und die Stärke deines Volkes bringen weiteren Ruhm. Der Volksbonus beträgt bis zu 3 Punkte.</p>
+        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
       )}
       ${btn('close', 'Verstanden', '', 'primary')}`,
       true,
@@ -1244,6 +1322,7 @@
         modal(
           'Runde passen',
           `<p>Du verzichtest auf ${p.ap === 1 ? 'deinen letzten Aktionspunkt' : 'deine ' + p.ap + ' verbleibenden Aktionspunkte'} in dieser Runde.</p>
+        ${storageWarningText(p)}
         ${used('harvest') ? '' : muted('Du kannst vor dem Passen noch kostenlos ernten.')}
         ${command({ type: 'pass' }, 'Jetzt passen')}${btn('close', 'Weiterspielen')}`,
         );
@@ -1254,7 +1333,7 @@
         setMode(act);
         break;
       case 'move':
-        if (W.bound(game, p) || used('move')) return;
+        if (used('move')) return;
         if (p.effects.roots)
           modal(
             'Wurzeln',
@@ -1274,10 +1353,24 @@
               command({ type: 'road', edges: [key] }, 'Straße bauen · 1 AP'),
           );
         } else if (mode === 'village') {
-          const terrain = game.vertices[key].cells.map((id) => W.terrain[game.cells[id].type]).join(' · ');
+          const known = W.productiveFields(game, p);
+          const fields = game.vertices[key].cells
+            .map((id) => {
+              const c = game.cells[id];
+              if (!c.roll) return row(W.terrain[c.type], 'Keine Produktion');
+              return row(
+                item(c.type) + ' ' + W.terrain[c.type] + ' · ' + c.roll,
+                known.has(id)
+                  ? 'Bereits erschlossen · nur die höchste Siedlungsstufe zählt'
+                  : 'Neu · +1 ' + resourceName(c.type) + ' je Treffer und bei der Ernte',
+              );
+            })
+            .join('');
           modal(
             'Dorf gründen',
-            muted(terrain) + cost(W.costs[1]) + command({ type: 'village', key }, 'Dorf gründen · 1 AP'),
+            stack(fields) +
+              cost(W.villageCost(game, p)) +
+              command({ type: 'village', key }, 'Dorf gründen · 1 AP'),
           );
         } else if (mode === 'siege')
           modal('Hauptstadt', battle(p, game.players[game.vertices[key].town.control], key), true);

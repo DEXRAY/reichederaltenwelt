@@ -4,60 +4,85 @@
 
 Öffne **[index.html](index.html)** in einem aktuellen Browser. Das Spiel läuft lokal, ohne Installation oder Konto. Wenn dein Browser lokale Dateien blockiert, starte im Projektordner `python3 -m http.server 3000 --bind 127.0.0.1` und öffne `http://127.0.0.1:3000`.
 
-1. Wählt 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 15). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
+1. Wählt 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
 2. Wählt **Partie starten**. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Straßenbau, Dorfgründung, Siedlungsausbau und Gebäudebau sind jeweils eigene Aktionen. Jede Straße kostet 1 Holz und eine Aktion.
 3. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Mehrspielermodus gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
-4. Solo gewinnst du, wenn du am Rundenende mindestens das gewählte Ruhmziel erreichst. Du spielst ohne Computergegner. Im Mehrspielermodus musst du für den Ruhmessieg zusätzlich allein führen. Alternativ kannst du dort gewinnen, indem du an zwei aufeinanderfolgenden Rundenenden die Mehrheit der Hauptstädte kontrollierst.
+4. **Frühestens am Ende von Runde 10** kann ein Reich gewinnen, auch mit einem kleineren Ruhmziel. Solo genügt es, das Ziel zu erreichen. Im Mehrspielermodus muss dein Reich außerdem allein führen. Ein Militärsieg erfordert die Kontrolle über mehr als die Hälfte aller Hauptstädte an drei aufeinanderfolgenden Rundenenden im Duell oder an zwei bei drei bis sechs Spielern. Solo gibt es keinen Militärsieg.
 
-**Rangboni im Solomodus** sind standardmäßig aus. Wähle vor dem Start **Rangboni aktivieren**, um dich mit den Startwerten eines zweiten Reichs zu vergleichen. Du erhältst je 2 Ruhm für mindestens eine Straße, mindestens einen Helden-EP und eine Truppenstärke über der Startstärke (ohne Kampfboni). Sinkt ein Wert wieder auf den Startwert oder darunter, entfällt der jeweilige Bonus.
+**Rangboni** bringen je 2 Ruhm für die alleinige Führung in einer Kategorie. Dafür brauchst du mindestens 4 Straßen, 100 Truppenstärke ohne Helden und Boni oder 6 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Solo kannst du unter **Rangboni aktivieren** dieselben Schwellen nutzen. Die Option ist standardmäßig aus.
 
-Die **Spielerübersicht** oben im Spiel, beim Zugwechsel und am Spielende vergleicht alle Reiche. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du seitlich durch die Spieler wischen.
+Die **Spielerübersicht** oben im Spiel, beim Zugwechsel und am Spielende vergleicht alle Reiche. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du seitlich durch die Spieler wischen.
 
 Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Ein Spielstand wird nach jeder Aktion im aktuellen Browser gespeichert, soweit lokaler Speicher verfügbar ist. Öffne dieselbe Datei oder Adresse und wähle **Partie fortsetzen**. Eine neue Partie ersetzt diesen Spielstand.
 
 ### Umfang des Prototyps
 
-Auf 61 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt fünf Grundrohstoffe, fünf Manafarben, 25 Zauber, fünf Truppenarten, zwölf Gebäudetypen und neun Technologien. Veredelung, Verträge, die globale Bedrohungsleiste und weitere Siegarten aus dem Konzept sind noch offen.
+Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt fünf Grundrohstoffe, fünf Manafarben, 25 Zauber, fünf Truppenarten, zwölf Gebäudetypen und neun Technologien. Veredelung, Verträge, die globale Bedrohungsleiste und weitere Siegarten aus dem Konzept sind noch offen.
 
 ### Völker und Startvorräte
 
-Alle starten mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farbe. Den zusätzlichen Startvorrat und die Fähigkeiten siehst du schon bei der Volkswahl. Ab Runde 2 erhält jeder Held pro Runde 1 Mana seiner Farbe.
+Alle starten mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farbe. Den zusätzlichen Startvorrat und die Fähigkeiten siehst du schon bei der Volkswahl. In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen.
 
-| Volk | Startbonus | Fähigkeit |
-| --- | --- | --- |
-| Menschen | +2 Lichtmana, +1 Gold | +20 Kampfkraft |
-| Elfen | +2 Naturmana, +1 Holz | +1 Bewegung und 1 weiteres Naturmana je Runde |
-| Zwerge | +2 Arkanmana, +1 Erz | +10 Kampfkraft, +1 Erz je Runde, Gebirge kosten nur 1 Schritt |
-| Orks | +2 Feuermana, +1 Nahrung | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung |
-| Schattenelfen | +2 Schattenmana, +1 Stein | Schattenzauber kosten 1 Mana weniger, mindestens 1 |
+| Volk | Startbonus | Fähigkeit | Zusätzlicher Ruhm |
+| --- | --- | --- | --- |
+| Menschen | +2 Lichtmana, +1 Gold | +10 Kampfkraft | +1 für die zweite, dritte und vierte Stadt oder Metropole |
+| Elfen | +2 Naturmana, +1 Holz | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 5, 7 und 9 erschlossenen Feldarten mit Produktion |
+| Zwerge | +2 Arkanmana, +1 Erz | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
+| Orks | +2 Feuermana, +1 Nahrung | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung | +1 für jede erstmals besiegte Ruinenstufe |
+| Schattenelfen | +2 Schattenmana, +1 Stein | Schattenzauber kosten 1 Mana weniger, mindestens 1 | +1 je Stufe des höchsten Magierturms |
 
 ### Wirtschaft und Gebäude
 
-- **Karte** — Ab Runde 2 wird dreimal mit zwei Würfeln produziert. Bei jedem Treffer erhält jede angrenzende eigene Siedlung 1, 2 oder 3 Einheiten je nach Ausbaustufe. Eine 7 löst ein Ereignis aus.
-- **Ernte** — Wähle eine Rohstoff- oder Manasorte von deinen Feldern. Die Vorschau zeigt den Bestand vor und nach der Ernte (z. B. Holz 3 → 5). Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe. Es liefert eine zusätzliche Einheit, wenn seine Zahl mindestens einmal gewürfelt wurde.
-- **Gebäude** — Du kannst jedes Gebäude mehrfach bauen, auch in derselben Siedlung. Pro Stufe gibt es zwei Bauplätze. Jedes Produktionsgebäude liefert ab der nächsten Runde genau eine Einheit seiner Sorte. Zwei Magiertürme liefern z. B. zwei zusätzliche Mana der eigenen Farbe. Gebäude erschließen keine Felder für die Ernte.
-- **Markt** — Ohne Marktplatz gibst du 3 gleiche Waren für 1 andere. Mit einem Marktplatz kannst du bis zu 4 für 2, mit zweien bis zu 6 für 3 tauschen. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst je Paar unterschiedliche Sorten wählen. Der gesamte Handel zählt einmal. Mit Mitspielern vereinbart ihr eigene Mengen.
-- **Forschung** — Handelsgilden bringen 1 Gold pro Wurf mit eigenem Feldertrag. Forstwirtschaft verbessert die Holz- und Steinernte, Manaspeicher die Manaernte. Bankwesen liefert 1 Gold je eigener Stadt oder Metropole pro Runde. Für alle Völker und Forschungsstufen gelten dieselben Marktkurse.
+- **Karte und Dörfer** — Jede Hauptstadt beginnt an Wald, Hügelland und Kornfeld mit den Zahlen 5, 8 und 9. Die Zuordnung wechselt. Ab Runde 2 fallen dreimal zwei Würfel. Jeder Treffer bringt je erschlossenem Feld 1, 2 oder 3 Einheiten für Dorf, Stadt oder Metropole. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Eine 7 löst ein Ereignis aus. Ab der vierten eigenen Siedlung kostet eine Gründung 1 Gold extra, ab der siebten zusätzlich 1 Erz.
+- **Freie Ernte** — Wähle eine erschlossene Ware oder Manafarbe. Alle passenden Felder liefern einmal ihre höchste eigene Siedlungsstufe und jeweils 1 zusätzlich bei mindestens einem Treffer. Die Vorschau zur Dorfgründung unterscheidet neue und bereits erschlossene Felder.
+- **Gebäude** — Pro Stufe gibt es zwei Bauplätze. Baue höchstens ein Produktionsgebäude je Rohstoff und einen Turm je Siedlung. Ein passendes Nachbarfeld liefert durch ein Produktionsgebäude 1 Einheit zusätzlich, im Dorf jede gerade Runde und ab der Stadt jede Runde. Eine Schmiede ermöglicht auch ohne Gebirge die Ausbildung von Rittern, dann entfällt ihr Erzertrag.
+- **Forschung** — Handelsgilden liefern in geraden Runden 1 Gold bei mindestens einem eigenen Feldtreffer. Bankwesen bringt mit einer Metropole alle drei Runden 1 Gold. Forstwirtschaft verbessert die freie Holz- und Steinernte um 1, Manaspeicher die Manaernte um 1.
+- **Handel und Zauber** — Am Markt tauschst du 4 gleiche Waren gegen 1 andere. Mit Marktplatz gilt 3 zu 1. Du darfst dann zwei Paare tauschen, je weiterem Markt ein Paar mehr. Mit Mitspielern vereinbart ihr eigene Mengen. Ein einfacher Rohstoffzauber kostet eine Aktion und bringt 1 Einheit. Zeitfalte ergänzt nur erschlossene Grundwaren, von denen du weniger als 3 hast.
+- **Lager** — Nutze Überschüsse bis zum Rundenende. Nach der Versorgung bleiben je Rohstoff höchstens 7 plus die Summe deiner Siedlungsstufen, maximal 16. Je Manafarbe bleiben 5 plus 2 pro Stufe des höchsten Turms. Die Vorratsleiste markiert drohenden Verfall. Die Chronik zeigt die tatsächlichen Verluste.
 
-### Rekrutierung
+### Magie
 
-Wähle eine Truppenart je Aktion. Die Voraussetzungen und die Obergrenze gelten für das gesamte Reich. Die Kosten fallen pro Einheit an. Eine Metropole zählt auch als Stadt.
+Jede der fünf Schulen hat einen Grundzauber. Für alle anderen Zauber zeigt das Menü die benötigte Stufe an. Es zählt der höchste eigene Turm. Baue Stufe I als Gebäude und öffne danach die Siedlung für den Ausbau. Jede Stufe kostet eine Gebäudeaktion. Der Turm belegt immer nur einen Bauplatz.
+
+| Turm | Standort und Reich | Kosten dieser Stufe | Ertrag |
+| --- | --- | --- | --- |
+| I | Ab Dorf | 1 Holz, 2 Stein, 1 Gold | 1 Volksmana in geraden Runden |
+| II | Stadt oder Metropole, mindestens 2 Siedlungen | 3 Stein, 2 Erz, 3 Gold | 1 Volksmana pro Runde, ermöglicht Kampfmagier |
+| III | Metropole, mindestens 3 Siedlungen | 4 Stein, 3 Erz, 4 Gold | 1 Volksmana pro Runde, stärkste Zauber, einmalig 2 Ruhm pro Reich |
+
+### Rekrutierung und Versorgung
+
+Mit jeder Rekrutierungsaktion wählst du eine Truppenart. Die Voraussetzungen und Obergrenzen gelten für das gesamte Reich. Die Kosten fallen pro Einheit an. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
 
 | Truppenart | Voraussetzung | Höchstmenge je Aktion |
 | --- | --- | --- |
 | Miliz | Keine | 1 + 1 je Kaserne |
 | Speerträger | Kaserne | 1 je Kaserne |
 | Bogenschütze | Kaserne und Schießplatz | 1 je Schießplatz |
-| Kampfmagier | Stadt, Kaserne und Magierturm | 1 je Magierturm |
-| Ritter | Stadt, Kaserne, Schmiede und Stall | 1 je Stall |
+| Kampfmagier | 2 Siedlungen, darunter eine Stadt oder Metropole, Kaserne und Magierturm II | 1 je Magierturm ab Stufe II |
+| Ritter | 2 Siedlungen, darunter eine Stadt oder Metropole, Kaserne, Schmiede und Stall | 1 je Stall |
 
-### Kampf und Wertung
+Jede angefangene Gruppe aus drei Einheiten braucht am Rundenende 1 Nahrung. Ritter und Kampfmagier zählen dafür doppelt. Logistik reduziert den errechneten Bedarf auf zwei Drittel, aufgerundet. Je fehlender Nahrung verlierst du eine Einheit.
 
-- **Versorgung** — Am Rundenende kostet jede angefangene Gruppe aus drei Einheiten eine Nahrung. Logistik halbiert den Bedarf, abgerundet. Je fehlender Nahrung verlierst du eine Einheit. Die Anzeige unter dem Helden zeigt Bedarf, Vorrat und drohende Verluste.
-- **Kampf** — Truppenstärke ergibt sich aus den Rekrutierungskosten. Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz, Miliz kontert Kampfmagier und Kampfmagier kontern Speerträger. Vorteile (+50 %) und Nachteile (−30 %) werden nach dem Anteil der jeweiligen Gegner an der gegnerischen Grundstärke gewichtet. Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Verluste entstehen gleichzeitig, abhängig vom Kräfteverhältnis und der Anfälligkeit der einzelnen Truppenarten.
-- **Kampfvorschau** — Die Zielliste zeigt für jedes erreichbare Ziel die Siegchance und die durchschnittlichen eigenen Verluste bei Sieg und Niederlage. Die Detailansicht zeigt die Verluste beider Seiten. Die Vorschau berücksichtigt alle 36 Würfelpaare. Ein Strich kennzeichnet einen unmöglichen Ausgang.
-- **Ruinen** — Die Stufen I bis III bringen 1 bis 3 Ruhm und steigende Gold- und Erfahrungserträge. Jeder Angriff verbraucht eine Aktion. Greifst du in Runde 3 an, kannst du frühestens in Runde 5 wieder ziehen oder angreifen. Bei einem Fehlschlag bleiben die überlebenden Wächter zurück.
-- **Wertung** — Unter der Karte stehen für jedes Reich die Punkte und ihre Herkunft. Frühere Spielstände behalten ihre Punkte. Bereits erworbene Abenteuer- und Zauberpunkte aus der alten Version lassen sich nur als Summe anzeigen.
+### Kämpfe und Abenteuer
+
+Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Du kannst direkt weiterziehen, wenn dir ein Aktionspunkt und die Bewegungsaktion bleiben.
+
+| Ziel | Ab Runde | Einheiten insgesamt | Davon Bogenschützen, Ritter oder Kampfmagier | Darunter Ritter oder Kampfmagier | Ruhm |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ruine I | 1 | 1 | 0 | 0 | 1 |
+| Ruine II | 6 | 6 | 2 | 0 | 2 |
+| Ruine III | 10 | 8 | 4 | 2 | 3 |
+| Drachenhort | 14 | 10 | 5 | 3 | 5 |
+
+- **Konter** — Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz, Miliz kontert Kampfmagier und Kampfmagier kontern Speerträger. Vorteile (+50 %) und Nachteile (−30 %) werden nach dem Anteil der jeweiligen Gegner an der gegnerischen Grundstärke gewichtet.
+- **Siegchance** — Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
+- **Belagerung** — Für den Angriff auf eine fremde Hauptstadt brauchst du zwei Siedlungen und mindestens einen Bogenschützen, Ritter oder Kampfmagier. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff und sind auch ohne die beiden Voraussetzungen möglich.
+- **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 3 Ruhm. Jeder abgeschlossene Forschungszweig und jede kontrollierte fremde Hauptstadt bringen 3. Hinzu kommen Abenteuer, Ruhmzauber, der erste Turm III, Volks- und Rangboni.
+
+**Spielstände aus Version 1.1** behalten ihre Karte mit 61 Feldern und ihr Ruhmziel. Für die weitere Partie gelten die neuen Regeln einschließlich der geänderten Wertung. Bestehende Türme starten auf Stufe I. Mehrfach vorhandene Produktionsgebäude derselben Art in derselben Siedlung liefern gemeinsam einen Ertrag. Frühere Bewegungssperren nach Ruinenkämpfen entfallen.
+
+Die [Auswertung für Version 1.2](BALANCE.md) vergleicht die Strategien, den Ausbau und die Lage des ersten neuen Dorfes.
 
 ### Entwicklung
 

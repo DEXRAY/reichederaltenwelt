@@ -450,6 +450,7 @@ select {
   accent-color: var(--gold);
   cursor: pointer;
 }
+.goal-info,
 #bonus-info {
   margin: 0.3em 0 1.2em;
   color: var(--muted);
@@ -457,7 +458,7 @@ select {
 }
 .goal {
   gap: 0.45em;
-  margin-bottom: 1em;
+  margin-bottom: 0;
 }
 .goal .icon {
   color: var(--gold);
@@ -547,27 +548,39 @@ select {
 }
 @media (max-height: 790px) and (min-width: 901px) {
   .lobby {
-    padding: 1.4rem 0;
-    max-width: 400px;
+    padding: 0.75rem 0;
+    max-width: 414px;
     font-size: clamp(15px, 2.2vh, 17px);
   }
   .brand {
-    margin-bottom: 3.4vh;
+    margin-bottom: 2vh;
   }
   h1 {
-    font-size: min(5.3vw, 7.8vh);
+    font-size: min(5.3vw, 6.7vh);
   }
   .setup-box {
-    padding: 1.3em 1.55em 1.55em;
+    padding: 1em 1.4em 1.2em;
   }
   .setup-box h2 {
     margin-bottom: 0.65em;
   }
-  .numbers {
-    margin-bottom: 1em;
-  }
   .start {
-    margin-top: 1.12em;
+    margin-top: 0.85em;
+  }
+  .release {
+    margin-top: 0.65em;
+  }
+  .race-info {
+    grid-column: 1 / -1;
+  }
+  .goal-info {
+    margin-bottom: 0.8em;
+  }
+  .crown {
+    margin-bottom: 0.25em;
+  }
+  .numbers {
+    margin-bottom: 0.75em;
   }
 }
 @media (min-width: 901px) and (max-width: 1110px) {
@@ -832,12 +845,17 @@ small {
   flex: none;
   gap: 0.24em;
 }
+.amount.excess {
+  color: #ffb782;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
 .supply {
   margin-top: 0.62em;
   font-size: 0.95em;
 }
 .danger,
-.lock {
+.surplus {
   padding: 0.55em 0.75em;
   border: 1px solid #cc7356;
   background: #572c29;
@@ -846,10 +864,10 @@ small {
   font-size: 0.92em;
 }
 .side .danger,
-.lock {
+.surplus {
   margin-top: 0.55em;
 }
-.lock {
+.surplus {
   border-color: var(--gold-line);
   background: #413327;
   color: var(--pale);

@@ -381,7 +381,7 @@ const Art = (() => {
             })
             .join('')
         : '';
-    return `<svg class="map" viewBox="-480 -434 960 880" aria-label="Weltkarte mit 61 Feldern">
+    return `<svg class="map" viewBox="${g.cells.length === 61 ? '-480 -434 960 880' : '-580 -520 1160 1052'}" aria-label="Weltkarte mit ${g.cells.length} Feldern">
       <g stroke-linejoin="round" fill="#36899b">
         <g transform="translate(0 10)" stroke="#d7f6d5" opacity=".28" stroke-width="32">${coast}</g>
         <g transform="translate(0 10)" stroke="#69c3be" stroke-width="23">${coast}</g>

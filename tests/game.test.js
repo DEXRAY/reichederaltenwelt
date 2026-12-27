@@ -16,14 +16,19 @@ function play(g, cmd, random = low) {
   if (g.handoff) g.handoff = null;
 }
 const pass = (g) => play(g, { type: 'pass' });
+function settlement(g, p, level = 1, build = []) {
+  const v = Object.values(g.vertices).find((v) => !v.town && v.cells.length === 3);
+  v.town = { owner: p.id, level, build };
+  return v.town;
+}
 
-test('1–6 seats have distinct positions, equal starting terrain and a connected 61-hex map', () => {
+test('1–6 seats have distinct positions, equal starting terrain and a connected 91-hex map', () => {
   for (let n = 1; n <= 6; n++) {
     const g = game(n);
-    assert.equal(g.cells.length, 61);
+    assert.equal(g.cells.length, 91);
     assert.equal(new Set(g.players.map((p) => p.pos)).size, n);
     assert.equal(g.cells.filter((c) => c.type === 'dragon').length, 1);
-    assert.equal(g.cells.filter((c) => c.type === 'ruin').length, 10);
+    assert.equal(g.cells.filter((c) => c.type === 'ruin').length, 15);
     for (const c of g.cells) {
       assert.ok(W.terrain[c.type]);
       for (const i of c.near) assert.ok(g.cells[i].near.includes(c.id));
@@ -104,7 +109,7 @@ test('production applies three rolls to everyone, seven triggers a shared event'
   for (const p of g.players) {
     const type = g.cells[g.vertices[p.home].cells[0]].type;
     assert.equal(p.bag[type], before[p.id][type] + 2 - (type === 'food' ? 1 : 0));
-    assert.equal(p.bag.gold, before[p.id].gold + 2);
+    assert.equal(p.bag.gold, before[p.id].gold + 1);
   }
   assert.equal(g.events.length, 1);
 });
@@ -163,9 +168,9 @@ test('only connected tiles yield harvests, including mana, and research rewards 
   pass(g);
   const rolls = [0, 0.5, 0, 0.5, 0, 0];
   play(g, { type: 'pass' }, () => rolls.shift());
-  assert.equal(p.income.gold, 3);
+  assert.equal(p.income.gold, 1);
   assert.equal(p.income.dark, 4);
-  assert.equal(p.income.ore, 2);
+  assert.equal(p.income.ore, 0);
 });
 
 test('market uses the real rate, peer exchanges are atomic, either is free once per seat', () => {
@@ -174,7 +179,7 @@ test('market uses the real rate, peer exchanges are atomic, either is free once 
   const swap = { type: 'trade', partner: 'market', give: 'wood', take: 'gold' };
   assert.throws(() => play(g, { ...swap, amount: 0, receive: 99 }));
   play(g, swap);
-  assert.equal(a.bag.wood, 1);
+  assert.equal(a.bag.wood, 0);
   assert.equal(a.bag.gold, 4);
   assert.equal(a.ap, 2);
   assert.throws(() =>
@@ -201,10 +206,10 @@ test('market uses the real rate, peer exchanges are atomic, either is free once 
 
 test('market capacity and price scale with owned markets, even for humans with banking', () => {
   for (const [count, price, capacity] of [
-    [0, 3, 1],
-    [1, 2, 2],
-    [2, 2, 3],
-    [3, 2, 4],
+    [0, 4, 1],
+    [1, 3, 2],
+    [2, 3, 3],
+    [3, 3, 4],
   ]) {
     const g = game(),
       [p, b] = g.players;
@@ -231,6 +236,7 @@ test('a market basket can mix goods and requires the entire stock upfront', () =
   const g = game(),
     [p] = g.players;
   g.vertices[p.home].town.build.push('market', 'market');
+  p.bag.wood = 6;
   const pair = { give: 'wood', take: 'ore' };
   const swap = (exchanges) => play(g, { type: 'trade', partner: 'market', exchanges });
   const before = structuredClone(g);
@@ -240,7 +246,7 @@ test('a market basket can mix goods and requires the entire stock upfront', () =
   assert.throws(() => swap([pair, { give: 'food', take: 'ore', receive: 3 }]));
   assert.deepEqual(g, before);
   swap([pair, pair, { give: 'food', take: 'stone' }]);
-  assert.deepEqual([p.bag.wood, p.bag.food, p.bag.ore, p.bag.stone], [0, 3, 4, 4]);
+  assert.deepEqual([p.bag.wood, p.bag.food, p.bag.ore, p.bag.stone], [0, 2, 4, 4]);
 });
 
 test('one road per action and turn, then a different construction is legal', () => {
@@ -263,42 +269,61 @@ test('one road per action and turn, then a different construction is legal', () 
   const key = W.sites(g, p)[0];
   play(g, { type: 'village', key });
   assert.equal(W.towns(g, p).length, 2);
-  assert.equal(W.scores(g)[0].total, 4);
+  assert.equal(W.scores(g)[0].total, 2);
   pass(g);
   p.bag.wood = 2;
   p.bag.food = 3;
   play(g, { type: 'upgrade', key });
   assert.equal(W.scores(g)[0].parts['Städte'], 2);
-  assert.equal(W.scores(g)[0].total, 5);
+  assert.equal(W.scores(g)[0].total, 3);
 });
 
-test('duplicate buildings respect slot limits and give one resource per copy starting next round', () => {
-  const g = game(),
+test('production buildings need a local biome, pay on even rounds and cannot be stacked', () => {
+  const g = game(1),
     [p] = g.players;
   const build = (item) => play(g, { type: 'building', item, key: p.home });
+  assert.throws(() => build('mint'), /Feld/);
   build('mill');
-  assert.throws(() => build('farm'));
-  pass(g);
+  assert.throws(() => build('farm'), /bereits/);
+  assert.equal(p.bag.wood, 2);
   pass(g);
   assert.equal(p.bag.wood, 3);
-  build('mill');
-  assert.equal(W.buildingCounts(g, p).mill, 2);
-  const { wood, food } = p.bag;
+  assert.throws(() => build('mill'), /vorhanden/);
+  build('forge');
+  assert.deepEqual(W.buildingIncome(g, p, 3), {});
+  assert.deepEqual(W.buildingIncome(g, p, 4), { wood: 1 });
+  pass(g);
+  assert.throws(() => build('farm'));
+  const v = g.vertices[p.home];
+  g.cells[v.cells.find((i) => g.cells[i].type === 'food')].type = 'ore';
+  assert.deepEqual(W.buildingIncome(g, p, 4), { wood: 1, ore: 1 });
+});
+
+test('each field pays once per hit at the highest adjacent level and research depends on production', () => {
+  const g = game(1),
+    [p] = g.players,
+    v = g.vertices[p.home];
+  const c = g.cells[v.cells[0]];
+  const key = c.points.find((k) => !g.vertices[k].town);
+  g.vertices[key].town = { owner: p.id, level: 2, build: [] };
+  for (const other of g.cells) if (other !== c && other.roll) other.roll = 12;
+  p.tech.economy = 1;
+  const values = [0, 0.5, 0, 0.5, 0, 0];
+  play(g, { type: 'pass' }, () => values.shift());
+  assert.equal(p.income[c.type], 4);
+  assert.equal(p.income.gold, 1);
   pass(g);
   pass(g);
-  assert.equal(p.bag.wood, wood + 2);
-  assert.equal(p.bag.food, food - 1);
-  Object.assign(p.bag, { wood: 5, stone: 5 });
-  assert.throws(() => build('forge'));
+  assert.equal(p.income.gold, 0);
 });
 
 test('each tower produces just the affinity mana, independently of other colors or owners', () => {
   const g = game(5);
-  for (const p of g.players) g.vertices[p.home].town.build.push('tower', 'tower');
+  for (const p of g.players) g.vertices[p.home].town.build.push('tower');
   for (const _ of g.players) pass(g);
   for (const p of g.players) {
     for (const key of Object.keys(W.schools)) {
-      const expected = key === W.races[p.race].mana ? 3 + Number(p.race === 1) : 0;
+      const expected = key === W.races[p.race].mana ? 2 + Number(p.race === 1) : 0;
       assert.equal(p.income[key], expected);
     }
   }
@@ -320,9 +345,12 @@ test('recruitment unlocks by type and tier and charges the chosen batch atomical
   assert.deepEqual(limits(), [2, 1, 0, 0, 0]);
   home.level = 2;
   home.build.push('range', 'stable');
-  assert.deepEqual(limits(), [2, 1, 1, 0, 1]);
-  const second = Object.values(g.vertices).find((v) => !v.town);
-  second.town = { owner: p.id, level: 2, build: ['forge', 'barracks', 'tower', 'range'] };
+  assert.deepEqual(limits(), [2, 1, 1, 0, 0]);
+  const second = settlement(g, p, 2, ['forge', 'barracks', 'tower', 'range']);
+  assert.deepEqual(limits(), [3, 2, 2, 1, 0]);
+  home.tower = 2;
+  assert.deepEqual(limits(), [3, 2, 2, 1, 1]);
+  second.tower = 3;
   assert.deepEqual(limits(), [3, 2, 2, 1, 2]);
   const available = structuredClone(g);
   assert.throws(() => recruit(4, 3), /Maximal/);
@@ -353,6 +381,7 @@ test('training capacity is not capped at three and requires payment for every so
 test('magic accumulates across rounds and barriers block hostile spells without charging', () => {
   const g = game(),
     [a, b] = g.players;
+  g.vertices[a.home].town.build.push('tower');
   a.bag.blue = 4;
   play(g, { type: 'spell', key: 'blue', index: 2 });
   assert.throws(() => play(g, { type: 'spell', key: 'green', index: 0 }));
@@ -361,7 +390,7 @@ test('magic accumulates across rounds and barriers block hostile spells without 
   assert.equal(b.bag.red, 2);
   pass(g);
   pass(g);
-  assert.equal(a.bag.white, 5);
+  assert.equal(a.bag.white, 6);
   assert.ok(!a.effects.barrier);
   play(g, { type: 'spell', key: 'red', index: 0, enemy: 0 });
   assert.equal(a.army[0], 1);
@@ -375,6 +404,15 @@ test('all 25 spells consume the specified mana and exactly one action', () => {
       const g = game(),
         [p] = g.players;
       p.bag[key] = cost;
+      const t = g.vertices[p.home].town;
+      const level = W.requiredTower[key][index];
+      if (level > 0) {
+        if (level > 1) Object.assign(t, { level: level - 1, build: ['tower'], tower: level - 1 });
+        const before = structuredClone(g);
+        assert.throws(() => play(g, { type: 'spell', key, index, enemy: 1 }), /Magierturm/);
+        assert.deepEqual(g, before);
+        Object.assign(t, { level, build: ['tower'], tower: level });
+      }
       play(g, { type: 'spell', key, index, enemy: 1 });
       assert.equal(p.bag[key], 0);
       assert.equal(g.active, 0);
@@ -382,7 +420,7 @@ test('all 25 spells consume the specified mana and exactly one action', () => {
     });
 });
 
-test('ruin rewards and difficulty rise by rank, occupation lasts the whole following round', () => {
+test('ruin rewards and difficulty rise by rank, victory leaves the hero free to move', () => {
   const g = game(),
     [p] = g.players;
   const pos = p.pos;
@@ -401,42 +439,75 @@ test('ruin rewards and difficulty rise by rank, occupation lasts the whole follo
   assert.equal(p.xp, 2);
   assert.equal(p.pos, index);
   assert.equal(p.used[0], 'attack');
-  assert.equal(p.freeFrom, 3);
-  for (let i = 0; i < 2; i++) {
-    assert.deepEqual(W.reach(g, p), []);
-    assert.deepEqual(W.sieges(g, p), []);
-    assert.throws(() => play(g, { type: 'move', index: pos }));
-    pass(g);
-    pass(g);
-  }
+  assert.ok(W.reach(g, p).includes(pos));
   play(g, { type: 'move', index: pos });
-  assert.throws(() => play(g, { type: 'move', index }));
-  pass(g);
   pass(g);
   play(g, { type: 'move', index });
   assert.equal(p.honors['Ruine I'], 1);
 });
 
-test('failed expedition binds hero on site, survivors stay and hero can retry after recovery', () => {
+test('a failed expedition leaves survivors and the hero can move immediately or retry next round', () => {
   const g = game(),
     [p] = g.players;
-  const index = g.cells[p.pos].near[0];
+  const origin = p.pos,
+    index = g.cells[origin].near[0];
   const c = g.cells[index];
   Object.assign(c, { type: 'ruin', rank: 3, roll: null });
+  g.round = 10;
+  p.army = [4, 0, 2, 2, 0];
   const initial = W.size(W.encounter(c));
-  play(g, { type: 'move', index });
-  assert.equal(p.pos, c.id);
-  assert.ok(W.bound(g, p));
+  play(g, { type: 'move', index }, high);
+  assert.equal(p.pos, origin);
+  assert.ok(W.reach(g, p).length);
   assert.ok(W.size(W.encounter(c)) < initial);
   assert.deepEqual(p.honors, {});
   pass(g);
   pass(g);
-  pass(g);
-  pass(g);
   p.army[3] = 12;
-  play(g, { type: 'move', index });
+  play(g, { type: 'move', index }, high);
   assert.equal(p.honors['Ruine III'], 3);
   assert.equal(W.encounter(c), null);
+});
+
+test('late adventures enforce round, numbers, training and elite requirements before spending an action', () => {
+  for (const [rank, round, army] of [
+    [2, 6, [4, 0, 2, 0, 0]],
+    [3, 10, [4, 0, 2, 1, 1]],
+    ['dragon', 14, [5, 0, 2, 2, 1]],
+  ]) {
+    const g = game(),
+      [p] = g.players;
+    const index = g.cells[p.pos].near[0];
+    const c = g.cells[index];
+    Object.assign(c, { type: rank === 'dragon' ? 'dragon' : 'ruin', rank, roll: null });
+    const cmd = { type: 'move', index };
+    g.round = round - 1;
+    p.army = [...army];
+    function locked() {
+      const before = structuredClone(g);
+      assert.ok(W.reach(g, p, true).includes(index));
+      assert.ok(!W.reach(g, p).includes(index));
+      const f = W.forecast(g, p, W.encounter(c));
+      assert.equal(f.chance, 0);
+      assert.equal(f.defeat, null);
+      assert.throws(() => play(g, cmd), /Erforderlich/);
+      assert.deepEqual(g, before);
+    }
+    locked();
+    g.round++;
+    p.army[0]--;
+    locked();
+    p.army = [100, 100, 0, 0, 0];
+    locked();
+    if (rank !== 2) {
+      p.army[2] = 30;
+      locked();
+    }
+    p.army = army;
+    assert.ok(W.reach(g, p).includes(index));
+    play(g, cmd, high);
+    assert.deepEqual(p.used, ['attack']);
+  }
 });
 
 test('counter units beat a more expensive army; mixed stacks get weighted bonuses', () => {
@@ -481,7 +552,7 @@ test('combat moves the victor onto the target and retreats the opponent', () => 
   const index = g.cells[p.pos].near[0];
   other.pos = index;
   p.army[3] = 3;
-  play(g, { type: 'move', index });
+  play(g, { type: 'move', index }, high);
   assert.equal(p.pos, index);
   assert.notEqual(other.pos, index);
   assert.equal(p.xp, 2);
@@ -489,10 +560,15 @@ test('combat moves the victor onto the target and retreats the opponent', () => 
   assert.ok(W.size(p) < 6);
 });
 
-test('capital majority needs two consecutive round endings; victory stops play', () => {
+test('duel conquest needs a supply base, trained troops and three consecutive round endings', () => {
   const g = game(),
     [p, other] = g.players;
   p.pos = g.vertices[other.home].cells[0];
+  g.round = 8;
+  const attack = { type: 'siege', key: other.home };
+  assert.throws(() => play(g, attack));
+  settlement(g, p);
+  assert.throws(() => play(g, attack));
   p.army[3] = 3;
   play(g, { type: 'siege', key: other.home }, high);
   assert.equal(W.control(g, p).length, 2);
@@ -501,6 +577,10 @@ test('capital majority needs two consecutive round endings; victory stops play',
   pass(g);
   assert.equal(g.win, null);
   assert.equal(p.reign, 1);
+  pass(g);
+  pass(g);
+  assert.equal(g.win, null);
+  assert.equal(p.reign, 2);
   pass(g);
   pass(g);
   assert.equal(g.win.reason, 'Militärsieg');
@@ -518,7 +598,11 @@ test('solo play awards no ranking bonuses or capital victory and checks glory at
   assert.equal(p.reign, 0);
   assert.equal(W.scores(g)[0].total, 1);
   play(g, { type: 'upgrade', key: p.home });
-  assert.equal(g.win, null);
+  for (let r = 3; r < 10; r++) {
+    pass(g);
+    assert.equal(g.win, null);
+  }
+  assert.equal(g.round, 10);
   pass(g);
   assert.equal(g.win.reason, 'Ruhmessieg');
   assert.equal(g.win.id, 0);
@@ -531,16 +615,20 @@ test('optional solo rankings match an unchanged opponent and count towards victo
     const [p] = g.players;
     assert.equal(W.scores(g)[0].total, 1);
     play(g, { type: 'road', edges: [W.roads(g, p)[0]] });
+    assert.equal(W.scores(g)[0].parts['Größtes Straßennetz'], 0);
+    for (let i = 1; i < 4; i++) g.roads[W.roads(g, p)[0]].owner = p.id;
     assert.equal(W.scores(g)[0].parts['Größtes Straßennetz'], 2);
-    p.xp++;
+    p.xp = 6;
     assert.equal(W.scores(g)[0].parts['Erfahrenster Held'], 2);
-    p.army[0]++;
+    p.army = [10, 0, 0, 0, 0];
+    p.bag.food = 6;
     assert.equal(W.scores(g)[0].total, 7);
     p.army[0]--;
     assert.equal(W.scores(g)[0].parts['Stärkste Armee'], 0);
   }
   assert.deepEqual(W.scores(solo)[0], W.scores(multiplayer)[0]);
   const restored = W.restore(JSON.parse(JSON.stringify(solo)));
+  restored.round = 10;
   play(restored, { type: 'recruit', index: 0, count: 1 });
   assert.equal(restored.win.reason, 'Ruhmessieg');
   delete solo.soloBonuses;
@@ -549,6 +637,7 @@ test('optional solo rankings match an unchanged opponent and count towards victo
 
 test('custom glory targets survive saves and still require an outright lead', () => {
   const g = W.restore(JSON.parse(JSON.stringify(game(2, 20))));
+  g.round = 10;
   g.players[0].honors.Lebensbaum = 14;
   pass(g);
   pass(g);
@@ -564,20 +653,24 @@ test('custom glory targets survive saves and still require an outright lead', ()
 });
 
 test('glory targets must be positive integers and older saves default to 15', () => {
-  for (const target of [0, -1, 1.5, NaN, Infinity])
-    assert.throws(() => game(1, target), /Ruhmziel/);
+  for (const target of [0, -1, 1.5, NaN, Infinity]) assert.throws(() => game(1, target), /Ruhmziel/);
   const old = game();
+  old.cells.length = 61;
+  old.players[0].freeFrom = 9;
   delete old.target;
+  assert.equal(W.restore(old).players[0].freeFrom, undefined);
   assert.equal(W.restore(old).target, 15);
 });
 
-test('15 glory wins only at the end of a round with a sole leader', () => {
+test('24 glory wins only at the end of a round with a sole leader', () => {
   const g = game();
-  for (const p of g.players) p.honors.Lebensbaum = 14;
+  assert.equal(g.target, 24);
+  g.round = 10;
+  for (const p of g.players) p.honors.Lebensbaum = 23;
   pass(g);
   pass(g);
   assert.equal(g.win, null);
-  play(g, { type: 'recruit', index: 0, count: 1 });
+  play(g, { type: 'upgrade', key: g.players[0].home });
   assert.equal(g.win, null);
   pass(g);
   pass(g);
@@ -585,33 +678,71 @@ test('15 glory wins only at the end of a round with a sole leader', () => {
   assert.equal(g.win.id, 0);
 });
 
-test('logistics halves normal upkeep, and missing food costs units', () => {
+test('no glory or military win before round ten, even with custom targets and early majorities', () => {
+  for (let n = 1; n <= 6; n++) {
+    const g = game(n, 1);
+    for (const k of g.homes) g.vertices[k].town.control = 0;
+    for (let r = 1; r < 10; r++)
+      for (let i = 0; i < n; i++) {
+        pass(g);
+        assert.equal(g.win, null);
+      }
+    for (let i = 0; i < n; i++) pass(g);
+    assert.equal(g.round, 10);
+    assert.equal(g.win.reason, n === 1 ? 'Ruhmessieg' : 'Militärsieg');
+  }
+});
+
+test('elite costs double in supply, logistics saves a third and missing food costs units', () => {
   const g = game();
   const p = g.players[0];
-  p.army[0]++;
-  assert.equal(W.supply(p), 2);
+  p.army = [3, 0, 0, 1, 1];
+  assert.equal(W.supply(p), 3);
   p.tech.war = 2;
-  assert.equal(W.supply(p), 1);
+  assert.equal(W.supply(p), 2);
   p.bag.food = 0;
   pass(g);
   pass(g);
-  assert.deepEqual(p.army, [2, 1, 0, 0, 0]);
+  assert.deepEqual(p.army, [1, 0, 0, 1, 1]);
   assert.equal(p.bag.food, 0);
 });
 
-test('a peaceful glory win is reachable from starting supplies and natural mana production', () => {
-  const g = game();
-  const p = g.players[0];
+test('tower levels require local upgrades and expansion, reuse one slot and unlock a peaceful win', () => {
+  const g = game(1, 9);
+  const p = g.players[0],
+    t = g.vertices[p.home].town;
+  const tower = { type: 'tower', key: p.home };
   play(g, { type: 'building', item: 'tower', key: p.home });
-  for (let i = 0; i < 80 && !g.win; i++) {
-    if (g.active === 0 && !p.used.includes('spell') && p.bag.white >= 10)
+  assert.throws(() => play(g, tower), /bereits/);
+  pass(g);
+  assert.throws(() => play(g, tower), /Stadt/);
+  t.level = 2;
+  assert.throws(() => play(g, tower), /Siedlungen/);
+  settlement(g, p);
+  Object.assign(p.bag, { stone: 7, ore: 5, gold: 7 });
+  play(g, tower);
+  assert.equal(t.tower, 2);
+  assert.equal(p.bag.gold, 4);
+  pass(g);
+  assert.throws(() => play(g, tower), /Metropole/);
+  t.level = 3;
+  assert.throws(() => play(g, tower), /Siedlungen/);
+  settlement(g, p);
+  t.build.push('wall', 'stable', 'barracks', 'forge', 'range');
+  play(g, tower);
+  assert.equal(t.build.length, 6);
+  assert.equal(W.maxTower(g, p), 3);
+  assert.equal(W.scores(g)[0].parts['Magierturm III'], 2);
+  assert.equal(p.bag.gold, 0);
+  pass(g);
+  assert.throws(() => play(g, tower), /voll/);
+  for (let r = g.round; r <= 10; r++) {
+    if (!p.honors['Göttliches Licht'] && p.bag.white >= 10)
       play(g, { type: 'spell', key: 'white', index: 4 });
-    else if (g.active === 0 && !p.used.includes('spell') && p.bag.green >= 8)
-      play(g, { type: 'spell', key: 'green', index: 4 });
-    else pass(g);
+    pass(g);
   }
+  assert.equal(p.honors['Göttliches Licht'], 2);
   assert.equal(g.win.reason, 'Ruhmessieg');
-  assert.equal(g.win.id, 0);
 });
 
 test('food warning predicts recruitment and trade losses without executing the command', () => {
@@ -670,7 +801,7 @@ test('forecast matches all 36 played battles including defender ties, without ch
   for (let a = 1; a <= 6; a++) {
     for (let d = 1; d <= 6; d++) {
       const played = structuredClone(g);
-      const rolls = [a, d];
+      const rolls = [a, d, 3];
       W.act(played, { type: 'move', index: other.pos }, () => (rolls.shift() - 0.5) / 6);
       const [us, them] = played.players;
       const outcome = us.pos === other.pos ? 'victory' : 'defeat';
@@ -685,22 +816,171 @@ test('forecast matches all 36 played battles including defender ties, without ch
   assert.ok(forecast.victory.ours < forecast.defeat.ours);
 });
 
-test('impossible results have no conditional average, distinct from zero losses', () => {
+test('extreme forces have a real 5 percent upset chance in either direction', () => {
   const g = game(),
     [p, other] = g.players;
-  const site = W.encounter(g.cells.find((c) => c.rank === 3));
-  p.army.fill(0);
-  const certainDefeat = W.forecast(g, p, site);
-  assert.equal(certainDefeat.chance, 0);
-  assert.equal(certainDefeat.victory, null);
-  assert.equal(certainDefeat.defeat.ours, 0);
+  const index = g.cells[p.pos].near[0];
+  other.pos = index;
   p.army[3] = 30;
-  const certainWin = W.forecast(g, p, site);
-  assert.equal(certainWin.chance, 1);
-  assert.equal(certainWin.defeat, null);
-  assert.equal(certainWin.victory.theirs, W.size(site));
+  const dominant = W.forecast(g, p, other);
+  assert.equal(dominant.chance, 0.95);
+  assert.equal(W.forecast(g, other, p).chance, 0.05);
+  assert.ok(dominant.defeat && dominant.victory);
+  for (const [draw, shouldWin] of [
+    [0.049, false],
+    [0.051, true],
+  ]) {
+    const played = structuredClone(g);
+    play(played, { type: 'move', index }, () => draw);
+    assert.equal(played.players[0].pos === index, shouldWin);
+    assert.equal(played.history[0].text.includes('Schicksalswende'), !shouldWin);
+  }
   p.army = [...other.army];
   p.race = other.race;
   g.cells[other.pos].type = 'food';
   assert.ok(W.forecast(g, p, other, other.home).chance < W.forecast(g, p, other).chance);
+});
+
+test('each people earns up to three points for its own path', () => {
+  const g = game(5);
+  const [human, elf, dwarf, orc, shadow] = g.players;
+  for (const p of g.players) assert.equal(W.racialGlory(g, p), 0);
+  g.vertices[human.home].town.level = 2;
+  for (const level of [3, 2, 2, 3]) settlement(g, human, level);
+  const elfCells = new Set();
+  for (const [key, v] of Object.entries(g.vertices)) {
+    if (
+      v.town ||
+      v.cells.length < 3 ||
+      v.cells.some((i) => elfCells.has(i) || g.cells[i].points.some((k) => g.vertices[k].town))
+    )
+      continue;
+    v.town = { owner: elf.id, level: 1, build: [] };
+    for (const i of v.cells) elfCells.add(i);
+    if (elfCells.size === 6) break;
+  }
+  assert.equal(elfCells.size, 6);
+  [...elfCells].forEach((i, j) =>
+    Object.assign(g.cells[i], { roll: 6, type: ['ore', 'gold', 'red', 'green', 'white', 'dark'][j] }),
+  );
+  dwarf.tech = { war: 3, economy: 3, magic: 3 };
+  orc.honors = { 'Ruine I': 6, 'Ruine II': 4, 'Ruine III': 3 };
+  Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 3 });
+  const scores = W.scores(g);
+  for (const p of g.players) assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], 3);
+  assert.equal(scores[2].total, 13);
+  assert.equal(scores[4].total, 8);
+});
+
+test('warehouse limits apply per resource after upkeep, before the next production', () => {
+  const g = game(1),
+    [p] = g.players;
+  assert.deepEqual(W.capacity(g, p), { goods: 8, mana: 5 });
+  Object.assign(p.bag, { wood: 11, food: 10, blue: 9, white: 5 });
+  assert.deepEqual(W.surplus(g, p), { wood: 3, food: 1, blue: 4 });
+  play(g, { type: 'road', edges: [W.roads(g, p)[0]] });
+  assert.equal(p.bag.wood, 10);
+  pass(g);
+  assert.deepEqual([p.bag.wood, p.bag.food, p.bag.blue, p.bag.white], [8, 8, 5, 6]);
+  assert.ok(g.history.some((h) => h.text.includes('2 Holz, 1 Nahrung, 4 Arkan')));
+  const t = g.vertices[p.home].town;
+  Object.assign(t, { level: 3, build: ['tower'], tower: 3 });
+  assert.deepEqual(W.capacity(g, p), { goods: 10, mana: 11 });
+  for (let i = 0; i < 4; i++) settlement(g, p, 3);
+  assert.deepEqual(W.capacity(g, p), { goods: 16, mana: 11 });
+});
+
+test('new villages cost additional gold and ore as the realm grows', () => {
+  const g = game(1),
+    [p] = g.players;
+  for (let n = 1; n <= 7; n++) {
+    const cost = W.villageCost(g, p);
+    assert.equal(cost.gold || 0, Number(n >= 3));
+    assert.equal(cost.ore || 0, Number(n >= 6));
+    settlement(g, p);
+  }
+  const first = W.roads(g, p);
+  g.roads[first[0]].owner = p.id;
+  const next = W.roads(g, p).find((e) => !first.includes(e));
+  g.roads[next].owner = p.id;
+  const key = W.sites(g, p)[0];
+  const buy = { type: 'village', key };
+  p.bag.ore = 0;
+  const before = structuredClone(g);
+  assert.throws(() => play(g, buy), /Vorräte/);
+  assert.deepEqual(g, before);
+  p.bag.ore = 1;
+  play(g, buy);
+  assert.deepEqual([p.bag.gold, p.bag.ore], [2, 0]);
+});
+
+test('the capital owner can always attempt liberation and keeps the benefit of local defenses', () => {
+  const g = game(),
+    [p, enemy] = g.players;
+  const t = g.vertices[p.home].town;
+  t.level = 2;
+  t.build = ['wall'];
+  const original = W.matchup(g, enemy, p, p.home);
+  assert.equal(original.defense.total, W.matchup(g, enemy, p).defense.total + 120);
+  t.control = enemy.id;
+  g.vertices[enemy.home].town.build.push('wall');
+  assert.equal(W.siegeReady(g, p), false);
+  assert.deepEqual(W.sieges(g, p), [p.home]);
+  const liberation = W.matchup(g, p, enemy, p.home);
+  assert.equal(liberation.attack.total, W.matchup(g, p, enemy).attack.total + 20);
+  assert.equal(liberation.defense.total, W.matchup(g, p, enemy).defense.total);
+  play(g, { type: 'siege', key: p.home }, high);
+  assert.equal(t.control, p.id);
+});
+
+test('basic resource spells only bridge small shortages, even with magic research', () => {
+  for (const [key, index, item] of [
+    ['blue', 0, 'ore'],
+    ['green', 0, 'food'],
+    ['green', 1, 'wood'],
+  ]) {
+    const g = game(1),
+      [p] = g.players;
+    g.vertices[p.home].town.build.push('tower');
+    p.tech.magic = 3;
+    const before = p.bag[item];
+    play(g, { type: 'spell', key, index });
+    assert.equal(p.bag[item], before + 1);
+    assert.equal(p.ap, 1);
+  }
+  const g = game(1),
+    [p] = g.players;
+  Object.assign(g.vertices[p.home].town, { level: 3, build: ['tower'], tower: 3 });
+  Object.assign(p.bag, { blue: 9, wood: 4, stone: 2, food: 0, ore: 0, gold: 1 });
+  play(g, { type: 'spell', key: 'blue', index: 4 });
+  assert.deepEqual(
+    Object.keys(W.goods).map((k) => p.bag[k]),
+    [4, 3, 1, 0, 1],
+  );
+});
+
+test('a barely capped ruin battle matches the preview over all 36 dice pairs', () => {
+  const g = game(1),
+    [p] = g.players;
+  const index = g.cells[p.pos].near[0];
+  const c = g.cells[index];
+  Object.assign(c, { type: 'ruin', rank: 1, roll: null });
+  p.army = [6, 0, 0, 0, 0];
+  const site = W.encounter(c),
+    preview = W.forecast(g, p, site);
+  assert.equal(preview.chance, 0.95);
+  const results = [];
+  for (let a = 1; a <= 6; a++)
+    for (let d = 1; d <= 6; d++) {
+      const played = structuredClone(g);
+      const draws = [(a - 0.5) / 6, (d - 0.5) / 6, 0.99];
+      play(played, { type: 'move', index }, () => draws.shift());
+      results.push(Boolean(played.cells[index].cleared));
+    }
+  assert.equal(results.filter(Boolean).length, 35);
+  // Of 35 winning pairs, 0.8 wins have to turn into a loss to leave 34.2 of 36.
+  const draws = [0.99, 0.01, 0.8 / 35 - 0.00001];
+  play(g, { type: 'move', index }, () => draws.shift());
+  assert.equal(c.cleared, undefined);
+  assert.match(g.history[0].text, /Schicksalswende/);
 });
