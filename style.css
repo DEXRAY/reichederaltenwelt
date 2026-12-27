@@ -1578,7 +1578,7 @@ details summary {
   .recruitment .row .good + br {
     display: none;
   }
-  .recruitment .row .good + br + .short {
+  .recruitment .row .good + br + span {
     margin-left: 0.5em;
   }
 }
@@ -1596,6 +1596,13 @@ details summary {
 .odds {
   color: var(--gold);
   font-variant-numeric: tabular-nums;
+}
+.monster {
+  display: inline-block;
+  vertical-align: middle;
+  width: 2em;
+  height: 2em;
+  margin-right: 0.4em;
 }
 .forecast {
   padding: 0.8em 1em;

@@ -70,6 +70,16 @@ Für **1 Aktionspunkt** kannst du mehrere Truppenarten gleichzeitig anwerben. W�
 | Kampfmagier | 2 Siedlungen, darunter eine Stadt oder Metropole, Kaserne und Magierturm II | 1 je Magierturm ab Stufe II |
 | Ritter | 2 Siedlungen, darunter eine Stadt oder Metropole, Kaserne, Schmiede und Stall | 1 je Stall |
 
+Ein **Kampfmagier** kostet 1 Gold und 2 Mana des eigenen Volkes. Alle fünf Varianten haben 42 Grundstärke.
+
+| Volk | Kampfmagier | Benötigtes Mana |
+| --- | --- | --- |
+| Menschen | Sonnenmagier | 2 Lichtmana |
+| Elfen | Dornensänger | 2 Naturmana |
+| Zwerge | Runenschmied | 2 Arkanmana |
+| Orks | Glutschamane | 2 Feuermana |
+| Schattenelfen | Nachtweber | 2 Schattenmana |
+
 Jede angefangene Gruppe aus drei Einheiten braucht am Rundenende 1 Nahrung. Ritter und Kampfmagier zählen dafür doppelt. Logistik reduziert den errechneten Bedarf auf zwei Drittel, aufgerundet. Je fehlender Nahrung verlierst du eine Einheit.
 
 ### Kämpfe und Abenteuer
@@ -85,10 +95,26 @@ Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei eine
 | Ruine III | 10 | 8 | 4 | 2 | 3 |
 | Drachenhort | 14 | 10 | 5 | 3 | 5 |
 
-- **Konter** — Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz, Miliz kontert Kampfmagier und Kampfmagier kontern Speerträger. Vorteile (+50 %) und Nachteile (−30 %) werden nach dem Anteil der jeweiligen Gegner an der gegnerischen Grundstärke gewichtet.
+- **Konter** — Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz und Kampfmagier kontern Speerträger. Miliz und Kampfmagier sind gegeneinander neutral. Vorteile (+50 %) und Nachteile (−30 %) werden nach dem Anteil der jeweiligen Gegner an der gegnerischen Grundstärke gewichtet.
 - **Siegchance** — Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
 - **Belagerung** — Für den Angriff auf eine fremde Hauptstadt brauchst du zwei Siedlungen und mindestens einen Bogenschützen, Ritter oder Kampfmagier. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff und sind auch ohne die beiden Voraussetzungen möglich.
 - **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 3 Ruhm. Jeder abgeschlossene Forschungszweig und jede kontrollierte fremde Hauptstadt bringen 3. Hinzu kommen Abenteuer, Ruhmzauber, der erste Turm III, Volks- und Rangboni.
+
+### Monster in Ruinen
+
+Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Die Karte kennzeichnet sie mit einem Schädel, einem Goblinkopf oder einer roten Kapuze. Die übrigen sechs Ruinen und der Drachenhort behalten ihre bisherigen Wächter.
+
+Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier **+10 Stärke**. Mit zwei Kampfmagiern sind das insgesamt +30. Diese Boni gelten nur im Kampf gegen die markierten Gruppen. Grundstärke und Konter entsprechen der jeweiligen Truppenart in der ersten Spalte.
+
+| Truppenart | Untote | Goblins | Räuber |
+| --- | --- | --- | --- |
+| Miliz | Skelett | Goblinplünderer | Wegelagerer |
+| Speerträger | Gruftwächter | Spießgoblin | Spießgeselle |
+| Bogenschütze | Knochenschütze | Giftpfeilschütze | Wildschütz |
+| Ritter | Todesritter | Wolfsreiter | Raubritter |
+| Kampfmagier | Nekromant | Höhlenschamane | Bannbrecher |
+
+Beim Laden älterer Spielstände können bisher unangetastete Ruinen Monster erhalten. Bereits besiegte Gruppen und überlebende Wächter bleiben unverändert.
 
 **Spielstände aus Version 1.1** behalten ihre Karte mit 61 Feldern und ihr Ruhmziel. Für die weitere Partie gelten die neuen Regeln einschließlich der geänderten Wertung. Bestehende Türme starten auf Stufe I. Mehrfach vorhandene Produktionsgebäude derselben Art in derselben Siedlung liefern gemeinsam einen Ertrag. Frühere Bewegungssperren nach Ruinenkämpfen entfallen.
 

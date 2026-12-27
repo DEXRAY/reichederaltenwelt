@@ -41,6 +41,8 @@ const Art = (() => {
     `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[key]}"/></svg>`;
   const use = (id, x = 0, y = 0, scale = 1) =>
     `<use href="#${id}" transform="translate(${x} ${y}) scale(${scale})"/>`;
+  const monster = (theme) =>
+    `<svg class="monster" viewBox="-25 -25 50 50" aria-hidden="true">${use('monster-' + theme)}</svg>`;
   const emblems = [
     'M0-15l3 4 6 1-2 3 3 4 4 1-3 4H5l-1 3 5 4-9 6-1-6-8 3 2-6-7 1 4-6-5-1 6-6-4-1 8-2zM2-6l3 2-1-2z',
     'M0-11l4 5 12-6-3 7-8 4 9-2-4 6-6 1 5 5-6-1-3 7-3-7-6 1 5-5-6-1-4-6 9 2-8-4-3-7 12 6z',
@@ -149,6 +151,25 @@ const Art = (() => {
       <path d="M-7 4-17 25M7 4 17 25M-11 11h22M-15 19h30" fill="none" stroke-width="3.5"/>
       <path fill="#ffcf31" d="M11 16l3-9 8-2 3-7 9 3 4 11-10 5-3 5zM-37 12l5-8 10-2 4 8-5 7z"/>
       <path d="M15 9l7-3 4 6m1-12 5 2m-65 8 5-5" fill="none" stroke="#fff9a6" stroke-width="3"/>
+    </g>
+    <g id="monster-undead" stroke="#291c3a" stroke-width="2.5" stroke-linejoin="round">
+      <path fill="#f3e5bd" d="M-11 9Q-19 8-18-4Q-17-20 0-20T18-4Q19 8 11 9L9 18H-9Z"/>
+      <path fill="#b9a5bd" stroke="none" d="M0-18Q15-12 9 2L5 16H8L10 8Q18 7 17-5Q15-18 0-18"/>
+      <path fill="#291c3a" d="M-13-5L-4-2Q-4 5-10 3Z M13-5L4-2Q4 5 10 3Z M0 4L-2 8H2Z"/>
+      <path d="M-4 13V18M4 13V18"/>
+    </g>
+    <g id="monster-goblins" stroke="#172c25" stroke-width="2.4" stroke-linejoin="round">
+      <path fill="#87c63e" d="M-14-8Q-12-19 0-19T14-8L24-14 17 2 12 4 9 14 0 19-9 14-12 4-17 2-24-14Z"/>
+      <path fill="#598935" stroke="none" d="M0-17Q12-14 7 2L0 6V17L8 13 13-6Q10-17 0-17"/>
+      <path fill="#ffda50" d="M-12-7L-3-3Q-7 4-12-7M12-7L3-3Q7 4 12-7"/>
+      <path fill="#fff4cc" d="M-9 4L-4 9H4L9 4 6 13H-6Z"/>
+    </g>
+    <g id="monster-bandits" stroke="#311e27" stroke-width="2.4" stroke-linejoin="round">
+      <path fill="#a92631" d="M-20 12Q-15-16 0-21Q15-16 20 12L9 18H-9Z"/>
+      <path fill="#321e29" d="M-14 2Q-11-8 0-11Q11-8 14 2L8 11H-8Z"/>
+      <path fill="#ffda88" stroke="none" d="M-11-4L-2-1-8 2Z M11-4L2-1 8 2Z"/>
+      <path fill="#e24f32" d="M-13 6L0 3 13 6 8 15 0 21-8 15Z"/>
+      <path fill="none" stroke="#ffac55" stroke-width="2" d="M-14-3Q-8-15 0-18"/>
     </g>
     <g id="ruin" ${stroke}>
       <path fill="#bdad7b" d="M-32 8h63v6l6 5-59 2-13-5z"/>
@@ -297,7 +318,8 @@ const Art = (() => {
     const land = g.cells
       .map((c) => {
         const [x, y] = pos(c),
-          label = World.encounter(c)?.name || World.terrain[c.type];
+          site = World.encounter(c),
+          label = site?.title || World.terrain[c.type];
         const available = mode === 'move' && moves.includes(c.id);
         const texture = Array.from({ length: 13 }, (_, i) => {
           const dx = ((c.id * 7 + 27 * i) % 83) - 41,
@@ -318,6 +340,7 @@ const Art = (() => {
         <use href="#hex" fill="none" stroke="#493c2d" stroke-width="3" opacity=".73"/>
         <use href="#hex" fill="none" stroke="#f8dda0" stroke-width="1.65" transform="scale(.966)" opacity=".72"/>
         ${number}
+        ${site?.theme ? use('monster-' + site.theme, 8, -9, 1.2) : ''}
         ${c.rank && !c.cleared ? `<rect x="-16" y="${labelY - 13}" width="32" height="25" rx="6" stroke="#ffe3a2" stroke-width="2" fill="#45304c"/><text y="${labelY + 6}" text-anchor="middle" fill="#fff1bc" font-weight="800" font-size="19">${'I'.repeat(c.rank)}</text>` : ''}
         ${c.cleared ? '<use href="#hex" fill="#18202c" opacity=".52"/><text fill="white" y="12" font-size="36" text-anchor="middle">✓</text>' : ''}
         ${available ? '<use href="#hex" transform="scale(.93)" fill="none" stroke="#fff491" stroke-width="5"/>' : ''}
@@ -414,5 +437,5 @@ const Art = (() => {
       <path d="M27 42q-10 17-17 33l20 5zM92 37q12 11 19 34L88 81Q99 61 92 37M38 26q23 7 36-2 12 12 11 25-28 9-51 1 6-7 4-24M33 53q31 6 50 0 6 9 2 27-25 13-58 1 10-11 6-28" fill="#f7e4ba"/>
       <path d="M31 79q27 7 52-3M37 47q23 6 45-1" stroke="#b69669" fill="none"/>
     </g></svg>`;
-  return { board, colors, crest, item, icon, definitions, ship, compass };
+  return { board, colors, crest, item, icon, monster, definitions, ship, compass };
 })();

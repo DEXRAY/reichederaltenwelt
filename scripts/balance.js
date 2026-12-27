@@ -136,7 +136,8 @@ function decide(g, p, opt) {
       if (capture) {
         spell(221, 'dark', 0, threat);
         if (W.size(p) < 3 && p.ap > 1) {
-          if (bag.food > W.supply(p) + 1) add(220, { type: 'recruit', index: 0, count: 1 }, W.units[0].cost);
+          if (bag.food > W.supply(p) + 1)
+            add(220, { type: 'recruit', index: 0, count: 1 }, W.recruitCost(p, 0));
           spell(219, 'white', 0);
         }
       }
@@ -163,7 +164,7 @@ function decide(g, p, opt) {
       build(190, 'range');
       if (bc.range && bc.barracks && !p.army[2]) {
         if (!bag.ore) spell(189, 'blue', 0);
-        add(188, { type: 'recruit', index: 2, count: 1 }, W.units[2].cost);
+        add(188, { type: 'recruit', index: 2, count: 1 }, W.recruitCost(p, 2));
       }
     }
     const siege = W.sieges(g, p)[0];
@@ -204,7 +205,7 @@ function decide(g, p, opt) {
         const recruitment = W.recruitment(g, p);
         for (const index of [3, 4, 2]) {
           if (recruitment[index].limit && (index !== 2 || p.army[2] < 4))
-            add(index === 2 ? 136 : 149, { type: 'recruit', index, count: 1 }, W.units[index].cost);
+            add(index === 2 ? 136 : 149, { type: 'recruit', index, count: 1 }, W.recruitCost(p, index));
         }
       }
       if (!bag.ore && (p.army[2] < 2 || bc.stable)) spell(135, 'blue', 0);
@@ -220,9 +221,9 @@ function decide(g, p, opt) {
     if (p.tech.war === 2 && rush) studyBranch(138, 'war');
     if (!used('recruit') && W.size(p) < (haste || threat ? 10 : 5)) {
       if (bc.barracks && bag.ore && W.size(p) < 5)
-        add(haste ? 134 : 91, { type: 'recruit', index: 1, count: 1 }, W.units[1].cost);
+        add(haste ? 134 : 91, { type: 'recruit', index: 1, count: 1 }, W.recruitCost(p, 1));
       if (bag.food > W.supply(p) + 1)
-        add(haste ? 128 : 85, { type: 'recruit', index: 0, count: 1 }, W.units[0].cost);
+        add(haste ? 128 : 85, { type: 'recruit', index: 0, count: 1 }, W.recruitCost(p, 0));
     }
     if (!used('attack') && (ruins || mix)) {
       const possible = g.cells.filter(
@@ -280,7 +281,7 @@ function decide(g, p, opt) {
   if (guard && p.tech.war < 3) studyBranch(110, 'war');
   if (!rush && !ruins && !bc.tavern && others.length && !p.xp) build(97, 'tavern');
   if (!combat && others.length && W.size(p) <= 3 && bag.food >= 3)
-    add(102, { type: 'recruit', index: 0, count: 1 }, W.units[0].cost);
+    add(102, { type: 'recruit', index: 0, count: 1 }, W.recruitCost(p, 0));
   if (!rush && !ruins && !study && !magic && !bc.quarry && home.level >= 2) build(93, 'quarry');
   if (!rush && !ruins && !study && !magic && !bc.mill && home.level >= 2) build(92, 'mill');
   if (opt.upgrades !== false) {

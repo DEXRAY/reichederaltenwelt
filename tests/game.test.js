@@ -363,7 +363,7 @@ test('recruitment unlocks by type and tier and charges the chosen batch atomical
   assert.deepEqual(g, available);
   recruit(4, 2);
   assert.equal(p.army[4], 2);
-  assert.deepEqual([p.bag.gold, p.bag.red, p.bag.blue], [1, 0, 0]);
+  assert.deepEqual([p.bag.gold, p.bag.white, p.bag.red, p.bag.blue], [1, 0, 2, 2]);
   assert.throws(() => recruit(1, 1), /bereits/);
 });
 
@@ -387,12 +387,12 @@ test('mixed recruitment pays the combined cost once and grants the Orc bonus onc
   assert.equal(W.shortage(risk), 2);
   play(g, cmd);
   assert.deepEqual(p.army, risk.army);
-  assert.deepEqual(p.bag, { ...before.players[0].bag, food: 2, ore: 0, wood: 3, gold: 0, red: 1, blue: 1 });
+  assert.deepEqual(p.bag, { ...before.players[0].bag, food: 2, ore: 0, wood: 3, gold: 0, red: 0, blue: 2 });
   assert.equal(p.ap, 1);
   assert.deepEqual(p.used, ['recruit']);
   assert.match(
     g.history[0].text,
-    /2 × Miliz, 1 × Speerträger, 1 × Bogenschütze, 1 × Ritter, 1 × Kampfmagier/,
+    /2 × Miliz, 1 × Speerträger, 1 × Bogenschütze, 1 × Ritter, 1 × Glutschamane/,
   );
   assert.throws(() => play(g, cmd), /bereits/);
 });
@@ -499,6 +499,132 @@ test('all 25 spells consume the specified mana and exactly one action', () => {
     });
 });
 
+test('each people recruits named mages with only its own mana, including in mixed orders', () => {
+  const names = new Set();
+  for (const [race, r] of W.races.entries()) {
+    const g = game(1),
+      [p] = g.players;
+    p.race = race;
+    Object.assign(g.vertices[p.home].town, { level: 2, tower: 2, build: ['barracks', 'tower'] });
+    settlement(g, p);
+    names.add(W.unitName(p, 4));
+    assert.equal(W.unitName(p, 4), r.mage);
+    assert.deepEqual(W.recruitCost(p, 4, 2), { gold: 2, [r.mana]: 4 });
+    const cmd = { type: 'recruit', counts: [0, 1, 0, 0, 1] };
+    p.bag[r.mana] = 1;
+    const before = structuredClone(g);
+    assert.throws(() => play(g, cmd), /Vorräte/);
+    assert.deepEqual(g, before);
+    p.bag[r.mana] = 2;
+    play(g, cmd);
+    assert.deepEqual(p.bag, { ...before.players[0].bag, [r.mana]: 0, ore: 1, gold: 2 });
+    assert.ok(g.history[0].text.includes(r.mage));
+    assert.equal(p.army[4], 1);
+  }
+  assert.equal(names.size, 5);
+  assert.equal(W.units[4].strength, 42);
+});
+
+test('one of each monster theme per tier and six ordinary ruins survive save and reload', () => {
+  const g = game();
+  const ruins = g.cells.filter((c) => c.type === 'ruin');
+  for (const rank of [1, 2, 3]) {
+    const sites = ruins.filter((c) => c.rank === rank).map(W.encounter);
+    const ordinary = sites.find((s) => !s.theme);
+    assert.equal(ordinary.kind, 'Wächter');
+    assert.deepEqual(
+      sites
+        .filter((s) => s.theme)
+        .map((s) => s.theme)
+        .sort(),
+      ['bandits', 'goblins', 'undead'],
+    );
+    for (const site of sites.filter((s) => s.theme)) {
+      assert.equal(site.kind, 'Monster');
+      assert.deepEqual(site.army, ordinary.army);
+      assert.equal(site.name, ordinary.name);
+      const names = W.units.map((unit, i) => W.unitName(site, i));
+      assert.equal(new Set(names).size, 5);
+      assert.ok(names.every((n, i) => n && n !== W.units[i].name));
+    }
+  }
+  assert.equal(ruins.filter((c) => !c.theme).length, 6);
+  assert.deepEqual(W.restore(structuredClone(g)), g);
+  for (const c of ruins) delete c.theme;
+  ruins[0].guards = [1, 0, 0, 0, 0];
+  ruins[1].cleared = true;
+  const restored = W.restore(structuredClone(g));
+  assert.deepEqual(restored, W.restore(structuredClone(g)));
+  assert.deepEqual(restored.cells[ruins[0].id], ruins[0]);
+  assert.deepEqual(restored.cells[ruins[1].id], ruins[1]);
+  assert.ok(restored.cells.some((c) => c.theme));
+});
+
+test('only monsters grant hero and mage bonuses, independently of troop counters', () => {
+  const g = game(),
+    [p, opponent] = g.players;
+  const ordinary = W.encounter({ type: 'ruin', rank: 3 });
+  g.round = 15;
+  for (const mages of [0, 1, 3]) {
+    p.army = [3, 2, 3, 2, mages];
+    const base = W.forecast(g, p, ordinary);
+    assert.equal(base.attack.vsMonsters, 0);
+    for (const theme of Object.keys(W.monsterThemes)) {
+      const site = W.encounter({ type: 'ruin', rank: 3, theme });
+      const preview = W.forecast(g, p, site);
+      assert.deepEqual(preview.defense, base.defense);
+      assert.deepEqual(preview.attack.factors, base.attack.factors);
+      assert.equal(preview.attack.total - base.attack.total, 10 + 10 * mages);
+      assert.equal(preview.attack.vsMonsters, 10 + 10 * mages);
+    }
+    for (const other of [opponent, W.encounter({ type: 'dragon' })]) {
+      assert.equal(W.matchup(g, p, other).attack.vsMonsters, 0);
+    }
+  }
+});
+
+test('militia and mages are neutral in either direction, including their monster counterparts', () => {
+  const g = game(),
+    [p, b] = g.players;
+  for (const [i, j] of [
+    [0, 4],
+    [4, 0],
+  ]) {
+    p.army = W.units.map((_, k) => Number(k === i));
+    b.army = W.units.map((_, k) => Number(k === j));
+    for (const opponent of [b, W.encounter({ type: 'ruin', rank: 3, theme: 'undead', guards: b.army })]) {
+      const { attack, defense } = W.matchup(g, p, opponent);
+      assert.equal(attack.factors[i], 1);
+      assert.equal(defense.factors[j], 1);
+    }
+  }
+});
+
+test('monster previews agree with combat, survivors retain names and Orc glory uses the ruin tier', () => {
+  const g = game(1),
+    [p] = g.players;
+  p.race = 3;
+  g.round = 10;
+  p.army = [4, 0, 2, 1, 1];
+  const index = g.cells[p.pos].near[0];
+  const c = g.cells[index];
+  Object.assign(c, { type: 'ruin', rank: 3, theme: 'bandits', roll: null });
+  const f = W.forecast(g, p, W.encounter(c));
+  play(g, { type: 'move', index }, high);
+  assert.ok(g.history[0].text.includes(f.attack.total + 60 + ' gegen ' + (f.defense.total + 60)));
+  assert.ok(c.guards);
+  pass(g);
+  const loaded = W.restore(structuredClone(g));
+  const site = W.encounter(loaded.cells[index]);
+  assert.equal(site.title, 'Ruine III · Räuber');
+  assert.deepEqual(site.army, c.guards);
+  loaded.players[0].army = [0, 0, 4, 8, 4];
+  play(loaded, { type: 'move', index }, high);
+  assert.equal(loaded.players[0].honors['Ruine III'], 3);
+  assert.equal(W.racialGlory(loaded, loaded.players[0]), 1);
+  assert.equal(W.encounter(loaded.cells[index]), null);
+});
+
 test('ruin rewards and difficulty rise by rank, victory leaves the hero free to move', () => {
   const g = game(),
     [p] = g.players;
@@ -594,6 +720,7 @@ test('counter units beat a more expensive army; mixed stacks get weighted bonuse
     [a, b] = g.players;
   b.race = a.race;
   for (const [i, unit] of W.units.entries()) {
+    if (i === 0) continue;
     a.army = W.units.map((_, j) => Number(j === i));
     b.army = W.units.map((_, j) => Number(j === unit.beats));
     const { attack, defense } = W.matchup(g, a, b);

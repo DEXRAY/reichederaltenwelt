@@ -100,6 +100,7 @@ const World = (() => {
   const races = [
     {
       name: 'Menschen',
+      mage: 'Sonnenmagier',
       hero: 'Alrik',
       role: 'Krieger',
       mana: 'white',
@@ -109,6 +110,7 @@ const World = (() => {
     },
     {
       name: 'Elfen',
+      mage: 'Dornensänger',
       hero: 'Liora',
       role: 'Druidin',
       mana: 'green',
@@ -119,6 +121,7 @@ const World = (() => {
     },
     {
       name: 'Zwerge',
+      mage: 'Runenschmied',
       hero: 'Borin',
       role: 'Runenmeister',
       mana: 'blue',
@@ -129,6 +132,7 @@ const World = (() => {
     },
     {
       name: 'Orks',
+      mage: 'Glutschamane',
       hero: 'Urga',
       role: 'Schamanin',
       mana: 'red',
@@ -138,6 +142,7 @@ const World = (() => {
     },
     {
       name: 'Schattenelfen',
+      mage: 'Nachtweber',
       hero: 'Nerys',
       role: 'Schattenweberin',
       mana: 'dark',
@@ -164,10 +169,10 @@ const World = (() => {
     for (const [k, n] of Object.entries(startBonus(race))) bag[k] += n;
     return bag;
   }
-  // The equipment budget determines base power. Each type counters one other type.
-  const value = { food: 10, wood: 10, ore: 16, gold: 14, red: 14, blue: 14 };
+  // The equipment budget determines base power, regardless of the mana color.
+  const value = { food: 10, wood: 10, ore: 16, gold: 14, mana: 14 };
   const units = [
-    { name: 'Miliz', cost: { food: 1 }, beats: 4, training: 'barracks', base: 1 },
+    { name: 'Miliz', cost: { food: 1 }, training: 'barracks', base: 1 },
     { name: 'Speerträger', cost: { ore: 1 }, beats: 3, training: 'barracks' },
     { name: 'Bogenschütze', cost: { wood: 1, ore: 1 }, beats: 0, training: 'range', requires: ['barracks'] },
     {
@@ -180,7 +185,7 @@ const World = (() => {
     },
     {
       name: 'Kampfmagier',
-      cost: { gold: 1, red: 1, blue: 1 },
+      cost: { gold: 1, mana: 2 },
       beats: 1,
       training: 'tower',
       requires: ['barracks'],
@@ -189,6 +194,27 @@ const World = (() => {
   ].map((u) => ({ ...u, strength: Object.entries(u.cost).reduce((n, [k, q]) => n + value[k] * q, 0) }));
   const advantage = 50,
     penalty = 30;
+  // The five positions always refer to the regular unit types, including for monsters.
+  const monsterThemes = {
+    undead: {
+      name: 'Untote',
+      units: ['Skelett', 'Gruftwächter', 'Knochenschütze', 'Todesritter', 'Nekromant'],
+    },
+    goblins: {
+      name: 'Goblins',
+      units: ['Goblinplünderer', 'Spießgoblin', 'Giftpfeilschütze', 'Wolfsreiter', 'Höhlenschamane'],
+    },
+    bandits: {
+      name: 'Räuber',
+      units: ['Wegelagerer', 'Spießgeselle', 'Wildschütz', 'Raubritter', 'Bannbrecher'],
+    },
+  };
+  const monsterBonus = { hero: 10, mage: 10 };
+  function unitName(side, index) {
+    if (side?.theme) return monsterThemes[side.theme].units[index];
+    if (index === 4 && side?.race != null) return races[side.race].mage;
+    return units[index].name;
+  }
   const expeditions = {
     1: { name: 'Ruine I', army: [2, 1, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
     2: { name: 'Ruine II', army: [2, 3, 3, 0, 0], xp: 4, fame: 2, gold: 3 },
@@ -199,11 +225,25 @@ const World = (() => {
     if (!c || c.cleared || !['ruin', 'dragon'].includes(c.type)) return null;
     const rank = c.type === 'dragon' ? 'dragon' : c.rank || 1;
     const site = expeditions[rank];
-    return { ...site, rank, army: c.guards || site.army };
+    const theme = c.type === 'ruin' && Object.hasOwn(monsterThemes, c.theme) ? c.theme : null;
+    // Keep the rank name as the scoring key even for themed ruins.
+    const title = theme ? site.name + ' · ' + monsterThemes[theme].name : site.name;
+    return { ...site, title, rank, theme, kind: theme ? 'Monster' : 'Wächter', army: c.guards || site.army };
+  }
+  function populateRuins(cells, random) {
+    for (const rank of [1, 2, 3]) {
+      const ruins = cells.filter((c) => c.type === 'ruin' && c.rank === rank && !c.cleared && !c.guards);
+      // Old saves use the existing map order so reloading never rerolls the defenders.
+      if (random) shuffle(ruins, random);
+      Object.keys(monsterThemes).forEach((theme, i) => {
+        if (ruins[i]) ruins[i].theme = theme;
+      });
+    }
   }
   function rankRuins(cells, random) {
     const deck = shuffle(cells.length === 61 ? [1, 1, 1, 1, 2, 2, 2, 2, 3, 3] : [...ruinRanks], random);
     for (const c of cells) if (c.type === 'ruin') c.rank = deck.pop();
+    populateRuins(cells, random);
   }
   const buildings = {
     barracks: {
@@ -460,7 +500,10 @@ const World = (() => {
       p.activeSpells ??= [];
       p.hits ??= [];
     }
-    if (g.version === 2) return g;
+    if (g.version === 2) {
+      if (!g.cells.some((c) => c.theme)) populateRuins(g.cells);
+      return g;
+    }
     // Older turns used four interleaved actions. Keep the current production.
     rankRuins(g.cells, Math.random);
     for (const p of g.players) {
@@ -567,19 +610,21 @@ const World = (() => {
       return { limit, missing };
     });
   }
-  const recruitCost = (unit, count) =>
-    Object.fromEntries(Object.entries(unit.cost).map(([k, n]) => [k, n * count]));
+  const recruitCost = (p, index, count = 1) =>
+    Object.fromEntries(
+      Object.entries(units[index].cost).map(([k, n]) => [k === 'mana' ? races[p.race].mana : k, n * count]),
+    );
   // Preview and execution use the same total price and one Orc bonus per action.
   function recruitPlan(p, counts) {
     const cost = {};
     const army = [...p.army];
     let total = 0;
-    for (const [i, unit] of units.entries()) {
+    for (const i of units.keys()) {
       const n = counts[i];
       if (!n) continue;
       total += n;
       army[i] += n;
-      for (const [key, price] of Object.entries(recruitCost(unit, n))) {
+      for (const [key, price] of Object.entries(recruitCost(p, i, n))) {
         cost[key] = (cost[key] || 0) + price;
       }
     }
@@ -963,7 +1008,7 @@ const World = (() => {
           const i = [3, 4, 2, 1, 0].find((j) => other.army[j]);
           other.army[i]--;
           p.army[i]++;
-          result = units[i].name + ' übernommen.';
+          result = unitName(p, i) + ' übernommen.';
         },
         () => {
           for (const resource of Object.keys(harvests(g, p))) {
@@ -1022,7 +1067,15 @@ const World = (() => {
     const base = troopPower(side);
     const adjusted = Math.round(sum(side.army.map((n, i) => n * units[i].strength * factors[i])));
     const leaders = side.effects ? strength(side) - base : 0;
-    return { factors, base, adjusted, total: Math.max(0, adjusted + leaders + extra) };
+    const vsMonsters =
+      side.effects && enemy.kind === 'Monster' ? monsterBonus.hero + side.army[4] * monsterBonus.mage : 0;
+    return {
+      factors,
+      base,
+      adjusted,
+      vsMonsters,
+      total: Math.max(0, adjusted + leaders + extra + vsMonsters),
+    };
   }
   function matchup(g, p, other, key) {
     const attack = key ? (p.tech.war === 3 ? 60 : 0) + (key === p.home ? 20 : 0) : 0;
@@ -1058,9 +1111,9 @@ const World = (() => {
     }
     return counts;
   }
-  const armyText = (army) =>
+  const armyText = (army, side) =>
     army
-      .map((n, i) => (n ? n + ' × ' + units[i].name : ''))
+      .map((n, i) => (n ? n + ' × ' + unitName(side, i) : ''))
       .filter(Boolean)
       .join(', ') || 'keine';
   // Use the same tie rule and integer casualties for the preview and the actual battle.
@@ -1119,11 +1172,12 @@ const World = (() => {
         attack.total +
         ' gegen ' +
         defense.total +
+        (attack.vsMonsters ? ' · darin +' + attack.vsMonsters + ' gegen Monster' : '') +
         (won !== result.won ? ' · Schicksalswende' : '') +
         '. Verluste bei dir: ' +
-        armyText(ours) +
+        armyText(ours, p) +
         '. Gegenseite: ' +
-        armyText(theirs) +
+        armyText(theirs, other) +
         '.',
     };
   }
@@ -1167,15 +1221,15 @@ const World = (() => {
       const { won, report } = resolveBattle(g, p, site, null, random);
       if (!won) {
         c.guards = site.army;
-        return site.name + ' · Niederlage. ' + report;
+        return site.title + ' · Niederlage. ' + report;
       }
       p.pos = id;
       c.cleared = true;
       p.xp += site.xp;
       award(p, site.name, site.fame);
-      credit(p, site.name, 'gold', site.gold);
+      credit(p, site.title, 'gold', site.gold);
       return (
-        site.name +
+        site.title +
         ' besiegt! +' +
         site.fame +
         ' Ruhm, +' +
@@ -1342,13 +1396,13 @@ const World = (() => {
           if (!n) continue;
           const { limit, missing } = limits[i];
           check(!missing.length, 'Es fehlt noch ' + missing.join(', ') + '.');
-          check(n <= limit, 'Maximal ' + limit + ' × ' + units[i].name + ' pro Rekrutierung.');
+          check(n <= limit, 'Maximal ' + limit + ' × ' + unitName(p, i) + ' pro Rekrutierung.');
         }
         const plan = recruitPlan(p, counts);
         check(plan.total > 0, 'Wähle mindestens eine Einheit.');
         pay(p, plan.cost);
         p.army = plan.army;
-        message = armyText(counts) + ' rekrutiert.' + (p.race === 3 ? ' +1 Miliz.' : '');
+        message = armyText(counts, p) + ' rekrutiert.' + (p.race === 3 ? ' +1 Miliz.' : '');
         break;
       }
       case 'research':
@@ -1403,6 +1457,9 @@ const World = (() => {
     terrain,
     races,
     units,
+    unitName,
+    monsterThemes,
+    monsterBonus,
     buildings,
     branches,
     tech,

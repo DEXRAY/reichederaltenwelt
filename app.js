@@ -77,7 +77,7 @@
   function showRelease(date) {
     release.dateTime = date.toISOString();
     release.textContent =
-      'Version 1.4 · ' +
+      'Version 1.5 · ' +
       date.toLocaleString('de-DE', {
         timeZone: 'Europe/Berlin',
         dateStyle: 'medium',
@@ -585,7 +585,7 @@
     return `<div class="receipts"><strong>Zugänge</strong> ${gains(totals) || 'Keine'}
       <ul>${rows}</ul></div>
       <div class="forces"><strong>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'}</strong> · Unterhalt ${amount('food', W.supply(p))}
-        <p>${W.armyText(p.army)}</p>
+        <p>${W.armyText(p.army, p)}</p>
         <strong>Aktive Zauber</strong> ${activeMagic(p)}
         ${p.hits.map((hit) => `<p class="short">Sofort · ${spellLine(hit)} · ${esc(hit.result)}</p>`).join('')}
       </div>`;
@@ -637,11 +637,7 @@
     );
   }
   function profile(p) {
-    const r = W.races[p.race],
-      army = p.army
-        .map((n, i) => n + ' × ' + W.units[i].name)
-        .filter((_, i) => p.army[i])
-        .join(', ');
+    const r = W.races[p.race];
     modal(
       name(p),
       `
@@ -649,7 +645,11 @@
       <p>Stufe ${W.level(p)} · ${p.xp} EP · ${p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
       ${muted(r.name + ' · ' + r.bonus)}<p class="race-start">Startbonus ${bonusLine(r)}</p>
       ${stack(
-        row('Armee · ' + W.size(p) + ' Einh. · Stärke ' + W.strength(p), army || 'Keine Truppen') +
+        row('Armee · ' + W.size(p) + ' Einh. · Stärke ' + W.strength(p), W.armyText(p.army, p)) +
+          row(
+            'Gegen Monster',
+            `Held +${W.monsterBonus.hero} Stärke · ${r.mage} +${W.monsterBonus.mage} je Einheit`,
+          ) +
           row('Unterhalt', W.supply(p) + ' Nahrung am Rundenende') +
           row(
             'Siedlungen',
@@ -713,7 +713,7 @@
         if (!site || game.players.some((o) => o !== p && o.pos === i)) return '';
         const needs = W.expeditionNeeds(p.army, site.rank, game.round);
         return row(
-          site.name + ' · +' + site.fame + ' Ruhm',
+          (site.theme ? Art.monster(site.theme) : '') + site.title + ' · +' + site.fame + ' Ruhm',
           needs.length ? 'Erforderlich · ' + needs.join(' · ') : targetInfo(site),
           btn('cell', needs.length ? 'Details' : 'Angreifen', i),
         );
@@ -750,12 +750,24 @@
       </table>
     </section>`;
   }
+  function roster(side) {
+    if (!side.theme) return W.armyText(side.army, side);
+    return (
+      side.army
+        .map((n, i) => (n ? `${n} × ${W.unitName(side, i)} (${W.units[i].name})` : ''))
+        .filter(Boolean)
+        .join(', ') || 'keine'
+    );
+  }
   function formationInfo(label, p, side) {
     const diff = side.adjusted - side.base;
     const match = diff === 0 ? 'neutral' : (diff > 0 ? '+' : '') + diff;
+    const bonus = side.vsMonsters
+      ? `<br><span class="good">Gegen Monster +${side.vsMonsters} · Held +${W.monsterBonus.hero}${p.army[4] ? ' · ' + W.unitName(p, 4) + ' +' + p.army[4] * W.monsterBonus.mage : ''}</span>`
+      : '';
     return row(
       label + ' · ' + W.size(p) + ' Einh.',
-      W.armyText(p.army) + '<br>Kontereffekt ' + match + ' · Gesamtstärke ' + side.total,
+      roster(p) + bonus + '<br>Kontereffekt ' + match + ' · Gesamtstärke ' + side.total,
     );
   }
   function battle(p, other, key, siteId) {
@@ -766,7 +778,7 @@
     return (
       battlePreview(prediction) +
       stack(
-        formationInfo('Dein Heer', p, attack) + formationInfo(npc ? 'Wächter' : name(other), other, defense),
+        formationInfo('Dein Heer', p, attack) + formationInfo(npc ? other.kind : name(other), other, defense),
       ) +
       `<div class="duel">${attack.total} + 10 × W6 <small>gegen</small> ${defense.total} + 10 × W6</div>` +
       muted(
@@ -789,9 +801,7 @@
     const needs = site && (!other || other === p) ? W.expeditionNeeds(p.army, site.rank, game.round) : [];
     const details = site
       ? `<p class="gold">Beute · ${site.fame} Ruhm · ${site.xp} EP · ${site.gold} Gold</p>` +
-        muted(
-          'Bei einem Sieg betrittst du das Feld. Bei einer Niederlage bleibst du am Ausgangsort. Der Held bleibt beweglich.',
-        )
+        muted('Nur bei Sieg betrittst du das Feld. Dein Held bleibt beweglich.')
       : c.roll
         ? `<p class="stat">${item(c.type)} ${W.resources[c.type]} · Produktion bei ${c.roll}</p>`
         : muted('Abenteuer bereits abgeschlossen.');
@@ -825,7 +835,9 @@
       .filter((k) => game.vertices[k].town)
       .map(townRow)
       .join('');
-    modal(site?.name || W.terrain[c.type], details + body + (sites ? stack(sites) : ''), !!site || !!other);
+    const title = site?.theme ? Art.monster(site.theme) + site.title : site?.title || W.terrain[c.type];
+    const guards = site?.theme && !can ? row(site.kind, roster(site)) : '';
+    modal(title, details + guards + body + (sites ? stack(sites) : ''), !!site || !!other);
   }
   const townTitle = (t) => W.tier[t.level] + (t.capital ? ' · Hauptstadt' : '');
   function townRow(k) {
@@ -990,12 +1002,18 @@
       const requirement = limit
         ? `<span class="gold">Max. ${limit} · +1 je ${unit.training === 'tower' ? 'Magierturm ab Stufe II' : W.buildings[unit.training].name}</span>`
         : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
+      const label = index === 4 ? W.unitName(p, index) + ' (Kampfmagier)' : unit.name;
+      const counter = W.units.findIndex((u) => u.beats === index);
+      const traits = [];
+      if (unit.beats != null)
+        traits.push(`<span class="good">+${W.advantage} % gegen ${plural[unit.beats]}</span>`);
+      if (counter >= 0) traits.push(`<span class="short">−${W.penalty} % gegen ${plural[counter]}</span>`);
+      if (index === 4) traits.push(`<span class="good">+${W.monsterBonus.mage} Stärke gegen Monster</span>`);
       const options = Array.from({ length: limit + 1 }, (_, n) => `<option value="${n}">${n} ×</option>`);
       return row(
-        `${unit.name} · ${p.army[index]} im Heer <span class="row-cost">Stärke ${unit.strength} · je ${cost(unit.cost)}</span>`,
-        `${requirement}<br>` +
-          `<span class="good">+${W.advantage} % gegen ${plural[unit.beats]}</span><br><span class="short">−${W.penalty} % gegen ${plural[W.units.findIndex((u) => u.beats === index)]}</span>`,
-        `<select class="hire" data-unit="${index}" aria-label="Anzahl ${unit.name}" ${limit ? '' : 'disabled'}>${options.join('')}</select>`,
+        `${label} · ${p.army[index]} im Heer <span class="row-cost">Stärke ${unit.strength} · je ${cost(W.recruitCost(p, index))}</span>`,
+        `${requirement}<br>${traits.join('<br>')}`,
+        `<select class="hire" data-unit="${index}" aria-label="Anzahl ${label}" ${limit ? '' : 'disabled'}>${options.join('')}</select>`,
       );
     }
     modal(
@@ -1278,9 +1296,18 @@
       ${chapter(
         'Völker, Helden und Magie',
         `
-        ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r))).join('')}
+        ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 1 Gold und 2 ' + resourceName(r.mana))).join('')}
         <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Alle Helden können alle fünf Schulen nutzen. Zauber wirken weltweit.</p>
         <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
+        <p>Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten nur in den markierten Ruinen.</p>
+        ${Object.entries(W.monsterThemes)
+          .map(([id, t]) =>
+            row(
+              Art.monster(id) + t.name,
+              t.units.map((name, i) => name + ' (' + W.units[i].name + ')').join(' · '),
+            ),
+          )
+          .join('')}
         <p>Für Ruine I genügt eine Einheit. Als ausgebildet zählen Bogenschützen, Ritter und Kampfmagier. Zur Elite gehören Ritter und Kampfmagier. Diese zählen auch als ausgebildet.</p>
         ${Object.entries(W.trials)
           .slice(1)
@@ -1297,7 +1324,7 @@
         `
         <p>Für 1 AP kannst du mehrere Truppenarten gleichzeitig anwerben. Die Höchstmengen gelten je Truppenart. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen und Speerträger um 1.</p>
         <p>Mit einer Kaserne kannst du pro Schießplatz 1 Bogenschützen anwerben. Ab zwei Siedlungen, darunter eine Stadt oder Metropole, kommen mit Kaserne pro Magierturm ab Stufe II 1 Kampfmagier und mit zusätzlicher Schmiede pro Stall 1 Ritter hinzu. Die Kosten fallen pro Einheit an.</p>
-        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz, Miliz kontert Kampfmagier und Kampfmagier kontern Speerträger.</p>
+        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz und Kampfmagier kontern Speerträger. Miliz und Kampfmagier sind gegeneinander neutral.</p>
         <p>Der Vorteil von +50 % und der Nachteil von −30 % gelten anteilig nach der gegnerischen Grundstärke. Die Vorschau enthält bereits alle Boni, etwa +20 für Gebirge und +10 je Bogenschütze im Wald bei der Verteidigung. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände. Bei extremem Kräfteverhältnis kann eine Schicksalswende das Ergebnis drehen. Für beide Seiten liegt die Siegchance immer zwischen 5 und 95 %.</p>
         <p>Die Vorschau wertet alle 36 Würfelpaare samt möglicher Schicksalswende aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen.</p>
         <p>Bei gleicher Kampfkraft verlieren beide Seiten etwa 40 % ihrer Truppen, bei vorhandenen Truppen mindestens eine Einheit. Überlegenheit und günstige Konter reduzieren den Anteil. Der Verlierer eines Feldkampfs zieht sich zur eigenen Hauptstadt zurück.</p>
