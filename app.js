@@ -75,7 +75,7 @@
   release.className = 'release';
   function showRelease(date) {
     release.dateTime = date.toISOString();
-    release.textContent = 'Version 1.0 · ' + date.toLocaleString('de-DE', {
+    release.textContent = 'Version 1.1 · ' + date.toLocaleString('de-DE', {
       timeZone: 'Europe/Berlin',
       dateStyle: 'medium',
       timeStyle: 'long',
@@ -250,17 +250,17 @@
       .join('')}</div>`;
   const dice = () =>
     game.rolls.map((n) => `<b class="die">${n}</b>`).join('') || '<small class="gold">Startvorrat</small>';
-  const effects = (p) =>
+  const buffs = ({ effects: e }) =>
     [
-      p.effects.roots && 'Wurzeln',
-      p.effects.barrier && 'Barriere',
-      p.effects.curse && 'Fluch −' + p.effects.curse,
-      p.effects.boost && 'Stärke +' + p.effects.boost,
-      p.effects.shield && 'Schutz +' + p.effects.shield,
-      p.effects.speed && 'Windlauf',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+      e.barrier && 'Barriere',
+      e.boost && 'Stärke +' + e.boost,
+      e.shield && 'Schutz +' + e.shield,
+      e.speed && 'Windlauf +' + e.speed,
+    ].filter(Boolean);
+  const debuffs = ({ effects: e }) => [e.roots && 'Wurzeln', e.curse && 'Fluch −' + e.curse].filter(Boolean);
+  const ruinLock = (p) => W.bound(game, p) ? 'In der Ruine bis Ende Runde ' + (p.freeFrom - 1) : '';
+  const effects = (p) => [...buffs(p), ...debuffs(p)].join(' · ');
+  const overviewButton = tool('overview', 'users', 'Spielerübersicht', true);
   const actionNames = {
     move: 'Held ziehen',
     attack: 'Angreifen',
@@ -300,7 +300,7 @@
   }
   function status(p) {
     const race = W.races[p.race];
-    const lock = W.bound(game, p) ? 'In der Ruine bis Ende Runde ' + (p.freeFrom - 1) : '';
+    const lock = ruinLock(p);
     const action = p.used.find((type) => actionNames[type]);
     return `<div class="ap">Aktionen <span>${[1, 2].map((n) => `<i class="${p.ap >= n ? 'on' : ''}"></i>`).join('')}</span><b>${p.ap} / 2</b></div>
       ${action ? `<p class="used">Genutzt · ${actionNames[action]}</p>` : ''}
@@ -333,7 +333,7 @@
       <header class="toolbar">
         ${btn('history', `<span>Runde ${game.round}<small>${season()}</small></span><span>${dice()}</span>`, '', 'season')}
         ${btn('stock', balance(), '', 'stock', false, 'Vorräte und Mana')}
-        <nav>${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
+        <nav>${overviewButton}${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
       </header>
       <div class="field">
         <aside class="panel side">
@@ -390,6 +390,7 @@
          ${btn('ready', 'Zug beginnen' + icon('arrow'), '', 'primary')}
           ${ranking(W.scores(game))}`
       }
+      ${overviewButton}
     </section>`;
     window.scrollTo(0, 0);
   }
@@ -463,6 +464,50 @@
     }[mode];
     return `<div class="instructions"><h2>${data[0]}</h2><p>${data[1]}</p>
       ${btn('cancel', 'Abbrechen')}</div>`;
+  }
+  function overview() {
+    const { players } = game;
+    const scores = W.scores(game);
+    const towns = players.map((p) => W.towns(game, p).map((key) => game.vertices[key].town));
+    const current = (p) => (p === player() && !game.win ? ' class="current"' : '');
+    const heading = players.map((p) =>
+      `<th scope="col"${current(p)}>${crest(p.id)}${name(p)}<small>${W.races[p.race].name}</small></th>`,
+    ).join('');
+    const stat = (label, value) =>
+      `<tr><th scope="row">${label}</th>${players.map((p) => `<td${current(p)}>${value(p)}</td>`).join('')}</tr>`;
+    const settlements = (label, level) =>
+      stat(label, (p) => towns[p.id].filter((town) => town.level === level).length);
+    const stockRows = (resources) => Object.keys(resources)
+      .map((key) => stat(item(key) + resourceName(key), (p) => p.bag[key]))
+      .join('');
+    const list = (items) => items.length
+      ? `<ul>${items.map((text) => `<li>${esc(text)}</li>`).join('')}</ul>`
+      : '–';
+    modal(
+      'Spielerübersicht',
+      `<table class="realms" aria-labelledby="modal-heading">
+        <thead><tr><th scope="col">Runde ${game.round}</th>${heading}</tr></thead>
+        <tbody>
+          ${stat(icon('crown') + 'Ruhmpunkte', (p) => scores[p.id].total)}
+          ${stat('Heldenstufe', W.level)}
+          ${stat('Armeestärke', W.strength)}
+          ${stat('Gebäude', (p) => towns[p.id].reduce((n, town) => n + town.build.length, 0))}
+          ${stat('Straßen', (p) => W.roadCount(game, p))}
+          ${settlements('Dörfer', 1)}
+          ${settlements('Städte', 2)}
+          ${settlements('Metropolen', 3)}
+        </tbody>
+        <tbody aria-label="Rohstoffe">${stockRows(W.goods)}</tbody>
+        <tbody aria-label="Mana">${stockRows(W.schools)}</tbody>
+        <tbody class="conditions">
+          ${stat('Buffs', (p) => list(buffs(p)))}
+          ${stat('Debuffs', (p) => list([...debuffs(p), ruinLock(p)].filter(Boolean)))}
+        </tbody>
+      </table>`,
+    );
+    dialog.classList.add('overview');
+    dialog.style.setProperty('--players', players.length);
+    dialog.querySelector('thead .current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function standings() {
     const scores = W.scores(game);
@@ -1085,7 +1130,7 @@
         'Ruhmespunkte',
         `
         <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 4, abgeschlossener Forschungszweig 2, fremde Hauptstadt 3. Auch mächtige Zauber bringen Ruhm.</p>
-        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung bei Straßenanzahl, Truppenstärke ohne Boni und Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Klicke auf die Krone, um die Wertung zu sehen.</p>`,
+        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung bei Straßenanzahl, Truppenstärke ohne Boni und Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
       )}
       ${btn('close', 'Verstanden', '', 'primary')}`,
       true,
@@ -1115,7 +1160,8 @@
         modal(
           'Spielmenü',
           stack(
-            btn('rules', icon('book') + 'Spielregeln') +
+            overviewButton +
+              btn('rules', icon('book') + 'Spielregeln') +
               btn('history', icon('log') + 'Chronik') +
               (document.fullscreenEnabled ? btn('fullscreen', icon('full') + 'Vollbild') : '') +
               btn('lobby', icon('home') + 'Zurück zum Start') +
@@ -1126,8 +1172,11 @@
       case 'history':
         modal('Chronik', stack(game.history.map((h) => row('Runde ' + h.round, esc(h.text))).join('')));
         break;
+      case 'overview':
+        overview();
+        break;
       case 'scores':
-        modal('Ruhm', standings() + muted(victoryRule()));
+        modal('Ruhm', standings() + muted(victoryRule()) + overviewButton);
         break;
       case 'stock':
         stock();

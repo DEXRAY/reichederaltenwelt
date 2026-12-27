@@ -315,6 +315,73 @@ def solo_bonuses(page):
     click(page, "pass")
     command(page, "pass")
     assert state(page)["win"]["reason"] == "Ruhmessieg"
+    click(page, "overview")
+    assert page.locator(".realms thead th").count() == 2
+    click(page, "close")
+
+
+def overview(page):
+    page.reload()
+    page.locator('[data-do=count][data-key="6"]').click()
+    click(page, "start")
+    g = state(page)
+    first, second = g["players"][:2]
+    first["name"] = "Alva <I>"
+    first["xp"] = 6
+    first["effects"].update(boost=80, shield=100, speed=4, barrier=True, curse=40, roots=True)
+    second["freeFrom"] = 3
+    g["vertices"][first["home"]]["town"].update(level=2, build=["tower", "tower"])
+    g["vertices"][second["home"]]["town"]["level"] = 3
+    next(iter(g["roads"].values()))["owner"] = 0
+    for i, player in enumerate(g["players"]):
+        player["bag"].update(wood=10+i, dark=i)
+    load_state(page, g)
+    click(page, "overview")
+    table = page.get_by_role("table", name="Spielerübersicht")
+
+    def values(label):
+        return table.get_by_role("rowheader", name=label, exact=True).locator("..").locator("td").all_inner_texts()
+
+    assert table.locator("thead th").count() == 7
+    assert "Alva <I>" in table.locator("thead .current").inner_text()
+    assert values("Ruhmpunkte")[:2] == ["6", "3"]
+    assert values("Heldenstufe")[:2] == ["3", "1"]
+    assert values("Armeestärke")[:2] == ["126", "46"]
+    assert values("Gebäude")[:2] == ["2", "0"]
+    assert values("Straßen")[:2] == ["1", "0"]
+    assert values("Dörfer")[:3] == ["0", "0", "1"]
+    assert values("Städte")[:2] == ["1", "0"]
+    assert values("Metropolen")[:2] == ["0", "1"]
+    for row, key in zip(("Holz", "Stein", "Nahrung", "Erz", "Gold", "Feuermana", "Naturmana",
+                         "Arkanmana", "Lichtmana", "Schattenmana"),
+                        ("wood", "stone", "food", "ore", "gold", "red", "green", "blue", "white", "dark")):
+        assert values(row) == [str(player["bag"][key]) for player in g["players"]]
+    assert values("Buffs")[0].splitlines() == ["Barriere", "Stärke +80", "Schutz +100", "Windlauf +4"]
+    assert values("Debuffs")[0].splitlines() == ["Wurzeln", "Fluch −40"]
+    assert "Ruine" in values("Debuffs")[1]
+    assert state(page) == g
+    click(page, "close")
+    click(page, "harvest")
+    command(page, "wood")
+    click(page, "pass")
+    command(page, "pass")
+    page.set_viewport_size({"width": 360, "height": 640})
+    click(page, "overview")
+    assert values("Holz")[0] == "12"
+    assert "Spieler 2" in table.locator("thead .current").inner_text()
+    panel = page.locator("dialog .contents")
+    assert panel.evaluate("el => el.scrollWidth > el.clientWidth")
+    panel.evaluate("el => { el.scrollLeft = el.scrollWidth; el.scrollTop = el.scrollHeight }")
+    assert table.locator("thead th").last.bounding_box()["x"] < 360
+    assert table.get_by_role("rowheader", name="Debuffs").bounding_box()["x"] >= 0
+    click(page, "close")
+    page.set_viewport_size({"width": 1280, "height": 720})
+    for _ in range(5):
+        click(page, "ready")
+        click(page, "pass")
+        command(page, "pass")
+    click(page, "overview")
+    assert values("Buffs")[0] == values("Debuffs")[0] == "–"
 
 
 def release_stamp(page, html):
@@ -361,8 +428,9 @@ def main():
         siege(page)
         solo(page)
         solo_bonuses(page)
+        overview(page)
         assert not errors, errors
-        print("Race bonuses, markets, recruitment, turns, hunger, settlements, ruins, siege and solo play with and without bonuses passed.")
+        print("Race bonuses, markets, recruitment, turns, hunger, settlements, ruins, siege, solo play and player overview passed.")
 
 
 if __name__ == "__main__":

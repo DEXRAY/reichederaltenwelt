@@ -599,8 +599,9 @@ const World = (() => {
   function award(p, reason, n) {
     p.honors[reason] = (p.honors[reason] || 0) + n;
   }
+  const roadCount = (g, p) => Object.values(g.roads).filter((r) => r.owner === p.id).length;
   function scores(g) {
-    const networks = g.players.map((p) => Object.values(g.roads).filter((r) => r.owner === p.id).length);
+    const networks = g.players.map((p) => roadCount(g, p));
     const armies = g.players.map(troopPower);
     const experience = g.players.map((p) => p.xp);
     function uniqueBest(list, id, baseline = 0) {
@@ -1156,6 +1157,7 @@ const World = (() => {
     enough,
     harvests,
     roads,
+    roadCount,
     sites,
     speed,
     reach,

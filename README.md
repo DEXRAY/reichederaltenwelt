@@ -11,6 +11,8 @@
 
 **Rangboni im Solomodus** sind standardmäßig aus. Wähle vor dem Start **Rangboni aktivieren**, um dich mit den Startwerten eines zweiten Reichs zu vergleichen. Du erhältst je 2 Ruhm für mindestens eine Straße, mindestens einen Helden-EP und eine Truppenstärke über der Startstärke (ohne Kampfboni). Sinkt ein Wert wieder auf den Startwert oder darunter, entfällt der jeweilige Bonus.
 
+Die **Spielerübersicht** oben im Spiel, beim Zugwechsel und am Spielende vergleicht alle Reiche. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du seitlich durch die Spieler wischen.
+
 Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Ein Spielstand wird nach jeder Aktion im aktuellen Browser gespeichert, soweit lokaler Speicher verfügbar ist. Öffne dieselbe Datei oder Adresse und wähle **Partie fortsetzen**. Eine neue Partie ersetzt diesen Spielstand.
 
 ### Umfang des Prototyps
