@@ -59,6 +59,8 @@ Wähle eine Truppenart je Aktion. Die Voraussetzungen und die Obergrenze gelten 
 
 ### Entwicklung
 
+Die Startseite zeigt unter dem Startmenü die Spielversion und den Zeitstempel in Berliner Zeit. GitHub Pages liefert den Stand der veröffentlichten Startseite über `Last-Modified`. Vor einer Veröffentlichung den UTC-Zeitstempel in `<meta name="release">` in `index.html` für den Offline-Export aktualisieren. Dieser Wert gilt auch, wenn der Server keinen Zeitstempel liefert.
+
 - `node --test` prüft die Spielregeln mit Node.js 20 oder neuer.
 - `python3 tests/browser.py` prüft die Einzeldatei in Chromium, unter anderem in einer eingebetteten Ansicht ohne Formularrechte. Dafür sind Python Playwright und Chromium erforderlich.
 - `node scripts/export.js > Reiche-der-Alten-Welt.html` erzeugt eine einzelne, offline spielbare Datei.

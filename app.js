@@ -71,6 +71,26 @@
       .map(([k, n]) => `<span>${item(k)} +${n} ${resourceName(k)}</span>`)
       .join(' ');
   const raceInfo = (race) => `<span class="race-start">Start ${bonusLine(race)}</span>${race.bonus}`;
+  const release = document.createElement('time');
+  release.className = 'release';
+  function showRelease(date) {
+    release.dateTime = date.toISOString();
+    release.textContent = 'Version 1.0 · ' + date.toLocaleString('de-DE', {
+      timeZone: 'Europe/Berlin',
+      dateStyle: 'medium',
+      timeStyle: 'long',
+    });
+  }
+  showRelease(new Date(document.querySelector('meta[name="release"]').content));
+  // GitHub Pages dates the deployed file. Keep the bundled timestamp when offline.
+  if (location.hostname.endsWith('.github.io')) {
+    fetch(location.pathname, { method: 'HEAD' })
+      .then((response) => {
+        const published = Date.parse(response.headers.get('Last-Modified'));
+        if (response.ok && Number.isFinite(published)) showRelease(new Date(published));
+      })
+      .catch(() => {});
+  }
   function setup() {
     game = null;
     document.body.className = 'setup';
@@ -114,6 +134,7 @@
         ${Art.board(board)}
         ${btn('shuffle', icon('shuffle') + 'Karte mischen', '', 'shuffle')}
       </section>`;
+    app.querySelector('.lobby').append(release);
   }
   function start() {
     game = W.create(

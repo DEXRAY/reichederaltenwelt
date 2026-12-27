@@ -317,6 +317,24 @@ def solo_bonuses(page):
     assert state(page)["win"]["reason"] == "Ruhmessieg"
 
 
+def release_stamp(page, html):
+    url = "https://example.github.io/spiel/"
+
+    def serve(route):
+        if route.request.method == "HEAD":
+            route.fulfill(headers={"Last-Modified": "Mon, 01 Jun 2026 22:15:30 GMT"})
+        else:
+            route.fulfill(body=html, content_type="text/html")
+
+    page.route(url, serve)
+    page.goto(url)
+    release = page.locator('.lobby time[datetime="2026-06-01T22:15:30.000Z"]')
+    release.wait_for()
+    assert "02.06.2026" in release.inner_text() and "00:15:30" in release.inner_text()
+    page.locator('[data-do=count][data-key="1"]').click()
+    assert release.is_visible()
+
+
 def main():
     html = subprocess.check_output(["node", "scripts/export.js"], cwd=ROOT)
     with sync_playwright() as pw:
@@ -329,8 +347,13 @@ def main():
         # Reproduce an embedded viewer without form submission or local storage.
         page.set_content(f'<iframe sandbox="allow-scripts" src="{URL}" width="1200" height="700"></iframe>')
         market(page.frame_locator("iframe"))
+        release_stamp(page, html)
         page.goto(URL)
+        stamp = page.locator(".lobby time")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version ")
+        assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
+        assert not stamp.is_visible()
         turns(page)
         economy(page)
         settlements(page)
