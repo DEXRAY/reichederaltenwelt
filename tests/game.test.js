@@ -199,6 +199,11 @@ test('market uses the real rate, peer exchanges are atomic, either is free once 
     assert.throws(() => play(g, { ...deal, ...override }));
   assert.deepEqual(g, before);
   play(g, deal);
+  assert.deepEqual(a.gains.slice(-2), [
+    { source: 'Markt', items: { gold: 1 } },
+    { source: 'Handel · Spieler 2', items: { food: 3 } },
+  ]);
+  assert.deepEqual(b.gains.at(-1), { source: 'Handel · Spieler 1', items: { gold: 2 } });
   assert.deepEqual([a.bag.gold, a.bag.food, b.bag.gold, b.bag.food], [2, 8, 4, 2]);
   assert.equal(b.ap, 2);
   assert.equal(g.active, 1);
@@ -387,6 +392,8 @@ test('magic accumulates across rounds and barriers block hostile spells without 
   assert.throws(() => play(g, { type: 'spell', key: 'green', index: 0 }));
   pass(g);
   assert.throws(() => play(g, { type: 'spell', key: 'red', index: 0, enemy: 0 }));
+  assert.deepEqual(a.activeSpells, [{ caster: 0, key: 'blue', index: 2, effect: 'barrier' }]);
+  assert.deepEqual(a.hits, []);
   assert.equal(b.bag.red, 2);
   pass(g);
   pass(g);
@@ -395,6 +402,11 @@ test('magic accumulates across rounds and barriers block hostile spells without 
   play(g, { type: 'spell', key: 'red', index: 0, enemy: 0 });
   assert.equal(a.army[0], 1);
   assert.equal(b.bag.red, 0);
+  assert.deepEqual(a.activeSpells, []);
+  assert.equal(a.hits[0].caster, 1);
+  assert.equal(a.hits[0].key, 'red');
+  pass(g);
+  assert.deepEqual(a.hits, []);
 });
 
 test('all 25 spells consume the specified mana and exactly one action', () => {
@@ -983,4 +995,68 @@ test('a barely capped ruin battle matches the preview over all 36 dice pairs', (
   play(g, { type: 'move', index }, () => draws.shift());
   assert.equal(c.cleared, undefined);
   assert.match(g.history[0].text, /Schicksalswende/);
+});
+
+test('round receipts reconcile with production and keep gross gains after spending and reloading', () => {
+  const g = game(1),
+    [p] = g.players;
+  p.view = { comparison: true, columns: ['wood'] };
+  g.vertices[p.home].town.build.push('mill');
+  p.tech.economy = 1;
+  const values = [0, 0.5, 0, 0.5, 0, 0.999, 0];
+  play(g, { type: 'pass' }, () => values.shift());
+  const bySource = Object.fromEntries(p.gains.map(({ source, items }) => [source, items]));
+  assert.deepEqual(bySource.Goldrausch, { gold: 1 });
+  assert.deepEqual(bySource.Handelsgilden, { gold: 1 });
+  assert.deepEqual(bySource.Sägewerk, { wood: 1 });
+  const field = g.cells[g.vertices[p.home].cells[0]].type;
+  assert.deepEqual(bySource[W.terrain[field] + ' · Wurf 5'], { [field]: 2 });
+  for (const [k, n] of Object.entries(p.income)) {
+    assert.equal(
+      p.gains.reduce((sum, row) => sum + (row.items[k] || 0), 0),
+      n,
+    );
+  }
+  play(g, { type: 'harvest', key: 'wood' });
+  assert.ok(p.gains.some((row) => row.source === 'Ernte · Wald' && row.items.wood > 0));
+  const before = structuredClone(p.gains);
+  play(g, { type: 'road', edges: [W.roads(g, p)[0]] });
+  assert.deepEqual(W.restore(JSON.parse(JSON.stringify(g))).players[0].gains, before);
+  pass(g);
+  assert.ok(!p.gains.some((row) => row.source.startsWith('Ernte')));
+  assert.deepEqual(p.view, { comparison: true, columns: ['wood'] });
+});
+
+test('stacked curses retain both casters until healing, including after reload', () => {
+  let g = game(3);
+  for (let i = 0; i < 2; i++) {
+    play(g, { type: 'spell', key: 'dark', index: 0, enemy: 2 });
+    pass(g);
+  }
+  g = W.restore(JSON.parse(JSON.stringify(g)));
+  const p = g.players[2];
+  assert.deepEqual(
+    p.activeSpells.map((s) => s.caster),
+    [0, 1],
+  );
+  assert.equal(p.effects.curse, 80);
+  assert.deepEqual(p.hits, []);
+  play(g, { type: 'spell', key: 'white', index: 0 });
+  assert.deepEqual(p.activeSpells, []);
+  assert.equal(p.effects.curse, 0);
+});
+
+test('version 1.2 saves keep known production without inventing a source or caster', () => {
+  const g = game(1),
+    [p] = g.players;
+  delete p.activeSpells;
+  delete p.gains;
+  delete p.hits;
+  p.effects.curse = 40;
+  W.restore(g);
+  assert.deepEqual(p.gains, [{ source: 'Ertrag aus Spielstand', items: p.income }]);
+  assert.deepEqual(p.activeSpells, []);
+  assert.equal(p.effects.curse, 40);
+  play(g, { type: 'harvest', key: 'wood' });
+  assert.ok(p.gains.length > 1);
 });

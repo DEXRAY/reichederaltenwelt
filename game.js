@@ -403,7 +403,14 @@ const World = (() => {
     rankRuins(cells, random);
     return { cells, vertices, roads, homes };
   }
-  const turnDefaults = () => ({ ap: 2, used: [], effects: { boost: 0, curse: 0, shield: 0, speed: 0 } });
+  const turnDefaults = () => ({
+    ap: 2,
+    used: [],
+    gains: [],
+    activeSpells: [],
+    hits: [],
+    effects: { boost: 0, curse: 0, shield: 0, speed: 0 },
+  });
   const startingArmy = [2, 1, 0, 0, 0];
   function create(config, board = map(config.length), gloryTarget = target, soloBonuses = false) {
     check(Number.isSafeInteger(gloryTarget) && gloryTarget > 0, 'Ungültiges Ruhmziel.');
@@ -429,6 +436,10 @@ const World = (() => {
         pos: board.vertices[board.homes[id]].cells[1],
         bag: initialStock(races[race]),
         income: startBonus(races[race]),
+        gains: [
+          { source: 'Startvorrat', items: { ...startingStock } },
+          { source: 'Startbonus · ' + races[race].name, items: startBonus(races[race]) },
+        ],
         xp: 0,
         army: [...startingArmy],
         tech: { economy: 0, war: 0, magic: 0 },
@@ -443,7 +454,12 @@ const World = (() => {
   function restore(g) {
     g.soloBonuses ??= false;
     if (!Number.isSafeInteger(g.target) || g.target < 1) g.target = g.cells.length === 61 ? 15 : target;
-    for (const p of g.players) delete p.freeFrom;
+    for (const p of g.players) {
+      delete p.freeFrom;
+      p.gains ??= [{ source: 'Ertrag aus Spielstand', items: p.income || {} }];
+      p.activeSpells ??= [];
+      p.hits ??= [];
+    }
     if (g.version === 2) return g;
     // Older turns used four interleaved actions. Keep the current production.
     rankRuins(g.cells, Math.random);
@@ -492,7 +508,7 @@ const World = (() => {
       return 'Benötigt angrenzendes Feld · ' + terrain[product];
     return '';
   }
-  function buildingIncome(g, p, round) {
+  function buildingIncome(g, p, round, onYield) {
     const income = {};
     for (const key of towns(g, p)) {
       const t = g.vertices[key].town;
@@ -502,6 +518,7 @@ const World = (() => {
         if (id === 'tower') {
           if (round % 2 && towerLevel(t) < 2) continue;
         } else if ((round % 2 && t.level === 1) || !hasTile(g, key, resource)) continue;
+        onYield?.(buildings[id].name, resource);
         income[resource] = (income[resource] || 0) + 1;
       }
     }
@@ -584,16 +601,30 @@ const World = (() => {
     return { rate, limit, maxGive: rate * limit };
   }
   const enough = (p, cost) => Object.entries(cost).every(([k, n]) => p.bag[k] >= n);
-  function add(p, items, times = 1) {
-    for (const [k, n] of Object.entries(items)) p.bag[k] += n * times;
+  function debit(p, items) {
+    for (const [k, n] of Object.entries(items)) p.bag[k] -= n;
   }
   function pay(p, cost) {
     check(enough(p, cost), 'Zu wenig Vorräte.');
-    add(p, cost, -1);
+    debit(p, cost);
   }
   function log(g, text) {
     g.history.unshift({ round: g.round, text });
     g.history.length = Math.min(100, g.history.length);
+  }
+  // Record gross arrivals at the point of credit. Spending and upkeep never offset them.
+  function credit(p, source, key, n = 1) {
+    if (!n) return;
+    p.bag[key] += n;
+    let entry = p.gains.find((row) => row.source === source);
+    if (!entry) {
+      entry = { source, items: {} };
+      p.gains.push(entry);
+    }
+    entry.items[key] = (entry.items[key] || 0) + n;
+  }
+  function receive(p, source, items) {
+    for (const [key, n] of Object.entries(items)) credit(p, source, key, n);
   }
   function produce(g, random) {
     const before = g.players.map((p) => ({ ...p.bag }));
@@ -604,15 +635,16 @@ const World = (() => {
       const fields = productiveFields(g, p);
       const has = (type) => [...fields.keys()].some((i) => g.cells[i].type === type);
       if (g.round % 2 === 0) {
-        p.bag[races[p.race].mana]++;
-        if (p.race === 1 && has('wood')) p.bag.green++;
-        if (p.race === 2 && has('ore')) p.bag.ore++;
+        credit(p, 'Volksmana', races[p.race].mana);
+        if (p.race === 1 && has('wood')) credit(p, 'Elfen · Wald', 'green');
+        if (p.race === 2 && has('ore')) credit(p, 'Zwerge · Gebirge', 'ore');
       }
       const counts = buildingCounts(g, p);
-      add(p, buildingIncome(g, p, g.round));
+      buildingIncome(g, p, g.round, (label, key) => credit(p, label, key));
       if (g.round % 3 === 0) {
         if (counts.barracks && size(p) < 5) p.army[0]++;
-        if (p.tech.economy >= 3 && towns(g, p).some((k) => g.vertices[k].town.level === 3)) p.bag.gold++;
+        if (p.tech.economy >= 3 && towns(g, p).some((k) => g.vertices[k].town.level === 3))
+          credit(p, 'Bankwesen', 'gold');
       }
       p.xp += counts.tavern;
     }
@@ -628,11 +660,11 @@ const World = (() => {
       if (n === 7) {
         const [name, gain] = events[Math.floor(random() * events.length)];
         if (!gain) {
-          for (const p of g.players) p.bag[races[p.race].mana]++;
+          for (const p of g.players) credit(p, name, races[p.race].mana);
           g.events.push(name + ' (alle +1 Volksmana)');
           continue;
         }
-        for (const p of g.players) add(p, gain);
+        for (const p of g.players) receive(p, name, gain);
         g.events.push(
           name +
             ' (alle ' +
@@ -649,10 +681,10 @@ const World = (() => {
         const c = g.cells[id];
         const hits = g.rolls.filter((r) => r === c.roll).length;
         if (!hits) continue;
-        p.bag[c.type] += hits * level;
+        credit(p, terrain[c.type] + ' · Wurf ' + c.roll, c.type, hits * level);
         productive = true;
       }
-      if (productive && p.tech.economy && g.round % 2 === 0) p.bag.gold++;
+      if (productive && p.tech.economy && g.round % 2 === 0) credit(p, 'Handelsgilden', 'gold');
       p.income = Object.fromEntries(Object.keys(resources).map((k) => [k, p.bag[k] - before[p.id][k]]));
     }
     log(g, 'Produktion ' + g.rolls.join(' · ') + (g.events.length ? ' – ' + g.events.join(', ') : ''));
@@ -878,11 +910,17 @@ const World = (() => {
     const hit = (n) => {
       result = casualties(other, n) + ' Einh. verloren.';
     };
+    const target = spell[3] ? other : p;
+    const castInfo = { caster: p.id, key, index };
+    const applyEffect = (effect, amount = true) => {
+      target.effects[effect] = amount === true ? true : target.effects[effect] + amount;
+      target.activeSpells.push({ ...castInfo, effect });
+    };
     const effects = {
       red: [
         () => hit(1),
         () => hit(2),
-        () => (p.effects.boost += 80),
+        () => applyEffect('boost', 80),
         () => hit(4),
         () => {
           hit(Math.ceil(sum(other.army) / 2));
@@ -891,19 +929,19 @@ const World = (() => {
         },
       ],
       green: [
-        () => (p.bag.food += 1),
-        () => (p.bag.wood += 1),
+        () => credit(p, spell[0], 'food'),
+        () => credit(p, spell[0], 'wood'),
         () => (p.army[1] += 2),
-        () => (other.effects.roots = true),
+        () => applyEffect('roots'),
         () => {
           award(p, 'Lebensbaum', 1);
           p.xp += 3;
         },
       ],
       blue: [
-        () => (p.bag.ore += 1),
-        () => (p.effects.speed += 4),
-        () => (p.effects.barrier = true),
+        () => credit(p, spell[0], 'ore'),
+        () => applyEffect('speed', 4),
+        () => applyEffect('barrier'),
         () => {
           const i = [3, 4, 2, 1, 0].find((j) => other.army[j]);
           other.army[i]--;
@@ -912,7 +950,7 @@ const World = (() => {
         },
         () => {
           for (const resource of Object.keys(harvests(g, p))) {
-            if (resource in goods && p.bag[resource] < 3) p.bag[resource]++;
+            if (resource in goods && p.bag[resource] < 3) credit(p, spell[0], resource);
           }
         },
       ],
@@ -920,19 +958,20 @@ const World = (() => {
         () => {
           p.effects.curse = 0;
           p.effects.roots = false;
+          p.activeSpells = p.activeSpells.filter((s) => !['roots', 'curse'].includes(s.effect));
           p.army[0]++;
         },
         () => (p.xp += 3),
-        () => (p.effects.shield += 100),
+        () => applyEffect('shield', 100),
         () => (p.army[3] += 1),
         () => award(p, 'Göttliches Licht', 2),
       ],
       dark: [
-        () => (other.effects.curse += 40),
+        () => applyEffect('curse', 40),
         () => {
           const n = Math.min(1, other.bag.gold);
           other.bag.gold -= n;
-          p.bag.gold += n;
+          credit(p, spell[0] + ' · ' + other.name, 'gold', n);
           result = n + ' Gold gestohlen.';
         },
         () => (p.army[0] += 2),
@@ -944,7 +983,9 @@ const World = (() => {
         () => (p.army[2] += 3),
       ],
     };
+    const prior = target.activeSpells.length;
     effects[key][index]();
+    if (spell[3] && target.activeSpells.length === prior) target.hits.push({ ...castInfo, result });
     return spell[0] + (spell[3] ? ' gegen ' + other.name : '') + ' · ' + result;
   }
   // Weight counter bonuses by opposing equipment value, not just head count.
@@ -1090,7 +1131,7 @@ const World = (() => {
       const dest = other.pos;
       retreat(g, other);
       p.pos = dest;
-      p.bag.gold += 2;
+      credit(p, 'Feldsieg · ' + other.name, 'gold', 2);
     }
     return (key ? 'Hauptstadt erobert' : 'Sieg über ' + other.name + ', +2 Gold') + ', +2 EP. ' + report;
   }
@@ -1114,7 +1155,7 @@ const World = (() => {
       c.cleared = true;
       p.xp += site.xp;
       award(p, site.name, site.fame);
-      p.bag.gold += site.gold;
+      credit(p, site.name, 'gold', site.gold);
       return (
         site.name +
         ' besiegt! +' +
@@ -1129,7 +1170,7 @@ const World = (() => {
     }
     p.pos = id;
     if (c.type in resources) {
-      p.bag[c.type]++;
+      credit(p, 'Bewegung · ' + terrain[c.type], c.type);
       return terrain[c.type] + ' erreicht. +1 ' + resources[c.type] + '.';
     }
     return terrain[c.type] + ' erreicht.';
@@ -1183,11 +1224,11 @@ const World = (() => {
   }
   function trade(g, p, cmd) {
     const { other, offered, requested } = quoteTrade(g, p, cmd);
-    add(p, offered, -1);
-    add(p, requested);
+    debit(p, offered);
+    receive(p, other ? 'Handel · ' + other.name : 'Markt', requested);
     if (other) {
-      add(other, requested, -1);
-      add(other, offered);
+      debit(other, requested);
+      receive(other, 'Handel · ' + p.name, offered);
     }
     const list = (items) =>
       Object.entries(items)
@@ -1218,8 +1259,10 @@ const World = (() => {
         const available = harvests(g, p);
         check(Object.hasOwn(available, key), 'Dieser Rohstoff ist noch nicht erschlossen.');
         const before = p.bag[key];
-        const n = available[key].total;
-        p.bag[key] += n;
+        const { total: n, levels, hits, research } = available[key];
+        credit(p, 'Ernte · ' + terrain[key], key, levels);
+        credit(p, 'Ernte · Würfelbonus', key, hits);
+        credit(p, key in goods ? 'Forstwirtschaft' : 'Manaspeicher', key, research);
         message = `Ernte · ${resources[key]} ${before} → ${p.bag[key]} (+${n})`;
         break;
       }

@@ -11,7 +11,15 @@
 
 **Rangboni** bringen je 2 Ruhm für die alleinige Führung in einer Kategorie. Dafür brauchst du mindestens 4 Straßen, 100 Truppenstärke ohne Helden und Boni oder 6 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Solo kannst du unter **Rangboni aktivieren** dieselben Schwellen nutzen. Die Option ist standardmäßig aus.
 
-Die **Spielerübersicht** oben im Spiel, beim Zugwechsel und am Spielende vergleicht alle Reiche. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du seitlich durch die Spieler wischen.
+### Spielerübersicht und Minilog
+
+Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt, wer am Zug ist. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder das **Minilog** unabhängig ein und aus. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
+
+Im **Minilog** siehst du die Zugänge deines Reichs in der aktuellen Runde, zuerst als Summe je Ressource und darunter nach Quelle. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin zu den Zugängen. In Runde 1 sind Startvorrat und Volksbonus getrennt aufgeführt. Daneben findest du deine Truppen nach Typ, ihren Nahrungsbedarf am Rundenende und die aktiven Zauber mit ihren Urhebern. Sofortige gegnerische Zauber erscheinen separat mit ihrer Wirkung. Beim Rundenwechsel beginnt die Liste neu.
+
+Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
+
+Bei älteren Spielständen liegen für die laufende Runde nur die gespeicherten Erträge und Effekte vor. Ab der nächsten Runde sind die Quellen und Urheber vollständig erfasst.
 
 Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Ein Spielstand wird nach jeder Aktion im aktuellen Browser gespeichert, soweit lokaler Speicher verfügbar ist. Öffne dieselbe Datei oder Adresse und wähle **Partie fortsetzen**. Eine neue Partie ersetzt diesen Spielstand.
 

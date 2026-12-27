@@ -263,7 +263,9 @@ def ruins(page):
     command(page, "move")
     assert "Gegenseite" in page.locator("dialog").inner_text()
     click(page, "close")
-    assert "Ruine I" in page.locator(".ranking").inner_text()
+    click(page, "scores")
+    assert "Ruine I" in page.locator("dialog").inner_text()
+    click(page, "close")
     assert page.locator('.main-actions [data-do=attack]').is_disabled()
     assert page.locator('.main-actions [data-do=move]').is_enabled()
 
@@ -289,7 +291,9 @@ def siege(page):
     command(page, "siege")
     assert "Gegenseite" in page.locator("dialog").inner_text()
     click(page, "close")
-    assert "Hauptstädte +3" in page.locator(".ranking").inner_text()
+    click(page, "scores")
+    assert "Hauptstädte +3" in page.locator("dialog").inner_text()
+    click(page, "close")
     for i in range(6):
         click(page, "pass")
         command(page, "pass")
@@ -366,15 +370,15 @@ def solo_bonuses(page):
     page.reload()
     click(page, "resume")
     assert page.locator(".score").inner_text() == "3/3"
-    assert "Größtes Straßennetz +2" in page.locator(".ranking").inner_text()
     click(page, "scores")
+    assert "Größtes Straßennetz +2" in page.locator("dialog").inner_text()
     assert "Rangboni aktiv" in page.locator("dialog").inner_text()
     click(page, "close")
     click(page, "pass")
     command(page, "pass")
     assert state(page)["win"]["reason"] == "Ruhmessieg"
     click(page, "overview")
-    assert page.locator(".realms thead th").count() == 2
+    assert page.locator(".realms tbody tr").count() == 1
     click(page, "close")
 
 
@@ -397,10 +401,12 @@ def overview(page):
     table = page.get_by_role("table", name="Spielerübersicht")
 
     def values(label):
-        return table.get_by_role("rowheader", name=label, exact=True).locator("..").locator("td").all_inner_texts()
+        heading = table.get_by_role("columnheader", name=label, exact=True)
+        index = heading.evaluate("el => el.cellIndex + 1")
+        return table.locator(f"tbody td:nth-child({index})").all_inner_texts()
 
-    assert table.locator("thead th").count() == 7
-    assert "Alva <I>" in table.locator("thead .current").inner_text()
+    assert table.locator("tbody tr").count() == 6
+    assert "Alva <I>" in table.locator("tbody .current th").inner_text()
     assert values("Ruhmpunkte")[:2] == ["4", "3"]
     assert values("Heldenstufe")[:2] == ["3", "1"]
     assert values("Armeestärke")[:2] == ["116", "46"]
@@ -426,12 +432,12 @@ def overview(page):
     page.set_viewport_size({"width": 360, "height": 640})
     click(page, "overview")
     assert values("Holz")[0] == "12"
-    assert "Spieler 2" in table.locator("thead .current").inner_text()
+    assert "Spieler 2" in table.locator("tbody .current th").inner_text()
     panel = page.locator("dialog .contents")
     assert panel.evaluate("el => el.scrollWidth > el.clientWidth")
     panel.evaluate("el => { el.scrollLeft = el.scrollWidth; el.scrollTop = el.scrollHeight }")
     assert table.locator("thead th").last.bounding_box()["x"] < 360
-    assert table.get_by_role("rowheader", name="Debuffs").bounding_box()["x"] >= 0
+    assert table.locator("tbody th").first.bounding_box()["x"] >= 0
     click(page, "close")
     page.set_viewport_size({"width": 1280, "height": 720})
     for _ in range(5):
@@ -440,6 +446,66 @@ def overview(page):
         command(page, "pass")
     click(page, "overview")
     assert values("Buffs")[0] == values("Debuffs")[0] == "–"
+
+
+def dashboard(page):
+    click(page, "close")
+    click(page, "ready")
+    g = state(page)
+    first, second = g["players"][:2]
+    first.update(name="Alva <I>", gains=[dict(source="Wald · Wurf 5", items=dict(wood=3))])
+    second["effects"]["curse"] = 40
+    second["activeSpells"] = [dict(key="dark", index=0, caster=0, effect="curse")]
+    load_state(page, g)
+    table = page.locator("#comparison-body")
+    log = page.locator("#minilog-body")
+    comparison = page.locator("[data-do=fold][data-key=comparison]")
+    minilog = page.locator("[data-do=fold][data-key=minilog]")
+    assert table.locator("tbody tr").count() == 6
+    assert "3 Einheiten" in log.inner_text()
+    assert log.locator('.forces .amount[title="Nahrung"]').inner_text() == "1"
+    click(page, "columns")
+    page.locator('.column-options input[value=wood]').check()
+    click(page, "apply-columns")
+    assert table.locator("tr.current .col-wood").inner_text() == str(first["bag"]["wood"])
+    click(page, "harvest")
+    command(page, "wood")
+    assert "Ernte · Wald" in log.inner_text()
+    assert "Wald · Wurf 5" in log.inner_text()
+    gained = sum(r["items"].get("wood", 0) for r in state(page)["players"][0]["gains"])
+    assert log.locator('.receipts > .amount[title="Holz"]').inner_text() == f"+{gained}"
+    comparison.click()
+    assert table.is_hidden() and log.is_visible()
+    minilog.click()
+    assert log.is_hidden() and state(page)["players"][0]["ap"] == 2
+    page.reload()
+    click(page, "resume")
+    assert table.is_hidden() and log.is_hidden()
+    click(page, "pass")
+    command(page, "pass")
+    click(page, "ready")
+    assert log.is_visible() and table.is_visible() and not table.locator(".col-wood").count()
+    assert "Fluch · von Alva <I>" in log.inner_text()
+    assert "Ernte · Wald" not in log.inner_text()
+    page.set_viewport_size({"width": 360, "height": 640})
+    for _ in range(4):
+        click(page, "pass")
+        command(page, "pass")
+        click(page, "ready")
+    current = table.locator(".current")
+    assert "Spieler 6" in current.inner_text()
+    assert current.evaluate("el => el.getBoundingClientRect().bottom <= el.closest('.dock-body').getBoundingClientRect().bottom + 1")
+    page.locator(".field").evaluate("el => el.scrollTop = el.scrollHeight")
+    assert page.locator(".dock").evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    click(page, "pass")
+    command(page, "pass")
+    click(page, "ready")
+    assert table.is_hidden() and log.is_hidden()
+    comparison.click()
+    minilog.click()
+    assert table.locator("tr.current .col-wood").count() == 1
+    assert "Ernte · Wald" not in log.inner_text()
 
 
 def release_stamp(page, html):
@@ -475,7 +541,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.2 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.3 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
@@ -488,8 +554,9 @@ def main():
         solo(page)
         solo_bonuses(page)
         overview(page)
+        dashboard(page)
         assert not errors, errors
-        print("Markets, turns, settlements, magic, supply, combat, victory, solo play and player overview passed.")
+        print("Markets, turns, settlements, magic, supply, combat, victory, solo play, player overview and turn log passed.")
 
 
 if __name__ == "__main__":

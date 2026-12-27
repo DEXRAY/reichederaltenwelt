@@ -77,7 +77,7 @@
   function showRelease(date) {
     release.dateTime = date.toISOString();
     release.textContent =
-      'Version 1.2 · ' +
+      'Version 1.3 · ' +
       date.toLocaleString('de-DE', {
         timeZone: 'Europe/Berlin',
         dateStyle: 'medium',
@@ -369,9 +369,10 @@
         </aside>
         <section class="atlas">
           ${Art.board(game, mode)}
-          ${ranking(scores)}
         </section>
-      </div>`;
+      </div>
+      ${dashboard(p, scores)}`;
+    revealCurrentRow();
   }
   function curtain() {
     const { win, handoff } = game;
@@ -454,7 +455,7 @@
   function setMode(next) {
     mode = next;
     render();
-    if (mode && innerWidth <= 850) document.querySelector('.side').scrollIntoView();
+    if (mode && innerWidth <= 850) document.querySelector('.atlas').scrollIntoView({ block: 'nearest' });
   }
   function instructions() {
     const data = {
@@ -472,53 +473,131 @@
     return `<div class="instructions"><h2>${data[0]}</h2><p>${data[1]}</p>
       ${btn('cancel', 'Abbrechen')}</div>`;
   }
-  function overview() {
-    const { players } = game;
-    const scores = W.scores(game);
-    const towns = players.map((p) => W.towns(game, p).map((key) => game.vertices[key].town));
-    const current = (p) => (p === player() && !game.win ? ' class="current"' : '');
-    const heading = players
-      .map(
-        (p) =>
-          `<th scope="col"${current(p)}>${crest(p.id)}${name(p)}<small>${W.races[p.race].name}</small></th>`,
-      )
+  // Both the compact panel and the full comparison use the same live values.
+  const columns = [
+    ['score', 'Ruhmpunkte', 'Ruhm', (p, t, score) => score.total],
+    ['level', 'Heldenstufe', 'Stufe', W.level],
+    ['power', 'Armeestärke', 'Stärke', W.strength],
+    ['army', 'Truppen', 'Heer', W.size],
+    ['foodCost', 'Unterhalt in Nahrung', 'Unterhalt', W.supply],
+    ['roads', 'Straßen', 'Straßen', (p) => W.roadCount(game, p)],
+    ['towns', 'Siedlungen', 'Orte', (p, t) => t.length],
+    ['buildings', 'Gebäude', 'Gebäude', (p, t) => t.reduce((a, b) => a + b.build.length, 0)],
+    ['tower', 'Höchste Turmstufe', 'Turm', (p) => W.maxTower(game, p) || '–'],
+    ...['Dörfer', 'Städte', 'Metropolen'].map((title, i) => [
+      'tier' + i,
+      title,
+      title,
+      (p, t) => t.filter((x) => x.level === i + 1).length,
+    ]),
+    ...Object.keys(W.resources).map((k) => [k, resourceName(k), item(k), (p) => p.bag[k]]),
+    ['buffs', 'Buffs', 'Buffs', (p) => buffs(p).join('<br>') || '–'],
+    ['debuffs', 'Debuffs', 'Debuffs', (p) => debuffs(p).join('<br>') || '–'],
+  ];
+  const defaultColumns = ['level', 'power', 'army', 'foodCost', 'roads', 'towns', 'buildings'];
+  function realmTable(scores, compact = false) {
+    const chosen = player().view?.columns ?? defaultColumns;
+    const visible = columns.filter(([id]) => !compact || id === 'score' || chosen.includes(id));
+    const heads = visible
+      .map(([, title, short]) => `<th scope="col" title="${title}" aria-label="${title}">${short}</th>`)
       .join('');
-    const stat = (label, value) =>
-      `<tr><th scope="row">${label}</th>${players.map((p) => `<td${current(p)}>${value(p)}</td>`).join('')}</tr>`;
-    const settlements = (label, level) =>
-      stat(label, (p) => towns[p.id].filter((town) => town.level === level).length);
-    const stockRows = (resources) =>
-      Object.keys(resources)
-        .map((key) => stat(item(key) + resourceName(key), (p) => p.bag[key]))
-        .join('');
-    const list = (items) =>
-      items.length ? `<ul>${items.map((text) => `<li>${esc(text)}</li>`).join('')}</ul>` : '–';
-    modal(
-      'Spielerübersicht',
-      `<table class="realms" aria-labelledby="modal-heading">
-        <thead><tr><th scope="col">Runde ${game.round}</th>${heading}</tr></thead>
-        <tbody>
-          ${stat(icon('crown') + 'Ruhmpunkte', (p) => scores[p.id].total)}
-          ${stat('Heldenstufe', W.level)}
-          ${stat('Armeestärke', W.strength)}
-          ${stat('Gebäude', (p) => towns[p.id].reduce((n, town) => n + town.build.length, 0))}
-          ${stat('Höchste Turmstufe', (p) => W.maxTower(game, p) || '–')}
-          ${stat('Straßen', (p) => W.roadCount(game, p))}
-          ${settlements('Dörfer', 1)}
-          ${settlements('Städte', 2)}
-          ${settlements('Metropolen', 3)}
-        </tbody>
-        <tbody aria-label="Rohstoffe">${stockRows(W.goods)}</tbody>
-        <tbody aria-label="Mana">${stockRows(W.schools)}</tbody>
-        <tbody class="conditions">
-          ${stat('Buffs', (p) => list(buffs(p)))}
-          ${stat('Debuffs', (p) => list(debuffs(p)))}
-        </tbody>
-      </table>`,
-    );
+    const rows = game.players
+      .map((p) => {
+        const towns = W.towns(game, p).map((k) => game.vertices[k].town);
+        const score = scores[p.id];
+        const cells = visible
+          .map(([id, , , value]) => `<td class="col-${id}">${value(p, towns, score)}</td>`)
+          .join('');
+        return `<tr class="${p === player() && !game.win ? 'current' : ''}"><th scope="row" title="${name(p)} · ${W.races[p.race].name}">${crest(p.id)}<span>${name(p)}</span>${compact ? '' : '<small>' + W.races[p.race].name + '</small>'}</th>${cells}</tr>`;
+      })
+      .join('');
+    return `<table class="realms" aria-label="${compact ? 'Reiche im Vergleich' : 'Spielerübersicht'}"><thead><tr><th scope="col">Reich</th>${heads}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  function overview() {
+    modal('Spielerübersicht', realmTable(W.scores(game)));
     dialog.classList.add('overview');
-    dialog.style.setProperty('--players', players.length);
-    dialog.querySelector('thead .current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function configure(p) {
+    const selected = p.view?.columns ?? defaultColumns;
+    modal(
+      'Spalten für ' + name(p),
+      muted('Reich und Ruhm bleiben in der Kurzansicht sichtbar.') +
+        '<div class="column-options">' +
+        columns
+          .slice(1)
+          .map(
+            ([id, title]) =>
+              `<label><input type="checkbox" value="${id}" ${selected.includes(id) ? 'checked' : ''}>${title}</label>`,
+          )
+          .join('') +
+        '</div>' +
+        btn('apply-columns', 'Übernehmen', '', 'primary') +
+        btn('default-columns', 'Standardspalten'),
+    );
+  }
+  function spellLine({ caster, key, index }) {
+    return W.spells[key][index][0] + ' · von ' + name(game.players[caster]);
+  }
+  function activeMagic(p) {
+    const lines = p.activeSpells.map((spell) => {
+      const description = W.spells[spell.key][spell.index][2];
+      return `<span title="${esc(description)}">${spellLine(spell)}</span>`;
+    });
+    // Previous saves know the effects, but not who cast them.
+    const unknown = Object.entries(p.effects).filter(
+      ([effect, value]) => value && !p.activeSpells.some((s) => s.effect === effect),
+    );
+    if (unknown.length) {
+      lines.push(effects({ effects: Object.fromEntries(unknown) }) + ' · Quelle unbekannt');
+    }
+    return lines.join('<br>') || 'Keine';
+  }
+  function miniLog(p) {
+    const totals = {};
+    const gains = (items) =>
+      Object.entries(items)
+        .filter(([, n]) => n > 0)
+        .map(([k, n]) => amount(k, '+' + n))
+        .join(' ');
+    const rows = p.gains
+      .map(({ source, items }) => {
+        for (const [k, n] of Object.entries(items)) totals[k] = (totals[k] || 0) + n;
+        const amounts = gains(items);
+        return amounts ? `<li><span>${esc(source)}</span><b>${amounts}</b></li>` : '';
+      })
+      .join('');
+    return `<div class="receipts"><strong>Zugänge</strong> ${gains(totals) || 'Keine'}
+      <ul>${rows}</ul></div>
+      <div class="forces"><strong>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'}</strong> · Unterhalt ${amount('food', W.supply(p))}
+        <p>${W.armyText(p.army)}</p>
+        <strong>Aktive Zauber</strong> ${activeMagic(p)}
+        ${p.hits.map((hit) => `<p class="short">Sofort · ${spellLine(hit)} · ${esc(hit.result)}</p>`).join('')}
+      </div>`;
+  }
+  function dashboard(p, scores) {
+    const panel = (key, title, body, extra = '') => {
+      const open = !p.view?.[key];
+      return `<section class="dock-panel ${key}">
+       <div class="dock-head"><button type="button" data-do="fold" data-key="${key}" aria-expanded="${open}" aria-controls="${key}-body">${icon('down')}${title}</button>${extra}</div>
+       <div class="dock-body" id="${key}-body" tabindex="0" ${open ? '' : 'hidden'}>${body}</div>
+      </section>`;
+    };
+    return `<div class="dock">${panel('comparison', icon('users') + 'Spielerübersicht', realmTable(scores, true), btn('columns', 'Spalten') + btn('scores', icon('crown') + 'Wertung'))}
+      ${panel('minilog', icon('log') + 'Minilog · Runde ' + game.round + '<span>' + name(p) + '</span>', miniLog(p), btn('history', 'Chronik'))}</div>`;
+  }
+  function updateView(p, changes) {
+    p.view = { ...p.view, ...changes };
+    save();
+    dialog.close();
+    app.querySelector('.dock').outerHTML = dashboard(p, W.scores(game));
+    revealCurrentRow();
+  }
+  function revealCurrentRow() {
+    const body = app.querySelector('#comparison-body');
+    const row = body.querySelector('.current');
+    if (!body.hidden && row) {
+      body.scrollTop = Math.max(0, row.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom);
+    }
   }
   function standings() {
     const scores = W.scores(game);
@@ -563,7 +642,7 @@
               W.control(game, p).length +
               ' Hauptstädte unter Kontrolle',
           ) +
-          row('Aktive Zauber', effects(p) || 'Keine'),
+          row('Aktive Zauber', activeMagic(p)),
       )}
       ${p === player() ? btn('move', icon('move') + 'Held ziehen', '', 'primary') : ''}`,
     );
@@ -1208,7 +1287,7 @@
         'Ruhmespunkte',
         `
         <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 5, abgeschlossener Forschungszweig 3, fremde Hauptstadt 3. Der erste Magierturm der Stufe III bringt 2 Ruhm. Mächtige Zauber und die Stärke deines Volkes bringen weiteren Ruhm. Der Volksbonus beträgt bis zu 3 Punkte.</p>
-        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
+        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Unten kannst du die Spielerübersicht und das Minilog getrennt einklappen. Deine Spaltenauswahl gilt für deinen Platz. Das Minilog zeigt alle Zugänge der Runde vor Ausgaben, dein Heer, seinen Unterhalt und Zauber mit ihrem Urheber. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
       )}
       ${btn('close', 'Verstanden', '', 'primary')}`,
       true,
@@ -1218,6 +1297,22 @@
     if (!game) return;
     const p = player();
     switch (act) {
+      case 'fold':
+        updateView(p, { [key]: !p.view?.[key] });
+        app.querySelector(`[data-do=fold][data-key="${key}"]`).focus({ preventScroll: true });
+        break;
+      case 'columns':
+        configure(p);
+        break;
+      case 'default-columns':
+      case 'apply-columns':
+        updateView(p, {
+          columns:
+            act === 'default-columns'
+              ? defaultColumns
+              : [...dialog.querySelectorAll('.column-options input:checked')].map((el) => el.value),
+        });
+        break;
       case 'confirm':
         submit(JSON.parse(key), true);
         break;
