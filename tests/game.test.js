@@ -367,6 +367,73 @@ test('recruitment unlocks by type and tier and charges the chosen batch atomical
   assert.throws(() => recruit(1, 1), /bereits/);
 });
 
+test('mixed recruitment pays the combined cost once and grants the Orc bonus once per action', () => {
+  const g = game();
+  const [p] = g.players;
+  p.race = 3;
+  Object.assign(g.vertices[p.home].town, {
+    level: 3,
+    tower: 2,
+    build: ['barracks', 'range', 'stable', 'tower', 'forge'],
+  });
+  settlement(g, p);
+  Object.assign(p.bag, { ore: 4, food: 4 });
+  const cmd = { type: 'recruit', counts: [2, 1, 1, 1, 1] };
+  const before = structuredClone(g);
+  const [risk] = W.foodRisks(g, cmd);
+  assert.deepEqual(g, before);
+  assert.deepEqual(risk.army, [5, 2, 1, 1, 1]);
+  assert.equal(W.supply(risk), 4);
+  assert.equal(W.shortage(risk), 2);
+  play(g, cmd);
+  assert.deepEqual(p.army, risk.army);
+  assert.deepEqual(p.bag, { ...before.players[0].bag, food: 2, ore: 0, wood: 3, gold: 0, red: 1, blue: 1 });
+  assert.equal(p.ap, 1);
+  assert.deepEqual(p.used, ['recruit']);
+  assert.match(
+    g.history[0].text,
+    /2 × Miliz, 1 × Speerträger, 1 × Bogenschütze, 1 × Ritter, 1 × Kampfmagier/,
+  );
+  assert.throws(() => play(g, cmd), /bereits/);
+});
+
+test('invalid batches, locked units, per-type limits and shared costs reject the whole order', () => {
+  const g = game();
+  const [p] = g.players;
+  p.bag.ore = 1;
+  g.vertices[p.home].town.build.push('barracks', 'range');
+  const before = structuredClone(g);
+  for (const counts of [
+    [],
+    [1],
+    [1, 0, 0, 0, 0, 1],
+    [0, 0, 0, 0, 0],
+    [1, -1, 0, 0, 0],
+    [1, 0.5, 0, 0, 0],
+    [1, 0, 0, 0, 1],
+    [1, 2, 0, 0, 0],
+    [1, 1, 1, 0, 0],
+  ]) {
+    assert.throws(() => play(g, { type: 'recruit', counts }));
+    assert.deepEqual(g, before);
+  }
+});
+
+test('moving to any free resource field gives exactly two of the destination resource, including mana', () => {
+  for (const key of Object.keys(W.resources)) {
+    const g = game(1);
+    const [p] = g.players;
+    const dest = g.cells[g.cells[p.pos].near[0]];
+    dest.type = key;
+    const before = { ...p.bag };
+    play(g, { type: 'move', index: dest.id });
+    assert.equal(p.pos, dest.id);
+    assert.deepEqual(p.bag, { ...before, [key]: before[key] + 2 });
+    assert.deepEqual(p.gains.at(-1), { source: 'Bewegung · ' + W.terrain[key], items: { [key]: 2 } });
+    assert.match(g.history[0].text, /erreicht. \+2 /);
+  }
+});
+
 test('training capacity is not capped at three and requires payment for every soldier', () => {
   const g = game(),
     [p] = g.players;

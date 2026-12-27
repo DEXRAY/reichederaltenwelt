@@ -673,6 +673,47 @@ small {
   box-shadow: 0 2px #947353;
   font-size: 0.96em;
 }
+.stock {
+  flex: 1;
+  container-type: inline-size;
+}
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(10, auto);
+  gap: 0.24em clamp(0.35em, 1.4cqw, 1em);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.stock-value {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.stock-value small {
+  font-size: 0.8em;
+  margin-left: 0.08em;
+}
+@container (min-width: 38em) {
+  .stock-grid {
+    font-size: min(1em, 2.26cqw);
+  }
+}
+@container (max-width: 38em) {
+  .stock-grid {
+    grid-template-columns: repeat(5, auto);
+    width: min(100%, 28em);
+    justify-content: space-between;
+  }
+}
+@container (max-width: 22em) {
+  .stock-grid {
+    font-size: 0.91em;
+    column-gap: 0.1em;
+  }
+  .stock-grid .amount {
+    gap: 0.1em;
+  }
+}
 .balance {
   gap: 1.05em;
   flex-wrap: wrap;
@@ -1138,22 +1179,40 @@ dialog .tool:has(.icon:only-child) {
   font-weight: 600;
 }
 .exchange select,
-.hire select {
+select.hire {
   appearance: auto;
   padding: 0 0.25em;
 }
-.hire {
-  display: grid;
-  justify-items: stretch;
-  flex-shrink: 0;
-  gap: 0.35em;
-}
-.hire select {
-  height: 2.1em;
+select.hire {
+  flex: none;
+  width: 4.5em;
+  height: 2.5em;
   text-align: center;
 }
-.hire button {
-  width: 6.7em;
+.recruitment .row:has(.hire:disabled) {
+  background: #06192544;
+}
+.recruitment .row:has(.hire option:checked:not([value="0"])) {
+  border-color: var(--gold-line);
+  background: #303a38;
+}
+.recruitment footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  border-top: 1px solid var(--line);
+  padding-top: 0.65em;
+  margin-top: 0.6em;
+}
+.recruitment footer small {
+  display: block;
+  margin-top: 0.2em;
+}
+.recruitment footer button {
+  flex: 1 0 auto;
+  max-width: 13em;
 }
 .recruitment .row small {
   line-height: 1.38;
@@ -1381,23 +1440,16 @@ details summary {
     gap: 0.23em;
   }
   .recruitment .row {
-    flex-wrap: wrap;
+    gap: 0.35em;
+    padding: 0.6em;
+  }
+  .recruitment footer button {
+    max-width: none;
+    width: 100%;
   }
   .row-cost {
     display: block;
     margin-left: 0;
-  }
-  .recruitment .hire {
-    grid-template-columns: auto 1fr;
-    width: 100%;
-  }
-  .hire button {
-    width: 100%;
-    grid-column: 2;
-  }
-  .hire select {
-    width: 5em;
-    height: 100%;
   }
   .seat .crest {
     width: 1.92em;
@@ -1513,14 +1565,6 @@ details summary {
   }
   .recruitment header {
     margin-bottom: 0.6em;
-  }
-  .recruitment .hire {
-    display: flex;
-    align-items: center;
-  }
-  .hire select {
-    width: 4.2em;
-    height: 2.6em;
   }
   .recruitment .contents {
     gap: 0.5em;

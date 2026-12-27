@@ -569,6 +569,23 @@ const World = (() => {
   }
   const recruitCost = (unit, count) =>
     Object.fromEntries(Object.entries(unit.cost).map(([k, n]) => [k, n * count]));
+  // Preview and execution use the same total price and one Orc bonus per action.
+  function recruitPlan(p, counts) {
+    const cost = {};
+    const army = [...p.army];
+    let total = 0;
+    for (const [i, unit] of units.entries()) {
+      const n = counts[i];
+      if (!n) continue;
+      total += n;
+      army[i] += n;
+      for (const [key, price] of Object.entries(recruitCost(unit, n))) {
+        cost[key] = (cost[key] || 0) + price;
+      }
+    }
+    if (total && p.race === 3) army[0]++;
+    return { cost, army, total };
+  }
   const level = (p) => Math.min(10, 1 + Math.floor(p.xp / 3));
   const size = (p) => sum(p.army);
   const troopPower = (p) => sum(p.army.map((n, i) => n * units[i].strength));
@@ -1135,6 +1152,7 @@ const World = (() => {
     }
     return (key ? 'Hauptstadt erobert' : 'Sieg über ' + other.name + ', +2 Gold') + ', +2 EP. ' + report;
   }
+  const moveYield = 2;
   function move(g, p, id, random) {
     const c = g.cells[id];
     const other = g.players.find((o) => o !== p && o.pos === id);
@@ -1170,8 +1188,8 @@ const World = (() => {
     }
     p.pos = id;
     if (c.type in resources) {
-      credit(p, 'Bewegung · ' + terrain[c.type], c.type);
-      return terrain[c.type] + ' erreicht. +1 ' + resources[c.type] + '.';
+      credit(p, 'Bewegung · ' + terrain[c.type], c.type, moveYield);
+      return terrain[c.type] + ' erreicht. +' + moveYield + ' ' + resources[c.type] + '.';
     }
     return terrain[c.type] + ' erreicht.';
   }
@@ -1311,15 +1329,26 @@ const World = (() => {
         break;
       }
       case 'recruit': {
-        const n = cmd.count;
-        check(Number.isInteger(index) && units[index] && Number.isInteger(n) && n >= 1);
-        const { limit, missing } = recruitment(g, p)[index];
-        check(!missing.length, 'Es fehlt noch ' + missing.join(', ') + '.');
-        check(n <= limit, 'Maximal ' + limit + ' pro Rekrutierung.');
-        pay(p, recruitCost(units[index], n));
-        p.army[index] += n;
-        if (p.race === 3) p.army[0]++;
-        message = n + ' × ' + units[index].name + ' rekrutiert.' + (p.race === 3 ? ' +1 Miliz.' : '');
+        let counts = cmd.counts;
+        // The simulation still submits single-unit orders.
+        if (counts === undefined) {
+          check(Number.isInteger(index) && units[index]);
+          counts = units.map((_, i) => (i === index ? cmd.count : 0));
+        }
+        check(Array.isArray(counts) && counts.length === units.length);
+        const limits = recruitment(g, p);
+        for (const [i, n] of counts.entries()) {
+          check(Number.isSafeInteger(n) && n >= 0);
+          if (!n) continue;
+          const { limit, missing } = limits[i];
+          check(!missing.length, 'Es fehlt noch ' + missing.join(', ') + '.');
+          check(n <= limit, 'Maximal ' + limit + ' × ' + units[i].name + ' pro Rekrutierung.');
+        }
+        const plan = recruitPlan(p, counts);
+        check(plan.total > 0, 'Wähle mindestens eine Einheit.');
+        pay(p, plan.cost);
+        p.army = plan.army;
+        message = armyText(counts) + ' rekrutiert.' + (p.race === 3 ? ' +1 Miliz.' : '');
         break;
       }
       case 'research':
@@ -1404,6 +1433,8 @@ const World = (() => {
     product,
     recruitment,
     recruitCost,
+    recruitPlan,
+    moveYield,
     level,
     strength,
     control,

@@ -77,7 +77,7 @@
   function showRelease(date) {
     release.dateTime = date.toISOString();
     release.textContent =
-      'Version 1.3 · ' +
+      'Version 1.4 · ' +
       date.toLocaleString('de-DE', {
         timeZone: 'Europe/Berlin',
         dateStyle: 'medium',
@@ -252,10 +252,26 @@
   const row = (heading, detail, action = '') =>
     `<div class="row"><div><strong>${heading}</strong><small>${detail}</small></div>${action}</div>`;
   const muted = (text) => `<p class="muted">${text}</p>`;
-  const balance = (resources = W.resources, excess = {}) =>
+  const balance = (resources = W.resources) =>
     `<div class="balance">${Object.keys(resources)
-      .map((k) => amount(k, player().bag[k], excess[k]))
+      .map((k) => amount(k, player().bag[k]))
       .join('')}</div>`;
+  function stockButton(p) {
+    const cap = W.capacity(game, p);
+    const excess = W.surplus(game, p);
+    const stocks = Object.keys(W.resources).map((key) => {
+      const limit = key in W.goods ? cap.goods : cap.mana;
+      return `<span class="stock-value">${amount(key, p.bag[key], excess[key])}<small>/${limit}</small></span>`;
+    });
+    return btn(
+      'stock',
+      `<span class="stock-grid">${stocks.join('')}</span>`,
+      '',
+      'stock',
+      false,
+      `Vorräte und Mana · Lagerlimit nach Versorgung je Rohstoff ${cap.goods}, je Manafarbe ${cap.mana}`,
+    );
+  }
   const dice = () =>
     game.rolls.map((n) => `<b class="die">${n}</b>`).join('') || '<small class="gold">Startvorrat</small>';
   const buffs = ({ effects: e }) =>
@@ -339,7 +355,7 @@
     app.innerHTML = `
       <header class="toolbar">
         ${btn('history', `<span>Runde ${game.round}<small>${season()}</small></span><span>${dice()}</span>`, '', 'season')}
-        ${btn('stock', balance(W.resources, W.surplus(game, p)), '', 'stock', false, 'Vorräte und Mana')}
+        ${stockButton(p)}
         <nav>${overviewButton}${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
       </header>
       <div class="field">
@@ -795,7 +811,7 @@
     else if (needs.length) body = row('Voraussetzungen für den Angriff', needs.join(' · '));
     else if (can)
       body =
-        (c.roll ? muted('Beim Betreten erhältst du 1 ' + W.resources[c.type] + '.') : '') +
+        (c.roll ? muted('Beim Betreten erhältst du ' + W.moveYield + ' ' + resourceName(c.type) + '.') : '') +
         command({ type: 'move', index: id }, 'Hierhin ziehen · 1 AP');
     else
       body = muted(
@@ -969,50 +985,55 @@
     const plural = ['Miliz', 'Speerträger', 'Bogenschützen', 'Ritter', 'Kampfmagier'];
     const p = player();
     const limits = W.recruitment(game, p);
-    function unitRow(index, count = 1) {
-      const unit = W.units[index];
+    function unitRow(unit, index) {
       const { limit, missing } = limits[index];
-      const c = W.recruitCost(unit, count);
       const requirement = limit
         ? `<span class="gold">Max. ${limit} · +1 je ${unit.training === 'tower' ? 'Magierturm ab Stufe II' : W.buildings[unit.training].name}</span>`
         : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
-      const quantity =
-        limit > 1
-          ? `<select data-unit="${index}" aria-label="Anzahl ${unit.name}">${Array.from({ length: limit }, (_, i) => `<option value="${i + 1}" ${count === i + 1 ? 'selected' : ''}>${i + 1} ×</option>`).join('')}</select>`
-          : '';
-      const button = command(
-        { type: 'recruit', index, count },
-        limit ? 'Anwerben' : 'Gesperrt',
-        !limit || !W.enough(p, c),
-        '',
-      );
+      const options = Array.from({ length: limit + 1 }, (_, n) => `<option value="${n}">${n} ×</option>`);
       return row(
-        `${unit.name} · ${p.army[index]} im Heer <span class="row-cost">Stärke ${unit.strength} · ${cost(c)}</span>`,
+        `${unit.name} · ${p.army[index]} im Heer <span class="row-cost">Stärke ${unit.strength} · je ${cost(unit.cost)}</span>`,
         `${requirement}<br>` +
           `<span class="good">+${W.advantage} % gegen ${plural[unit.beats]}</span><br><span class="short">−${W.penalty} % gegen ${plural[W.units.findIndex((u) => u.beats === index)]}</span>`,
-        `<div class="hire">${quantity}${button}</div>`,
+        `<select class="hire" data-unit="${index}" aria-label="Anzahl ${unit.name}" ${limit ? '' : 'disabled'}>${options.join('')}</select>`,
       );
     }
     modal(
       'Rekrutieren',
       balance() +
         muted(
-          `${W.size(p)} Einheiten · Unterhalt ${W.supply(p)} Nahrung · Kosten für die gewählte Anzahl` +
-            (p.race === 3 ? ' Orks erhalten 1 Miliz zusätzlich.' : ''),
+          'Wähle eine oder mehrere Truppenarten für 1 AP. Ritter und Kampfmagier zählen beim Unterhalt doppelt.' +
+            (p.race === 3 ? ' Orks erhalten pro Aktion 1 Miliz zusätzlich.' : ''),
         ) +
-        stack(W.units.map((_, i) => unitRow(i)).join('')) +
-        muted(
-          'Eine Truppenart je Aktion. Alle eigenen Siedlungen zählen zusammen. Für den Unterhalt zählen Ritter und Kampfmagier doppelt.',
-        ),
+        stack(W.units.map(unitRow).join('')),
       true,
     );
     dialog.classList.add('recruitment');
-    dialog.querySelector('.stack').onchange = (e) => {
-      const index = Number(e.target.dataset.unit);
-      const row = e.target.closest('.row');
-      row.outerHTML = unitRow(index, Number(e.target.value));
-      dialog.querySelector(`[data-unit="${index}"]`).focus({ preventScroll: true });
-    };
+    const order = document.createElement('footer');
+    dialog.append(order);
+    const selectors = [...dialog.querySelectorAll('select.hire')];
+    function preview() {
+      const counts = selectors.map((select) => Number(select.value));
+      const plan = W.recruitPlan(p, counts);
+      const after = { ...p, army: plan.army };
+      const affordable = W.enough(p, plan.cost);
+      const missing = Object.entries(plan.cost)
+        .filter(([key, n]) => n > p.bag[key])
+        .map(([key, n]) => n - p.bag[key] + ' ' + resourceName(key));
+      order.innerHTML =
+        `<div aria-live="polite">
+        <strong>Gesamtkosten</strong> ${cost(plan.cost) || '–'}
+        ${affordable ? '' : `<small class="short">Fehlend · ${missing.join(', ')}</small>`}
+        <small>Heer ${W.size(p)} → ${W.size(after)} · Unterhalt ${W.supply(p)} → ${W.supply(after)} Nahrung</small>
+        </div>` +
+        command(
+          { type: 'recruit', counts },
+          plan.total ? `${plan.total} anwerben · 1 AP` : 'Anwerben · 1 AP',
+          !plan.total || !affordable,
+        );
+    }
+    dialog.querySelector('.stack').onchange = preview;
+    preview();
   }
   function research() {
     const p = player();
@@ -1259,7 +1280,7 @@
         `
         ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r))).join('')}
         <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Alle Helden können alle fünf Schulen nutzen. Zauber wirken weltweit.</p>
-        <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Das Zielfeld bringt eine Ressource oder ein Abenteuer. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
+        <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
         <p>Für Ruine I genügt eine Einheit. Als ausgebildet zählen Bogenschützen, Ritter und Kampfmagier. Zur Elite gehören Ritter und Kampfmagier. Diese zählen auch als ausgebildet.</p>
         ${Object.entries(W.trials)
           .slice(1)
@@ -1274,7 +1295,7 @@
       ${chapter(
         'Kämpfe und Versorgung',
         `
-        <p>Pro Aktion wirbst du eine Truppenart an. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen und Speerträger um 1.</p>
+        <p>Für 1 AP kannst du mehrere Truppenarten gleichzeitig anwerben. Die Höchstmengen gelten je Truppenart. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen und Speerträger um 1.</p>
         <p>Mit einer Kaserne kannst du pro Schießplatz 1 Bogenschützen anwerben. Ab zwei Siedlungen, darunter eine Stadt oder Metropole, kommen mit Kaserne pro Magierturm ab Stufe II 1 Kampfmagier und mit zusätzlicher Schmiede pro Stall 1 Ritter hinzu. Die Kosten fallen pro Einheit an.</p>
         <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz, Miliz kontert Kampfmagier und Kampfmagier kontern Speerträger.</p>
         <p>Der Vorteil von +50 % und der Nachteil von −30 % gelten anteilig nach der gegnerischen Grundstärke. Die Vorschau enthält bereits alle Boni, etwa +20 für Gebirge und +10 je Bogenschütze im Wald bei der Verteidigung. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände. Bei extremem Kräfteverhältnis kann eine Schicksalswende das Ergebnis drehen. Für beide Seiten liegt die Siegchance immer zwischen 5 und 95 %.</p>

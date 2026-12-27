@@ -40,6 +40,7 @@ def market(frame):
     assert "+10 Kampfkraft" in frame.locator("#race-0").inner_text()
     click(frame, "start")
     amounts = frame.locator(".stock .amount")
+    assert frame.locator(".stock-value small").all_text_contents() == ["/8"] * 5 + ["/5"] * 5
     before = list(map(int, amounts.all_text_contents()))
     assert before == [4, 3, 5, 2, 3, 2, 2, 2, 4, 2]
     click(frame, "trade")
@@ -77,8 +78,10 @@ def turns(page):
     click(page, "recruit")
     assert "+50 %" in page.locator("dialog").inner_text()
     assert "−30 %" in page.locator("dialog").inner_text()
-    assert page.locator('.recruitment [data-do=cmd]:disabled').count() == 4
+    assert page.locator(".recruitment select:disabled").count() == 4
+    assert page.locator(".recruitment [data-do=cmd]").is_disabled()
     assert "Magierturm" in page.locator(".recruitment").inner_text()
+    page.locator('[data-unit="0"]').select_option("1")
     command(page, "recruit")
     assert page.locator(".curtain h2").inner_text() == "Spieler 2"
     assert "Straßennetz" not in page.locator(".ranking").inner_text()
@@ -104,6 +107,7 @@ def turns(page):
     after["players"][1]["bag"]["food"] = 2
     load_state(page, after)
     click(page, "recruit")
+    page.locator('[data-unit="0"]').select_option("1")
     command(page, "recruit")
     assert page.locator("#modal-heading").inner_text() == "Nahrung knapp"
     assert state(page) == after
@@ -153,10 +157,51 @@ def economy(page):
     click(page, "close")
     click(page, "recruit")
     page.locator('[data-unit="4"]').select_option("2")
-    page.locator(".recruitment .row").filter(has=page.locator('[data-unit="4"]')).locator("button").click()
+    command(page, "recruit")
     recruited = state(page)["players"][0]
     assert recruited["army"][4] == 2
     assert [recruited["bag"][k] for k in ["gold", "red", "blue"]] == [5, 0, 0]
+    load_state(page, original)
+
+
+def mixed_recruitment_and_movement(page):
+    original = state(page)
+    g = state(page)
+    p = g["players"][0]
+    p["bag"].update(food=8, wood=3, ore=1)
+    p["army"] = [2, 1, 0, 0, 0]
+    g["vertices"][p["home"]]["town"].update(build=["barracks", "range"])
+    load_state(page, g)
+    page.set_viewport_size({"width": 360, "height": 740})
+    assert page.locator(".stock").evaluate("el => el.scrollWidth <= el.clientWidth")
+    click(page, "recruit")
+    hire = page.locator(".recruitment footer button")
+    for index in (0, 1, 2):
+        page.locator(f'[data-unit="{index}"]').select_option("1")
+    assert hire.is_disabled()
+    assert "1 Erz" in page.locator(".recruitment footer small.short").inner_text()
+    assert state(page) == g
+    page.locator('[data-unit="1"]').select_option("0")
+    assert "Unterhalt 1 → 2" in page.locator(".recruitment footer").inner_text()
+    assert hire.evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
+    hire.click()
+    after = state(page)["players"][0]
+    assert after["ap"] == 1 and after["army"] == [3, 1, 1, 0, 0]
+    assert [after["bag"][k] for k in ("food", "wood", "ore")] == [7, 2, 0]
+    assert page.locator(".main-actions [data-do=recruit]").is_disabled()
+    page.set_viewport_size({"width": 1280, "height": 720})
+    g = state(page)
+    p = g["players"][0]
+    p.update(ap=2, used=[])
+    dest = g["cells"][g["cells"][p["pos"]]["near"][0]]
+    dest.update(type="wood", roll=8)
+    load_state(page, g)
+    click(page, "move")
+    page.locator(f'.map [data-do=cell][data-key="{dest["id"]}"]').click()
+    assert "Beim Betreten erhältst du 2 Holz" in page.locator("dialog").inner_text()
+    command(page, "move")
+    assert state(page)["players"][0]["bag"]["wood"] == p["bag"]["wood"] + 2
+    assert page.locator(".receipts li").filter(has_text="Bewegung · Wald").locator(".amount").inner_text() == "+2"
     load_state(page, original)
 
 
@@ -171,6 +216,7 @@ def magic(page):
     vertices[0]["town"] = dict(level=1, owner=p["id"], build=[])
     load_state(page, g)
     click(page, "stock")
+    assert page.locator(".stock-value small").all_text_contents() == ["/11"] * 5 + ["/9"] * 5
     assert "je Manafarbe 9" in page.locator("dialog").inner_text()
     assert "verfällt" in page.locator("dialog").inner_text()
     click(page, "close")
@@ -187,6 +233,7 @@ def magic(page):
     home.click()
     tower.click()
     assert state(page)["vertices"][p["home"]]["town"]["tower"] == 3
+    assert page.locator(".stock-value small").all_text_contents() == ["/12"] * 5 + ["/11"] * 5
     click(page, "spell")
     spell.locator("button").click()
     assert state(page)["players"][0]["honors"]["Göttliches Licht"] == 2
@@ -541,12 +588,13 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.3 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.4 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
         turns(page)
         economy(page)
+        mixed_recruitment_and_movement(page)
         magic(page)
         settlements(page)
         ruins(page)

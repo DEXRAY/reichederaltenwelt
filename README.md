@@ -46,7 +46,7 @@ Alle starten mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farb
 - **Gebäude** — Pro Stufe gibt es zwei Bauplätze. Baue höchstens ein Produktionsgebäude je Rohstoff und einen Turm je Siedlung. Ein passendes Nachbarfeld liefert durch ein Produktionsgebäude 1 Einheit zusätzlich, im Dorf jede gerade Runde und ab der Stadt jede Runde. Eine Schmiede ermöglicht auch ohne Gebirge die Ausbildung von Rittern, dann entfällt ihr Erzertrag.
 - **Forschung** — Handelsgilden liefern in geraden Runden 1 Gold bei mindestens einem eigenen Feldtreffer. Bankwesen bringt mit einer Metropole alle drei Runden 1 Gold. Forstwirtschaft verbessert die freie Holz- und Steinernte um 1, Manaspeicher die Manaernte um 1.
 - **Handel und Zauber** — Am Markt tauschst du 4 gleiche Waren gegen 1 andere. Mit Marktplatz gilt 3 zu 1. Du darfst dann zwei Paare tauschen, je weiterem Markt ein Paar mehr. Mit Mitspielern vereinbart ihr eigene Mengen. Ein einfacher Rohstoffzauber kostet eine Aktion und bringt 1 Einheit. Zeitfalte ergänzt nur erschlossene Grundwaren, von denen du weniger als 3 hast.
-- **Lager** — Nutze Überschüsse bis zum Rundenende. Nach der Versorgung bleiben je Rohstoff höchstens 7 plus die Summe deiner Siedlungsstufen, maximal 16. Je Manafarbe bleiben 5 plus 2 pro Stufe des höchsten Turms. Die Vorratsleiste markiert drohenden Verfall. Die Chronik zeigt die tatsächlichen Verluste.
+- **Lager** — Nutze Überschüsse bis zum Rundenende. Nach der Versorgung bleiben je Rohstoff höchstens 7 plus die Summe deiner Siedlungsstufen, maximal 16. Je Manafarbe bleiben 5 plus 2 pro Stufe des höchsten Turms. Die Vorratsleiste zeigt für jeden Rohstoff und jede Manafarbe den Bestand und das aktuelle Lagerlimit, zum Beispiel 4/8 Holz. Sie markiert drohenden Verfall. Die Chronik zeigt die tatsächlichen Verluste.
 
 ### Magie
 
@@ -60,7 +60,7 @@ Jede der fünf Schulen hat einen Grundzauber. Für alle anderen Zauber zeigt das
 
 ### Rekrutierung und Versorgung
 
-Mit jeder Rekrutierungsaktion wählst du eine Truppenart. Die Voraussetzungen und Obergrenzen gelten für das gesamte Reich. Die Kosten fallen pro Einheit an. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
+Für **1 Aktionspunkt** kannst du mehrere Truppenarten gleichzeitig anwerben. Wähle je Typ eine Anzahl aus. Die Obergrenzen gelten für jede Truppenart einzeln und berücksichtigen alle eigenen Siedlungen. Vor dem Bestätigen siehst du die Gesamtkosten, fehlende Vorräte und den künftigen Unterhalt. Orks erhalten pro Aktion eine zusätzliche Miliz. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
 
 | Truppenart | Voraussetzung | Höchstmenge je Aktion |
 | --- | --- | --- |
@@ -73,6 +73,8 @@ Mit jeder Rekrutierungsaktion wählst du eine Truppenart. Die Voraussetzungen un
 Jede angefangene Gruppe aus drei Einheiten braucht am Rundenende 1 Nahrung. Ritter und Kampfmagier zählen dafür doppelt. Logistik reduziert den errechneten Bedarf auf zwei Drittel, aufgerundet. Je fehlender Nahrung verlierst du eine Einheit.
 
 ### Kämpfe und Abenteuer
+
+Zieht dein Held auf ein freies Ressourcenfeld, erhältst du **2 Einheiten** des dortigen Rohstoffs oder Manas. Nur das Zielfeld gibt einen Ertrag. Das Minilog zeigt ihn unter „Bewegung“ an.
 
 Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Du kannst direkt weiterziehen, wenn dir ein Aktionspunkt und die Bewegungsaktion bleiben.
 
