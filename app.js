@@ -5,11 +5,14 @@
   const app = document.querySelector('#app'),
     dialog = document.querySelector('#dialog');
   const saveKey = 'reiche-der-alten-welt-1';
+  const bonusInfo = 'Je +2 Ruhm für mindestens eine Straße, mindestens einen Helden-EP und eine stärkere Armee als zu Beginn.';
   const seats = Array.from({ length: 6 }, (_, i) => ({
     name: 'Spieler ' + (i + 1),
     race: i % W.races.length,
   }));
   let count = 2,
+    targetInput = String(W.target),
+    soloBonuses = false,
     board = W.map(count),
     game = null,
     saved = null,
@@ -77,10 +80,18 @@
         <div class="panel setup-box">
           ${corners}
           <h2>${line}Neue Partie${line}</h2>
-          <div class="labelrow">Spieleranzahl <span>${icon('users')} Hotseat</span></div>
+          <div class="labelrow">Spieleranzahl <span>${icon('users')} ${count === 1 ? 'Solo' : 'Hotseat'}</span></div>
           <div class="numbers" role="group" aria-label="Spieleranzahl">
-            ${[2, 3, 4, 5, 6].map((n) => `<button data-do="count" data-key="${n}" aria-pressed="${n === count}">${n}</button>`).join('')}
+            ${[1, 2, 3, 4, 5, 6].map((n) => `<button data-do="count" data-key="${n}" aria-pressed="${n === count}">${n}</button>`).join('')}
           </div>
+          <label class="labelrow goal">${icon('crown')} Ruhmpunkte zum Sieg
+            <input id="target" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" required value="${esc(targetInput)}">
+          </label>
+          ${count === 1 ? `<label class="solo-bonuses">
+            <input id="solo-bonuses" type="checkbox" ${soloBonuses ? 'checked' : ''} aria-describedby="bonus-info">
+            Rangboni aktivieren
+          </label>
+          <p id="bonus-info">${bonusInfo}</p>` : ''}
           <div class="seats">${seats
             .slice(0, count)
             .map(
@@ -108,6 +119,8 @@
     game = W.create(
       seats.slice(0, count).map((s, i) => ({ ...s, name: s.name.trim() || 'Spieler ' + (i + 1) })),
       board,
+      Number(targetInput),
+      soloBonuses,
     );
     board = W.map(count);
     save();
@@ -115,6 +128,8 @@
   }
   app.addEventListener('input', (e) => {
     const d = e.target.dataset;
+    if (e.target.id === 'solo-bonuses') soloBonuses = e.target.checked;
+    if (e.target.id === 'target') targetInput = e.target.value;
     if (d.seat !== undefined) seats[d.seat].name = e.target.value;
     if (d.race !== undefined) {
       seats[d.race].race = Number(e.target.value);
@@ -155,6 +170,7 @@
         document.querySelector('.world .map').outerHTML = Art.board(board);
         break;
       case 'start':
+        if (!document.querySelector('#target').reportValidity()) break;
         if (saved && !saved.win)
           modal(
             'Neue Partie',
@@ -247,7 +263,7 @@
       .map((o) =>
         btn(
           'scores',
-          `<span>${crest(o.id)}${name(o)} <b>${icon('crown')}${scores[o.id].total} / ${W.target}</b></span>
+          `<span>${crest(o.id)}${name(o)} <b>${icon('crown')}${scores[o.id].total} / ${game.target}</b></span>
       <small>${points(scores[o.id])}</small>`,
           '',
           o === player() ? 'current' : '',
@@ -303,7 +319,7 @@
           ${corners}
           <div class="identity">${crest(p.id)}
             <div><h2>${name(p)}</h2><small>${race.name}</small></div>
-            ${btn('scores', icon('crown') + scores[p.id].total + '/' + W.target, '', 'score', false, 'Ruhm und Rangliste')}
+            ${btn('scores', icon('crown') + scores[p.id].total + '/' + game.target, '', 'score', false, 'Ruhm und Rangliste')}
           </div>
           ${status(p)}
           ${
@@ -348,7 +364,7 @@
       <h2>${name(p)}${win ? ' gewinnt!' : ''}</h2>
       ${
         win
-          ? `<p>Runde ${game.round} · ${p.reign >= 2 ? 'Zwei Runden mit der Mehrheit der Hauptstädte.' : 'Alleinige Führung mit ' + W.scores(game)[p.id].total + ' Ruhm.'}</p>${standings()}${btn('lobby', icon('home') + 'Zurück zum Start', '', 'primary')}`
+          ? `<p>Runde ${game.round} · ${p.reign >= 2 ? 'Zwei Runden mit der Mehrheit der Hauptstädte.' : W.scores(game)[p.id].total + ' Ruhm · Ziel ' + game.target}</p>${standings()}${btn('lobby', icon('home') + 'Zurück zum Start', '', 'primary')}`
           : `<p>Du bist am Zug · ${p.ap} ${p.ap === 1 ? 'Aktionspunkt' : 'Aktionspunkte'}</p>
          ${btn('ready', 'Zug beginnen' + icon('arrow'), '', 'primary')}
           ${ranking(W.scores(game))}`
@@ -829,7 +845,7 @@
     const list = W.spells[key]
       .map(([title, , text, target], index) => {
         const c = W.spellCost(p, key, index);
-        const disabled = !W.enough(p, c);
+        const disabled = !W.enough(p, c) || (target && game.players.length === 1);
         return row(
           title + ' ' + cost(c),
           text,
@@ -982,18 +998,29 @@
     offer.oninput = offer.onchange = update;
     showOffer();
   }
+  function victoryRule() {
+    const goal = game?.target ?? Number(targetInput);
+    if (!Number.isSafeInteger(goal) || goal < 1) return 'Wähle vor dem Start ein positives, ganzzahliges Ruhmziel.';
+    if ((game?.players.length ?? count) === 1) {
+      const bonuses = (game?.soloBonuses ?? soloBonuses)
+        ? 'Rangboni aktiv. ' + bonusInfo
+        : 'Rangboni sind ausgeschaltet.';
+      return `Du gewinnst, sobald du am Rundenende mindestens ${goal} Ruhm hast. Solo gibt es keinen Militärsieg. ${bonuses}`;
+    }
+    return `Wer am Rundenende mit mindestens ${goal} Ruhm allein führt, gewinnt. Alternativ gewinnt, wer an zwei Rundenenden in Folge mehr als die Hälfte aller Hauptstädte kontrolliert.`;
+  }
   function rules() {
     const chapter = (title, body) => `<details><summary>${title}</summary>${body}</details>`;
     modal(
       'Spielregeln',
       `
-      <p>Wer am Rundenende mit mindestens <b>15 Ruhm</b> allein führt, gewinnt. Oder kontrolliere an zwei Rundenenden in Folge mehr als die Hälfte aller Hauptstädte.</p>
+      <p>${victoryRule()}</p>
       <h3>Dein erster Zug</h3>
       <p>Ernte kostenlos Holz. Baue unter „Bauen“ die erste Straße und wirb eine Miliz an. Im nächsten Zug kannst du die Straße verlängern und ein Dorf gründen.</p>
       ${chapter(
         'Runden und Hotseat',
         `
-        <p>Jeder führt pro Runde zwei unterschiedliche Aktionen nacheinander aus. Jede kostet 1 Aktionspunkt (AP). Danach wechselt der Zug zum nächsten Spieler. Straßenbau, Dorfgründung, Ausbau und Gebäude sind eigene Aktionen. Jeder Kampf zählt als Angriff, auch über die Karte. Gib den Rechner weiter, bevor „Zug beginnen“ gedrückt wird. Passen beendet alle eigenen Aktionen dieser Runde.</p>
+        <p>Jeder führt pro Runde zwei unterschiedliche Aktionen nacheinander aus. Jede kostet 1 Aktionspunkt (AP). Im Mehrspielermodus wechselt der Zug dann zum nächsten Spieler. Straßenbau, Dorfgründung, Ausbau und Gebäude sind eigene Aktionen. Jeder Kampf zählt als Angriff, auch über die Karte. Im Solomodus beginnst du nach der Rundenübersicht direkt deinen nächsten Zug. Passen beendet alle eigenen Aktionen dieser Runde.</p>
         <p>Haben alle gepasst oder keine AP mehr, folgen Unterhalt und Siegprüfung. Die Reihenfolge bleibt gleich. Die neue Runde beginnt mit der Produktion. Der Spielstand wird nach jeder Aktion lokal gespeichert, sofern der Browser es erlaubt.</p>`,
       )}
       ${chapter(
@@ -1037,7 +1064,7 @@
         'Ruhmespunkte',
         `
         <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 4, abgeschlossener Forschungszweig 2, fremde Hauptstadt 3. Auch mächtige Zauber bringen Ruhm.</p>
-        <p>Je 2 zusätzliche Punkte für die alleinige Führung bei Straßenanzahl, Truppenstärke ohne Boni und Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Klicke auf die Krone, um die Wertung zu sehen.</p>`,
+        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung bei Straßenanzahl, Truppenstärke ohne Boni und Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Klicke auf die Krone, um die Wertung zu sehen.</p>`,
       )}
       ${btn('close', 'Verstanden', '', 'primary')}`,
       true,
@@ -1079,13 +1106,7 @@
         modal('Chronik', stack(game.history.map((h) => row('Runde ' + h.round, esc(h.text))).join('')));
         break;
       case 'scores':
-        modal(
-          'Ruhm',
-          standings() +
-            muted(
-              'Sieg bei alleiniger Führung mit mindestens 15 Ruhm oder zwei Runden mit einer Mehrheit der Hauptstädte.',
-            ),
-        );
+        modal('Ruhm', standings() + muted(victoryRule()));
         break;
       case 'stock':
         stock();

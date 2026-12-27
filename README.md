@@ -4,10 +4,12 @@
 
 Öffne **[index.html](index.html)** in einem aktuellen Browser. Das Spiel läuft lokal, ohne Installation oder Konto. Wenn dein Browser lokale Dateien blockiert, starte im Projektordner `python3 -m http.server 3000 --bind 127.0.0.1` und öffne `http://127.0.0.1:3000`.
 
-1. Wählt 2 bis 6 Spieler, tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
+1. Wählt 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 15). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
 2. Wählt **Partie starten**. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Straßenbau, Dorfgründung, Siedlungsausbau und Gebäudebau sind jeweils eigene Aktionen. Jede Straße kostet 1 Holz und eine Aktion.
-3. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Nach der zweiten Hauptaktion oder **Runde passen** gebt ihr den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
-4. Wer am Rundenende mit mindestens 15 Ruhm allein führt oder an zwei aufeinanderfolgenden Rundenenden die Mehrheit der Hauptstädte kontrolliert, gewinnt.
+3. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Mehrspielermodus gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
+4. Solo gewinnst du, wenn du am Rundenende mindestens das gewählte Ruhmziel erreichst. Du spielst ohne Computergegner. Im Mehrspielermodus musst du für den Ruhmessieg zusätzlich allein führen. Alternativ kannst du dort gewinnen, indem du an zwei aufeinanderfolgenden Rundenenden die Mehrheit der Hauptstädte kontrollierst.
+
+**Rangboni im Solomodus** sind standardmäßig aus. Wähle vor dem Start **Rangboni aktivieren**, um dich mit den Startwerten eines zweiten Reichs zu vergleichen. Du erhältst je 2 Ruhm für mindestens eine Straße, mindestens einen Helden-EP und eine Truppenstärke über der Startstärke (ohne Kampfboni). Sinkt ein Wert wieder auf den Startwert oder darunter, entfällt der jeweilige Bonus.
 
 Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Ein Spielstand wird nach jeder Aktion im aktuellen Browser gespeichert, soweit lokaler Speicher verfügbar ist. Öffne dieselbe Datei oder Adresse und wähle **Partie fortsetzen**. Eine neue Partie ersetzt diesen Spielstand.
 

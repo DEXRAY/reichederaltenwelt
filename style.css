@@ -343,7 +343,7 @@ h2 {
 }
 .numbers {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 0.52em;
   margin-bottom: 1.32em;
 }
@@ -414,6 +414,7 @@ h2 {
   min-width: 0;
 }
 .name-field input,
+.goal input,
 select {
   width: 100%;
   color: #f4eee1;
@@ -425,6 +426,38 @@ select {
   font-size: 0.94em;
   appearance: none;
   font-weight: 500;
+}
+.solo-bonuses {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.solo-bonuses input {
+  margin: 0;
+  width: 1.15em;
+  height: 1.15em;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+#bonus-info {
+  margin: 0.3em 0 1.2em;
+  color: var(--muted);
+  font-size: 0.88em;
+}
+.goal {
+  gap: 0.45em;
+  margin-bottom: 1em;
+}
+.goal .icon {
+  color: var(--gold);
+}
+.goal input {
+  width: 5em;
+  margin-left: auto;
+  padding: 0 0.4em;
+  text-align: center;
 }
 .name-field input:focus + .icon {
   opacity: 0;

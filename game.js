@@ -276,7 +276,7 @@ const World = (() => {
       c.near = [...new Set(c.points.flatMap((k) => vertices[k].cells))].filter((i) => i !== c.id);
     }
     const starts = ['-5,-5', '0,-10', '5,-5', '5,5', '0,10', '-5,5'];
-    const positions = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 2, 3, 5], 5: [0, 1, 2, 3, 5], 6: [0, 1, 2, 3, 4, 5] };
+    const positions = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 2, 3, 5], 5: [0, 1, 2, 3, 5], 6: [0, 1, 2, 3, 4, 5] };
     const homes = positions[count].map((i) => starts[i]);
     const pool = Object.entries({
       wood: 10,
@@ -321,10 +321,14 @@ const World = (() => {
     return { cells, vertices, roads, homes };
   }
   const turnDefaults = () => ({ ap: 2, used: [], effects: { boost: 0, curse: 0, shield: 0, speed: 0 } });
-  function create(config, board = map(config.length)) {
-    check(config.length >= 2 && config.length <= 6 && config.length === board.homes.length);
+  const startingArmy = [2, 1, 0, 0, 0];
+  function create(config, board = map(config.length), gloryTarget = target, soloBonuses = false) {
+    check(Number.isSafeInteger(gloryTarget) && gloryTarget > 0, 'Ungültiges Ruhmziel.');
+    check(config.length >= 1 && config.length <= 6 && config.length === board.homes.length);
     const g = {
       ...structuredClone(board),
+      target: gloryTarget,
+      soloBonuses: config.length === 1 && soloBonuses,
       round: 1,
       rolls: [],
       events: [],
@@ -343,7 +347,7 @@ const World = (() => {
         bag: initialStock(races[race]),
         income: startBonus(races[race]),
         xp: 0,
-        army: [2, 1, 0, 0, 0],
+        army: [...startingArmy],
         tech: { economy: 0, war: 0, magic: 0 },
         honors: {},
         freeFrom: 0,
@@ -355,6 +359,8 @@ const World = (() => {
   }
   // Old saves had four interleaved actions. Keep the current round and its production.
   function restore(g) {
+    g.soloBonuses ??= false;
+    if (!Number.isSafeInteger(g.target) || g.target < 1) g.target = target;
     if (g.version === 2) return g;
     rankRuins(g.cells, Math.random);
     for (const p of g.players) {
@@ -595,7 +601,12 @@ const World = (() => {
   }
   function scores(g) {
     const networks = g.players.map((p) => Object.values(g.roads).filter((r) => r.owner === p.id).length);
-    const uniqueBest = (list, id) => (list[id] > Math.max(...list.filter((_, i) => i !== id)) ? 2 : 0);
+    const armies = g.players.map(troopPower);
+    const experience = g.players.map((p) => p.xp);
+    function uniqueBest(list, id, baseline = 0) {
+      if (list.length === 1) return g.soloBonuses && list[id] > baseline ? 2 : 0;
+      return list[id] > Math.max(...list.filter((_, i) => i !== id)) ? 2 : 0;
+    }
     return g.players.map((p) => {
       const parts = {
         Dörfer: 0,
@@ -609,11 +620,8 @@ const World = (() => {
         ),
         'Fremde Hauptstädte': 3 * control(g, p).filter((k) => k !== p.home).length,
         'Größtes Straßennetz': uniqueBest(networks, p.id),
-        'Stärkste Armee': uniqueBest(g.players.map(troopPower), p.id),
-        'Erfahrenster Held': uniqueBest(
-          g.players.map((o) => o.xp),
-          p.id,
-        ),
+        'Stärkste Armee': uniqueBest(armies, p.id, troopPower({ army: startingArmy })),
+        'Erfahrenster Held': uniqueBest(experience, p.id),
       };
       for (const k of towns(g, p)) {
         const n = g.vertices[k].town.level;
@@ -645,12 +653,13 @@ const World = (() => {
           hunger.push(report);
           log(g, report);
         }
-        p.reign = control(g, p).length > g.players.length / 2 ? p.reign + 1 : 0;
+        const majority = g.players.length > 1 && control(g, p).length > g.players.length / 2;
+        p.reign = majority ? p.reign + 1 : 0;
       }
       const totals = scores(g).map((s) => s.total);
       const high = Math.max(...totals);
       const victor = g.players.find((p) => p.reign >= 2);
-      if (victor || (high >= target && totals.filter((n) => n === high).length === 1)) {
+      if (victor || (high >= g.target && totals.filter((n) => n === high).length === 1)) {
         g.win = {
           hunger,
           message,

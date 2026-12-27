@@ -4,12 +4,12 @@ const W = require('../game.js');
 
 const low = () => 0;
 const high = () => 0.999;
-function game(count = 2) {
+function game(count = 2, target, soloBonuses) {
   const seats = Array.from({ length: count }, (_, id) => ({
     name: 'Spieler ' + (id + 1),
     race: id % W.races.length,
   }));
-  return W.create(seats, W.map(count, low), low);
+  return W.create(seats, W.map(count, low), target, soloBonuses);
 }
 function play(g, cmd, random = low) {
   W.act(g, cmd, random);
@@ -17,8 +17,8 @@ function play(g, cmd, random = low) {
 }
 const pass = (g) => play(g, { type: 'pass' });
 
-test('2–6 seats have distinct positions, equal starting terrain and a connected 61-hex map', () => {
-  for (let n = 2; n <= 6; n++) {
+test('1–6 seats have distinct positions, equal starting terrain and a connected 61-hex map', () => {
+  for (let n = 1; n <= 6; n++) {
     const g = game(n);
     assert.equal(g.cells.length, 61);
     assert.equal(new Set(g.players.map((p) => p.pos)).size, n);
@@ -71,7 +71,7 @@ test('each people starts with exactly two extra affinity mana and one extra good
 });
 
 test('two different actions per turn, then pass the seat, including at the round boundary', () => {
-  for (let n = 2; n <= 6; n++) {
+  for (let n = 1; n <= 6; n++) {
     const g = game(n);
     for (let i = 0; i < 2 * n; i++) {
       const p = g.players[i % n];
@@ -506,6 +506,69 @@ test('capital majority needs two consecutive round endings; victory stops play',
   assert.equal(g.win.reason, 'Militärsieg');
   assert.equal(g.win.id, 0);
   assert.throws(() => W.act(g, { type: 'pass' }));
+});
+
+test('solo play awards no ranking bonuses or capital victory and checks glory at round end', () => {
+  const g = game(1, 2);
+  const [p] = g.players;
+  pass(g);
+  pass(g);
+  assert.equal(g.round, 3);
+  assert.equal(g.win, null);
+  assert.equal(p.reign, 0);
+  assert.equal(W.scores(g)[0].total, 1);
+  play(g, { type: 'upgrade', key: p.home });
+  assert.equal(g.win, null);
+  pass(g);
+  assert.equal(g.win.reason, 'Ruhmessieg');
+  assert.equal(g.win.id, 0);
+});
+
+test('optional solo rankings match an unchanged opponent and count towards victory', () => {
+  const solo = game(1, 7, true);
+  const multiplayer = game(2, 7);
+  for (const g of [solo, multiplayer]) {
+    const [p] = g.players;
+    assert.equal(W.scores(g)[0].total, 1);
+    play(g, { type: 'road', edges: [W.roads(g, p)[0]] });
+    assert.equal(W.scores(g)[0].parts['Größtes Straßennetz'], 2);
+    p.xp++;
+    assert.equal(W.scores(g)[0].parts['Erfahrenster Held'], 2);
+    p.army[0]++;
+    assert.equal(W.scores(g)[0].total, 7);
+    p.army[0]--;
+    assert.equal(W.scores(g)[0].parts['Stärkste Armee'], 0);
+  }
+  assert.deepEqual(W.scores(solo)[0], W.scores(multiplayer)[0]);
+  const restored = W.restore(JSON.parse(JSON.stringify(solo)));
+  play(restored, { type: 'recruit', index: 0, count: 1 });
+  assert.equal(restored.win.reason, 'Ruhmessieg');
+  delete solo.soloBonuses;
+  assert.equal(W.scores(W.restore(solo))[0].total, 1);
+});
+
+test('custom glory targets survive saves and still require an outright lead', () => {
+  const g = W.restore(JSON.parse(JSON.stringify(game(2, 20))));
+  g.players[0].honors.Lebensbaum = 14;
+  pass(g);
+  pass(g);
+  assert.equal(g.win, null);
+  for (const p of g.players) p.honors.Lebensbaum = 19;
+  pass(g);
+  pass(g);
+  assert.equal(g.win, null);
+  g.players[1].honors.Lebensbaum++;
+  pass(g);
+  pass(g);
+  assert.equal(g.win.id, 1);
+});
+
+test('glory targets must be positive integers and older saves default to 15', () => {
+  for (const target of [0, -1, 1.5, NaN, Infinity])
+    assert.throws(() => game(1, target), /Ruhmziel/);
+  const old = game();
+  delete old.target;
+  assert.equal(W.restore(old).target, 15);
 });
 
 test('15 glory wins only at the end of a round with a sole leader', () => {

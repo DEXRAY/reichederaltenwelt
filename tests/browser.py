@@ -255,6 +255,68 @@ def siege(page):
     assert "Mehrheit seit 2 Runden" in page.locator(".curtain").inner_text()
 
 
+def solo(page):
+    page.reload()
+    goal = page.get_by_label("Ruhmpunkte zum Sieg")
+    assert goal.input_value() == "15"
+    goal.fill("2")
+    page.locator('[data-do=count][data-key="1"]').click()
+    assert goal.input_value() == "2"
+    assert page.locator(".seat").count() == 1
+    assert not page.get_by_role("checkbox", name="Rangboni aktivieren").is_checked()
+    goal.fill("0")
+    click(page, "start")
+    assert not page.locator("dialog").is_visible()
+    assert goal.evaluate("el => !el.validity.valid")
+    goal.fill("2")
+    click(page, "start")
+    assert page.locator(".score").inner_text() == "1/2"
+    click(page, "pass")
+    command(page, "pass")
+    page.reload()
+    click(page, "resume")
+    assert "1 / 2" in page.locator(".ranking").inner_text()
+    click(page, "ready")
+    click(page, "scores")
+    assert "mindestens 2 Ruhm" in page.locator("dialog").inner_text()
+    click(page, "close")
+    page.locator('.map [data-do=town]').click()
+    command(page, "upgrade")
+    click(page, "pass")
+    command(page, "pass")
+    assert state(page)["win"]["reason"] == "Ruhmessieg"
+    assert "gewinnt" in page.locator(".curtain h2").inner_text()
+
+
+def solo_bonuses(page):
+    page.reload()
+    checkbox = page.get_by_role("checkbox", name="Rangboni aktivieren")
+    assert checkbox.count() == 0
+    page.locator('[data-do=count][data-key="1"]').click()
+    checkbox.check()
+    page.locator('[data-do=count][data-key="2"]').click()
+    assert checkbox.count() == 0
+    page.locator('[data-do=count][data-key="1"]').click()
+    assert checkbox.is_checked()
+    page.get_by_label("Ruhmpunkte zum Sieg").fill("3")
+    click(page, "start")
+    assert page.locator(".score").inner_text() == "1/3"
+    click(page, "build")
+    click(page, "road")
+    click(page, "pick")
+    command(page, "road")
+    page.reload()
+    click(page, "resume")
+    assert page.locator(".score").inner_text() == "3/3"
+    assert "Größtes Straßennetz +2" in page.locator(".ranking").inner_text()
+    click(page, "scores")
+    assert "Rangboni aktiv" in page.locator("dialog").inner_text()
+    click(page, "close")
+    click(page, "pass")
+    command(page, "pass")
+    assert state(page)["win"]["reason"] == "Ruhmessieg"
+
+
 def main():
     html = subprocess.check_output(["node", "scripts/export.js"], cwd=ROOT)
     with sync_playwright() as pw:
@@ -274,8 +336,10 @@ def main():
         settlements(page)
         ruins(page)
         siege(page)
+        solo(page)
+        solo_bonuses(page)
         assert not errors, errors
-        print("Race bonuses, markets, recruitment, turns, hunger, settlements, ruins and siege passed.")
+        print("Race bonuses, markets, recruitment, turns, hunger, settlements, ruins, siege and solo play with and without bonuses passed.")
 
 
 if __name__ == "__main__":
