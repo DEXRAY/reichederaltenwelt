@@ -1,7 +1,8 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.6';
+  const version = '1.7';
+  const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const reignLength = (count) => (count === 2 ? 3 : 2);
   const firstVictory = 10;
@@ -458,6 +459,9 @@ const World = (() => {
   function create(config, board = map(config.length), gloryTarget = target, soloBonuses = false) {
     check(Number.isSafeInteger(gloryTarget) && gloryTarget > 0, 'Ungültiges Ruhmziel.');
     check(config.length >= 1 && config.length <= 6 && config.length === board.homes.length);
+    check(!config[0].computer, 'Der erste Platz gehört einem menschlichen Spieler.');
+    for (const seat of config)
+      check(!seat.computer || Object.hasOwn(difficulties, seat.computer), 'Ungültige Spielstärke.');
     const g = {
       ...structuredClone(board),
       target: gloryTarget,
@@ -470,11 +474,12 @@ const World = (() => {
       history: [],
       handoff: null,
       win: null,
-      players: config.map(({ name, race }, id) => ({
+      players: config.map(({ name, race, computer }, id) => ({
         ...turnDefaults(),
         id,
         name,
         race,
+        computer: computer || null,
         home: board.homes[id],
         pos: board.vertices[board.homes[id]].cells[1],
         bag: initialStock(races[race]),
@@ -1158,9 +1163,9 @@ const World = (() => {
         defense.total +
         (attack.vsMonsters ? ' · darin +' + attack.vsMonsters + ' gegen Monster' : '') +
         (won !== result.won ? ' · Schicksalswende' : '') +
-        '. Verluste bei dir: ' +
+        '. Eigene Verluste · ' +
         armyText(ours, p) +
-        '. Gegenseite: ' +
+        '. Gegenseite · ' +
         armyText(theirs, other) +
         '.',
     };
@@ -1275,6 +1280,15 @@ const World = (() => {
     }
     for (const [k, n] of Object.entries(offered)) {
       check(p.bag[k] >= n, 'Dir fehlen ' + (n - p.bag[k]) + ' ' + goods[k] + '.');
+    }
+    if (other?.computer) {
+      // Evaluate consent here so previews, local play and the online host agree.
+      const { give, take, amount, receive } = cmd;
+      const reserve = take === 'food' ? supply(other) : 0;
+      const available = other.bag[take] - reserve;
+      const useful = Math.min(amount, capacity(g, other).goods - other.bag[give]);
+      const fair = useful >= receive && (useful > receive || other.bag[give] < available);
+      check(available >= receive && fair, other.name + ' lehnt ab. Biete mehr oder eine knappere Ware an.');
     }
     return { other, offered, requested };
   }
@@ -1456,6 +1470,7 @@ const World = (() => {
     costs,
     villageCost,
     version,
+    difficulties,
     target,
     firstVictory,
     reignLength,

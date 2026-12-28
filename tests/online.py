@@ -212,6 +212,57 @@ def contested_road(host, guest):
     assert game["players"][0] == before
 
 
+def computer_game(new_page):
+    host, guest = new_page(), new_page()
+    click(host, "online")
+    click(host, "online-create")
+    code = host.locator(".room-code strong").inner_text()
+    join(guest, code)
+    ready(guest, "Lena", 2)
+    assert guest.locator("[data-do=online-computer]").count() == 0
+    host.locator(".add-computer").click()
+    host.select_option("#computer-level", "easy")
+    host.select_option("#computer-race", "4")
+    click(host, "online-computer-save")
+    expect(guest.locator(".room-seats")).to_contain_text("Schattenelfen · KI Leicht")
+    host.locator(".room-seat [data-do=online-computer]").click()
+    host.select_option("#computer-level", "hard")
+    click(host, "online-computer-save")
+    expect(guest.locator(".room-seats")).to_contain_text("Schattenelfen · KI Schwer")
+    host.locator(".add-computer").click()
+    click(host, "online-computer-save")
+    host.locator(".room-seat [data-do=online-computer]").last.click()
+    click(host, "online-remove")
+    expect(guest.locator(".room-seat")).to_have_count(3)
+    ready(host, "Nils", 0)
+    click(host, "online-start")
+    expect(guest.locator(".online-bar")).to_contain_text("0/3 fertig")
+    # Restart the host after the automatic harvest and continue the same seat.
+    host.wait_for_function("JSON.parse(localStorage['reiche-online']).room.game.players[2].used.length > 0")
+    host.reload()
+    click(host, "online-resume")
+    expect(host.locator(".open-turns")).to_contain_text("Nils, Lena", timeout=25000)
+    expect(guest.locator(".online-bar")).to_contain_text("1/3 fertig", timeout=25000)
+    game = host_game(host)
+    assert game["round"] == 1
+    assert game["players"][2]["computer"] == "hard"
+    assert game["players"][2]["used"].count("harvest") == 1
+    assert all(p["ap"] == 2 for p in game["players"][:2])
+    click(guest, "online-roster")
+    expect(guest.locator("dialog")).to_contain_text("KI Schwer")
+    click(guest, "close")
+    click(guest, "pass")
+    command(guest, "pass")
+    expect(host.locator(".online-bar")).to_contain_text("2/3 fertig")
+    click(host, "pass")
+    command(host, "pass")
+    expect(guest.locator(".season")).to_contain_text("Runde 2")
+    click(guest, "history")
+    expect(guest.locator("dialog")).to_contain_text("Computer 1 – Ernte")
+    host.close()
+    guest.close()
+
+
 def offline_tabs(new_page):
     host = new_page("offline")
     click(host, "online")
@@ -249,9 +300,10 @@ def main():
             return page
 
         online(new_page)
+        computer_game(new_page)
         offline_tabs(new_page)
         assert not errors, errors
-        print("WebRTC, lobby, versions, trade, late harvest, waiting, rejoining and offline tabs passed.")
+        print("WebRTC, lobby, versions, trade, late harvest, waiting, rejoining, computer players and offline tabs passed.")
 
 
 if __name__ == "__main__":

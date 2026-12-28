@@ -13,11 +13,27 @@
 
 **Rangboni** bringen je 2 Ruhm für die alleinige Führung in einer Kategorie. Dafür brauchst du mindestens 4 Straßen, 100 Truppenstärke ohne Helden und Boni oder 6 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Solo kannst du unter **Rangboni aktivieren** dieselben Schwellen nutzen. Die Option ist standardmäßig aus.
 
+### Mit Computerspielern spielen
+
+**Hotseat** · Wähle unter **Lokal** mindestens zwei Plätze aus. Platz 1 ist für dich reserviert. Ab Platz 2 kannst du unter **Spielertyp** für jeden Platz einen Menschen oder einen Computer mit eigener Spielstärke wählen. Name und Volk sind frei wählbar. Computer ziehen automatisch. Die nächste Übergabe zeigt alle ausgeführten Computerzüge zum Aufklappen.
+
+**Online** · Der Host wählt im Raum **+ Computer hinzufügen**, legt Volk und Spielstärke fest und bestätigt mit **Computer hinzufügen**. Über **Ändern** kann er den Platz bis zum Start bearbeiten oder entfernen. Computer sind sofort bereit. Auch ein Host allein kann gegen Computer spielen. Insgesamt stehen sechs Plätze für Menschen und Computer zur Verfügung.
+
+| Spielstärke | Spielweise |
+| --- | --- |
+| Leicht | Probiert verschiedene bezahlbare Aktionen aus und wählt die Ernte zufällig. |
+| Mittel | Stimmt die Ernte auf geplante Aktionen ab, erschließt neue Gebiete und schätzt vor Kämpfen die Stärke der Gegner ein. |
+| Schwer | Berücksichtigt zusätzlich Versorgung und Marktgeschäfte, greift gezielt führende Reiche an und plant Feldzüge gegen verwundbare Hauptstädte. |
+
+Alle haben dieselben Startbedingungen für ihr Volk, Kosten, Aktionspunkte und Würfelchancen. Computer prüfen Handelsangebote selbst und behalten Nahrung für den Unterhalt zurück. Ihre Spielstärke siehst du in der Spielerübersicht, ihre Aktionen in der Chronik.
+
+Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den aktuellen Stand. Sind alle Menschen fertig, ziehen die übrigen Computer schneller. Beim Wiedereinstieg bleiben ihre Spielstärken und die bereits verbrauchten Aktionen erhalten.
+
 ### Online spielen
 
 1. Der Host wählt **Online spielen**, legt das Ruhmziel fest und klickt auf **Raum eröffnen**. Er teilt den vierstelligen Code mit den Mitspielern. Auch eine führende Null gehört dazu.
-2. Alle anderen geben diesen Code unter **Mit Code beitreten** ein. Jeder wählt selbst einen Spitznamen und sein Volk und bestätigt mit **Bereit**. Über **Auswahl ändern** lässt sich die Wahl wieder öffnen.
-3. Der Host startet, sobald alle 2 bis 6 Spieler verbunden und bereit sind. Vor dem Start kann er verwaiste Plätze entfernen. Danach bleiben die Plätze für den Wiedereinstieg reserviert.
+2. Alle anderen menschlichen Spieler geben diesen Code unter **Mit Code beitreten** ein. Jeder wählt selbst einen Spitznamen und sein Volk und bestätigt mit **Bereit**. Über **Auswahl ändern** lässt sich die Wahl wieder öffnen.
+3. Der Host kann über **+ Computer hinzufügen** weitere Plätze besetzen. Er startet, sobald alle 2 bis 6 Spieler verbunden und bereit sind. Vor dem Start kann er verwaiste Plätze entfernen. Danach bleiben die Plätze für den Wiedereinstieg reserviert.
 4. Alle ziehen gleichzeitig. Der Host erstellt die Karte, würfelt die Ergebnisse aus und prüft jede Aktion in der Reihenfolge, in der sie bei ihm eintrifft. Wenn zwei Reiche dieselbe Straße planen, erhält der zweite Spieler eine Nachricht und behält Holz und Aktionspunkt. Über **Handel** in der oberen Leiste könnt ihr Angebote annehmen, ablehnen oder zurückziehen.
 5. Hast du nach deiner zweiten Aktion noch keine Ernte genutzt, wählst du **Jetzt ernten** oder **Ohne Ernte beenden**. Wenn du bereits geerntet hast, ist dein Zug automatisch fertig. Über **Runde beenden** kannst du früher passen. Oben siehst du, wie viele fertig sind und wer noch zieht. Über den Raumcode öffnest du die vollständige Liste. Karte, Chronik und Übersichten bleiben zugänglich, während du wartest. Erst wenn alle fertig sind, folgen Versorgung, Siegprüfung und gegebenenfalls die nächste Runde.
 
@@ -137,6 +153,7 @@ Die Startseite zeigt unter dem Startmenü die Spielversion und den Zeitstempel i
 - `node --test` prüft die Spielregeln und die Host-Logik mit Node.js 20 oder neuer.
 - `python3 tests/browser.py` prüft die Einzeldatei in Chromium, unter anderem in einer eingebetteten Ansicht ohne Formularrechte. Dafür sind Python Playwright und Chromium erforderlich.
 - `python3 tests/online.py` öffnet getrennte Chromium-Profile und einen lokalen PeerServer. Mit `npm install --prefix /tmp/reiche-peer peer@1.0.2` lässt sich der Server separat installieren. Starte den Test dann mit `PEERJS_BIN=/tmp/reiche-peer/node_modules/.bin/peerjs python3 tests/online.py`. Bei eingeschränkten WebRTC-Netzen kann `PEER_ICE` eine JSON-Liste lokaler TURN-Server angeben.
+- `computer.js` plant die Züge der Computerspieler und teilt die Bewertung von Bauplätzen mit `scripts/balance.js`.
 - `room.js` regelt Plätze, Aktionen und Antworten des Hosts. `network.js` verbindet die Browser über [PeerJS 1.5.5](vendor/peerjs.min.js) und verwaltet den Wiedereinstieg. Für einen eigenen PeerServer lässt sich in `index.html` beispielsweise `<meta name="peer-server" content="https://spiel.example.org/peerjs/">` setzen. `peer-ice` akzeptiert eine JSON-Liste von `RTCIceServer`-Einträgen. Angaben im HTML sind öffentlich.
 - `node scripts/export.js > Reiche-der-Alten-Welt.html` erzeugt eine einzelne, offline spielbare Datei.
 - Die Regeln stehen in `game.js`, die Oberfläche in `app.js` und `style.css`, die Kartengrafiken in `art.js`. Die lokalen Schriften [Cinzel](assets/Cinzel-LICENSE.txt) und [Source Sans 3](assets/SourceSans-LICENSE.txt) stehen unter der SIL Open Font License.

@@ -1,5 +1,5 @@
 // The host is the sole writer. Neither the seat number nor dice come from a command.
-const Room = ((W) => {
+const Room = ((W, AI) => {
   'use strict';
   function requireValid(condition, message = 'Ungültige Anfrage.') {
     if (!condition) throw new Error(message);
@@ -7,6 +7,8 @@ const Room = ((W) => {
   function checkVersion(version) {
     requireValid(version === W.version, 'Andere Spielversion. Bitte alle das Spiel neu laden.');
   }
+  const connectedSeat = (m, links) => m.token === null || !!m.computer || links.has(m.token);
+  const humanSeat = (room, token) => room.members.findIndex((m) => !m.computer && m.token === token);
   function seat(token, id) {
     return {
       token,
@@ -37,7 +39,7 @@ const Room = ((W) => {
     requireValid(hello.session === room.session, 'Der Code gehört inzwischen zu einer anderen Partie.');
     const { token } = hello;
     requireValid(typeof token === 'string' && /^[a-f0-9]{32}$/.test(token));
-    const known = room.members.findIndex((m) => m.token === token);
+    const known = humanSeat(room, token);
     if (known >= 0) return known;
     requireValid(!room.game, 'Diese Partie läuft schon. Nutze den Wiedereinstieg im ursprünglichen Browser.');
     requireValid(room.members.length < 6, 'Der Raum ist voll.');
@@ -48,7 +50,7 @@ const Room = ((W) => {
   }
   // Seats and acknowledgements are private. Only send the recipient's receipt, never any token.
   function snapshot(room, token, connected) {
-    const id = room.members.findIndex((m) => m.token === token);
+    const id = humanSeat(room, token);
     requireValid(id >= 0);
     const { version, session, code, target, game, revision } = room;
     return {
@@ -63,7 +65,8 @@ const Room = ((W) => {
         name: m.name,
         race: m.race,
         ready: m.ready,
-        connected: !m.token || connected.has(m.token),
+        computer: m.computer,
+        connected: connectedSeat(m, connected),
       })),
       receipt: room.members[id].receipt,
       offers: room.offers.filter((o) => o.from === id || o.to === id),
@@ -82,18 +85,40 @@ const Room = ((W) => {
         Object.assign(me, { name: name.trim(), race, ready });
         break;
       }
+      case 'computer': {
+        requireValid(id === 0, 'Nur der Host kann Computerspieler verwalten.');
+        const { computer, race, id: slot } = request;
+        requireValid(
+          typeof computer === 'string' && Object.hasOwn(W.difficulties, computer),
+          'Ungültige Spielstärke.',
+        );
+        requireValid(Number.isInteger(race) && W.races[race], 'Ungültiges Volk.');
+        if (slot == null) {
+          requireValid(room.members.length < 6, 'Der Raum ist voll.');
+          let number = 1;
+          while (room.members.some((m) => m.name === 'Computer ' + number)) number++;
+          room.members.push({ name: 'Computer ' + number, computer, race, ready: true });
+        } else {
+          const member = room.members[slot];
+          requireValid(Number.isInteger(slot) && member?.computer, 'Ungültiger Computerplatz.');
+          Object.assign(member, { computer, race });
+        }
+        break;
+      }
       case 'remove': {
         requireValid(id === 0 && Number.isInteger(request.id) && request.id > 0);
         const member = room.members[request.id];
-        requireValid(member && !connected.has(member.token), 'Dieser Spieler ist wieder verbunden.');
+        requireValid(
+          member && (member.computer || !connected.has(member.token)),
+          'Dieser Spieler ist wieder verbunden.',
+        );
         room.members.splice(request.id, 1);
         break;
       }
       case 'start': {
         requireValid(id === 0, 'Nur der Host kann starten.');
         requireValid(
-          room.members.length >= 2 &&
-            room.members.every((m) => m.ready && (!m.token || connected.has(m.token))),
+          room.members.length >= 2 && room.members.every((m) => m.ready && connectedSeat(m, connected)),
           'Mindestens zwei Spieler müssen verbunden und alle bereit sein.',
         );
         const g = W.create(room.members, W.map(room.members.length, random), room.target);
@@ -156,15 +181,17 @@ const Room = ((W) => {
         requireValid(actor.ap > 0 && !actor.used.includes('trade'), 'Handel nicht mehr möglich.');
         const { other } = W.quoteTrade(current, actor, cmd);
         requireValid(!other.done && other.ap > 0, 'Der Handelspartner hat bereits abgeschlossen.');
-        requireValid(!room.offers.some((o) => o.from === id), 'Du hast schon ein offenes Angebot.');
-        const { give, take, amount, receive, partner } = cmd;
-        room.offers.push({
-          id: id + '-' + request.seq,
-          from: id,
-          to: other.id,
-          cmd: { type: 'trade', partner, give, take, amount, receive },
-        });
-        return { message: 'Handelsangebot gesendet.' };
+        if (!other.computer) {
+          requireValid(!room.offers.some((o) => o.from === id), 'Du hast schon ein offenes Angebot.');
+          const { give, take, amount, receive, partner } = cmd;
+          room.offers.push({
+            id: id + '-' + request.seq,
+            from: id,
+            to: other.id,
+            cmd: { type: 'trade', partner, give, take, amount, receive },
+          });
+          return { message: 'Handelsangebot gesendet.' };
+        }
       }
     }
     // Discard the whole candidate on failure, including costs, dice effects and action points.
@@ -191,7 +218,7 @@ const Room = ((W) => {
     checkVersion(room.version);
     checkVersion(request.version);
     requireValid(request.session === room.session);
-    const id = room.members.findIndex((m) => m.token === token);
+    const id = humanSeat(room, token);
     requireValid(id >= 0);
     const me = room.members[id];
     const { seq } = request;
@@ -209,6 +236,28 @@ const Room = ((W) => {
     room.revision++;
     return true;
   }
-  return { create, join, dispatch, snapshot, checkVersion, intent };
-})(typeof module === 'undefined' ? World : require('./game.js'));
+  // Only the host schedules moves. Derive the order from saved actions so a reload
+  // can continue an incomplete round without saving timers or a second queue.
+  function nextComputer(room) {
+    if (!room.game || room.game.win) return;
+    return room.game.players
+      .filter((p) => p.computer && !p.done)
+      .sort((a, b) => a.used.length - b.used.length)[0];
+  }
+  function playComputer(room, random = Math.random) {
+    checkVersion(room.version);
+    const p = nextComputer(room);
+    if (!p) return false;
+    const g = { ...room.game, active: p.id };
+    const cmd = AI.choose(g, random);
+    cmd.intent = intent(g, cmd);
+    action(room, p.id, { kind: 'act', round: g.round, cmd }, random);
+    room.revision++;
+    return true;
+  }
+  return { create, join, dispatch, snapshot, checkVersion, intent, nextComputer, playComputer };
+})(
+  typeof module === 'undefined' ? World : require('./game.js'),
+  typeof module === 'undefined' ? Computer : require('./computer.js'),
+);
 if (typeof module !== 'undefined') module.exports = Room;

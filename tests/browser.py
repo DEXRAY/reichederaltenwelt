@@ -590,6 +590,54 @@ def release_stamp(page, html):
     assert release.is_visible()
 
 
+def computer_players(page):
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.locator('[data-do=count][data-key="4"]').click()
+    assert page.locator('[data-computer]').count() == 3
+    for i, level in enumerate(["easy", "medium", "hard"], 1):
+        page.select_option(f'[data-computer="{i}"]', level)
+    page.select_option('[data-race="3"]', "4")
+    page.fill('[data-seat="2"]', "Erika")
+    page.select_option('[data-computer="2"]', "")
+    assert page.input_value('[data-seat="2"]') == "Erika"
+    page.select_option('[data-computer="2"]', "medium")
+    page.locator('[data-do=count][data-key="1"]').click()
+    assert not page.locator('[data-computer]').count()
+    page.locator('[data-do=count][data-key="4"]').click()
+    click(page, "start")
+    g = state(page)
+    assert [p["computer"] for p in g["players"]] == [None, "easy", "medium", "hard"]
+    assert g["players"][3]["race"] == 4
+    click(page, "trade")
+    page.select_option('[name=partner]', "1")
+    page.select_option('[name=give]', "gold")
+    page.select_option('[name=take]', "food")
+    page.fill('[name=amount]', "2")
+    assert "Computer stimmt zu" in page.locator("#deal button").inner_text()
+    page.locator("#deal button").click()
+    assert "Handel abgeschlossen" in page.locator("#modal-heading").inner_text()
+    click(page, "close")
+    click(page, "pass")
+    command(page, "pass")
+    assert page.locator(".curtain h2").inner_text() == "Spieler 1"
+    assert state(page)["round"] == 2
+    page.locator(".computer-reports summary").click()
+    assert "Erika" in page.locator(".computer-reports").inner_text()
+    after = state(page)
+    page.reload()
+    click(page, "resume")
+    assert state(page) == after
+    click(page, "ready")
+    click(page, "overview")
+    for level in ["Leicht", "Mittel", "Schwer"]:
+        assert "KI " + level in page.locator("dialog").inner_text()
+    click(page, "close")
+    click(page, "history")
+    assert "Computer 4" in page.locator("dialog").inner_text()
+    click(page, "close")
+
+
 def incompatible_saves(page):
     # A previous release never reaches the game. Keep both records intact until replacement.
     for count in (1, 2):
@@ -621,7 +669,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.6 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.7 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
@@ -636,9 +684,10 @@ def main():
         solo_bonuses(page)
         overview(page)
         dashboard(page)
+        computer_players(page)
         incompatible_saves(page)
         assert not errors, errors
-        print("Markets, turns, settlements, magic, supply, combat, victory, solo play, player overview and turn log passed.")
+        print("Markets, turns, settlements, magic, supply, combat, victory, solo play, computer turns, player overview and turn log passed.")
 
 
 if __name__ == "__main__":

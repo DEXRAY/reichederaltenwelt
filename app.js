@@ -31,6 +31,16 @@
       (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
     );
   const name = (p) => esc(p.name);
+  const computerLabel = (p) => (p.computer ? ' · KI ' + W.difficulties[p.computer] : '');
+  const levels = (selected, prefix = '') =>
+    Object.entries(W.difficulties)
+      .map(
+        ([key, title]) =>
+          `<option value="${key}" ${selected === key ? 'selected' : ''}>${prefix}${title}</option>`,
+      )
+      .join('');
+  const defaultName = (i, computer) => (computer ? 'Computer ' : 'Spieler ') + (i + 1);
+
   const player = () => game.players[game.active];
   const btn = (act, body, key = '', cls = '', disabled = false, title = '') =>
     `<button type="button" class="${cls}" data-do="${act}" data-key="${key}" ${disabled || blocked(act) ? 'disabled' : ''} ${title ? `title="${title}" aria-label="${title}"` : ''}>${body}</button>`;
@@ -160,6 +170,15 @@
               <label class="select-field"><select aria-label="Volk Spieler ${i + 1}" data-race="${i}" aria-describedby="race-${i}">
                 ${W.races.map((r, j) => `<option value="${j}" ${s.race === j ? 'selected' : ''}>${r.name}</option>`).join('')}
               </select>${icon('down')}</label>
+              ${
+                i === 0
+                  ? ''
+                  : `<label class="controller">Spielertyp
+                <select aria-label="Spielertyp Spieler ${i + 1}" data-computer="${i}">
+                  <option value="">Mensch</option>${levels(s.computer, 'Computer · ')}
+                </select>
+              </label>`
+              }
               <small class="race-info" id="race-${i}" aria-live="polite">${raceInfo(W.races[s.race])}</small>
             </div>`,
             )
@@ -245,6 +264,27 @@
     const bar = app.querySelector('.online-bar');
     if (bar) bar.innerHTML = onlineBar();
   }
+  function computerDialog(key) {
+    const { roster } = net.state;
+    const member = key === '' ? null : roster[Number(key)];
+    const race = member?.race ?? roster.length % W.races.length;
+    modal(
+      member ? name(member) : 'Computerspieler',
+      `
+      <div class="computer-settings">
+        <label>Spielstärke<select id="computer-level">${levels(member?.computer || 'medium')}</select></label>
+        <label>Volk<select id="computer-race">${W.races
+          .map((r, j) => `<option value="${j}" ${j === race ? 'selected' : ''}>${r.name}</option>`)
+          .join('')}</select></label>
+        <small id="computer-bonus">${raceInfo(W.races[race])}</small>
+        ${btn('online-computer-save', member ? 'Änderungen übernehmen' : 'Computer hinzufügen', key, 'primary')}
+        ${member ? btn('online-remove', 'Computer entfernen', key) : ''}
+      </div>`,
+    );
+    dialog.querySelector('#computer-race').onchange = (e) => {
+      dialog.querySelector('#computer-bonus').innerHTML = raceInfo(W.races[Number(e.target.value)]);
+    };
+  }
   function roomScreen() {
     document.body.className = 'online-room';
     const state = net.state;
@@ -285,14 +325,17 @@
           ${roster
             .map(
               (m, i) => `<div class="room-seat">${crest(i)}
-            <div>${name(m)}${i === id ? ' (du)' : ''}<small>${i === 0 ? 'Host · ' : ''}${m.ready ? W.races[m.race].name : 'Wählt ein Volk'}</small></div>
+            <div>${name(m)}${i === id ? ' (du)' : ''}<small>${i === 0 ? 'Host · ' : ''}${m.ready ? W.races[m.race].name : 'Wählt ein Volk'}${computerLabel(m)}</small></div>
             ${
-              !m.connected && net.host
-                ? btn('online-remove', 'Entfernen', i, '', busy)
-                : `<span class="${!m.connected ? 'short' : m.ready ? 'good' : 'muted'}">${!m.connected ? 'Offline' : m.ready ? 'Bereit' : 'Offen'}</span>`
+              m.computer && net.host
+                ? btn('online-computer', icon('edit') + 'Ändern', i, '', busy)
+                : !m.connected && net.host
+                  ? btn('online-remove', 'Entfernen', i, '', busy)
+                  : `<span class="${!m.connected ? 'short' : m.ready ? 'good' : 'muted'}">${!m.connected ? 'Offline' : m.ready ? 'Bereit' : 'Offen'}</span>`
             }</div>`,
             )
             .join('')}
+          ${net.host && roster.length < 6 ? btn('online-computer', '+ Computer hinzufügen', '', 'add-computer', busy) : ''}
           <small>${net.host ? 'Teile den Code mit deinen Mitspielern. Sobald alle bereit sind, kannst du starten.' : 'Der Host startet die Partie, wenn alle bereit sind.'}</small>
           ${net.host ? btn('online-start', icon('swords') + 'Partie starten', '', 'primary', busy || roster.length < 2 || ready !== roster.length) : ''}
         </section>
@@ -377,7 +420,11 @@
           .map((p, i) =>
             row(
               name(p) + (i === 0 ? ' · Host' : ''),
-              (net.state.roster[i].connected ? 'Verbunden' : 'Offline') +
+              (p.computer
+                ? 'KI ' + W.difficulties[p.computer]
+                : net.state.roster[i].connected
+                  ? 'Verbunden'
+                  : 'Offline') +
                 ' · ' +
                 (p.done ? 'Runde beendet' : p.ap ? p.ap + ' AP' : 'Ernte offen'),
             ),
@@ -460,7 +507,18 @@
         sendOnline({ kind: 'ready', ...roomDraft, ready: !net.state.roster[net.state.id].ready });
         break;
       }
+      case 'online-computer':
+        computerDialog(key);
+        break;
+      case 'online-computer-save': {
+        const computer = dialog.querySelector('#computer-level').value;
+        const race = Number(dialog.querySelector('#computer-race').value);
+        dialog.close();
+        sendOnline({ kind: 'computer', id: key === '' ? null : Number(key), computer, race });
+        break;
+      }
       case 'online-remove':
+        dialog.close();
         sendOnline({ kind: 'remove', id: Number(key) });
         break;
       case 'online-start':
@@ -481,7 +539,7 @@
   function start() {
     oldSave = false;
     game = W.create(
-      seats.slice(0, count).map((s, i) => ({ ...s, name: s.name.trim() || 'Spieler ' + (i + 1) })),
+      seats.slice(0, count).map((s, i) => ({ ...s, name: s.name.trim() || defaultName(i, s.computer) })),
       board,
       Number(targetInput),
       soloBonuses,
@@ -507,6 +565,16 @@
       app.querySelector('#online-race-info').innerHTML = raceInfo(W.races[roomDraft.race]);
     }
     if (d.seat !== undefined) seats[d.seat].name = e.target.value;
+    if (d.computer !== undefined) {
+      const i = Number(d.computer),
+        seat = seats[i],
+        level = e.target.value;
+      if (!seat.name.trim() || seat.name === defaultName(i, seat.computer)) {
+        seat.name = defaultName(i, level);
+        app.querySelector(`[data-seat="${i}"]`).value = seat.name;
+      }
+      seat.computer = level;
+    }
     if (d.race !== undefined) {
       seats[d.race].race = Number(e.target.value);
       const race = W.races[e.target.value];
@@ -567,6 +635,10 @@
         break;
       case 'resume':
         game = W.restore(saved);
+        if (!game.win && player().computer) {
+          Computer.localTurns(game);
+          save();
+        }
         render();
         break;
       case 'close':
@@ -754,6 +826,7 @@
   }
   function curtain() {
     const { win, handoff } = game;
+    const reports = (win || handoff).computers;
     document.body.className = 'between';
     const p = win ? game.players[win.id] : player();
     app.innerHTML = `<section class="panel curtain">
@@ -767,6 +840,12 @@
       }
       ${win?.message && game.players[win.prev].used.at(-1) === 'attack' ? `<p class="result">${name(game.players[win.prev])} · ${esc(win.message)}</p>` : ''}
       ${((win || handoff).hunger || []).map((msg) => `<p class="danger">${esc(msg)}</p>`).join('')}
+      ${
+        reports?.length
+          ? `<details class="computer-reports"><summary>Computerzüge (${reports.length} Aktionen)</summary>
+        ${reports.map((r) => `<p><b>${name(game.players[r.id])}</b> · ${esc(r.message)}</p>`).join('')}</details>`
+          : ''
+      }
       ${crest(p.id)}
       <h2>${name(p)}${win ? ' gewinnt!' : ''}</h2>
       ${
@@ -802,6 +881,7 @@
         return;
       }
       message = W.act(game, cmd);
+      Computer.localTurns(game);
     } catch (error) {
       if (dialog.open) {
         let msg = dialog.querySelector('.error');
@@ -892,7 +972,7 @@
         const cells = visible
           .map(([id, , , value]) => `<td class="col-${id}">${value(p, towns, score)}</td>`)
           .join('');
-        return `<tr class="${p === player() && !game.win ? 'current' : ''}"><th scope="row" title="${name(p)} · ${W.races[p.race].name}">${crest(p.id)}<span>${name(p)}</span>${compact ? '' : '<small>' + W.races[p.race].name + '</small>'}</th>${cells}</tr>`;
+        return `<tr class="${p === player() && !game.win ? 'current' : ''}"><th scope="row" title="${name(p)} · ${W.races[p.race].name}${computerLabel(p)}">${crest(p.id)}<span>${name(p)}</span>${compact ? '' : '<small>' + W.races[p.race].name + computerLabel(p) + '</small>'}</th>${cells}</tr>`;
       })
       .join('');
     return `<table class="realms" aria-label="${compact ? 'Reiche im Vergleich' : 'Spielerübersicht'}"><thead><tr><th scope="col">Reich</th>${heads}</tr></thead><tbody>${rows}</tbody></table>`;
@@ -1003,7 +1083,7 @@
     modal(
       name(p),
       `
-      <h3>${r.hero} · ${r.role}</h3>
+      <h3>${r.hero} · ${r.role}${computerLabel(p)}</h3>
       <p>Stufe ${W.level(p)} · ${p.xp} EP · ${p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
       ${muted(r.name + ' · ' + r.bonus)}<p class="race-start">Startbonus ${bonusLine(r)}</p>
       ${stack(
@@ -1584,6 +1664,7 @@
         return;
       }
       const { offered, requested, other } = trade;
+      if (other?.computer) button.textContent = 'Computer stimmt zu · Tauschen';
       quote.innerHTML = Object.keys({ ...offered, ...requested })
         .map((k) => {
           const next = p.bag[k] - (offered[k] || 0) + (requested[k] || 0);
@@ -1592,7 +1673,7 @@
         .join('');
       button.disabled = false;
       button.onclick = () => {
-        if (market || net) return submit(cmd);
+        if (market || net || other?.computer) return submit(cmd);
         modal(
           'Handelsangebot',
           `<p>${name(other)}, nimmst du das Angebot von ${name(p)} an?</p>` +
@@ -1635,6 +1716,12 @@
         `
         <p>Jeder kann pro Runde zwei unterschiedliche Aktionen nacheinander ausführen. Jede kostet 1 Aktionspunkt (AP). Im Hotseat wechselt der Zug dann zum nächsten Spieler. Straßenbau, Dorfgründung, Ausbau und Gebäude sind eigene Aktionen. Jeder Kampf zählt als Angriff, auch über die Karte. Im Solomodus beginnst du nach der Rundenübersicht direkt deinen nächsten Zug. Passen beendet alle eigenen Aktionen dieser Runde.</p>
         <p>Haben alle gepasst oder keine AP mehr, folgen Unterhalt und Siegprüfung. Die Reihenfolge bleibt gleich. Die neue Runde beginnt mit der Produktion. Der Spielstand wird nach jeder Aktion lokal gespeichert, sofern der Browser es erlaubt.</p>`,
+      )}
+      ${chapter(
+        'Computerspieler',
+        `<p>Im Hotseat wählst du ab dem zweiten Platz unter „Spielertyp“ zwischen Mensch und Computer. Online fügt der Host Computer im Raum hinzu. Volk und Spielstärke können vor dem Start für jeden Computer einzeln festgelegt werden.</p>
+         <p>Leicht probiert unterschiedliche Aktionen aus. Mittel setzt Prioritäten für Ausbau, Forschung und Kämpfe. Schwer plant auch Marktgeschäfte und Feldzüge und reagiert gezielt auf Rivalen. Alle spielen mit denselben Kosten, Aktionspunkten und Würfelchancen. Computer prüfen Handelsangebote selbst und schützen ihre Nahrungsvorräte.</p>
+         <p>Im Hotseat ziehen Computer automatisch vor der nächsten Übergabe. Online führt der Host die Computerzüge aus. Ihre Aktionen stehen in der Chronik.</p>`,
       )}
       ${chapter(
         'Online spielen',

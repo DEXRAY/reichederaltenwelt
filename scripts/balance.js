@@ -11,56 +11,10 @@ function rng(seed) {
   };
 }
 const sum = (a) => a.reduce((x, y) => x + y, 0);
-const maxBy = (list, f) => {
-  let top,
-    best = -Infinity;
-  for (const x of list) {
-    const v = f(x);
-    if (v > best) {
-      top = x;
-      best = v;
-    }
-  }
-  return top;
-};
-const dist = (a, b) => Math.max(Math.abs(a.y - b.y) / 3, (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) / 3) / 2);
+const { maxBy, dist, extension, preferred } = require('../computer.js');
 const keys = Object.keys(W.goods);
 const strategies = ['build', 'study', 'magic', 'ruins', 'mix', 'rush', 'siege', 'guard'];
 const needs = (cost, bag) => Object.keys(cost).filter((k) => cost[k] > bag[k]);
-const towards = (g, k, e) => g.roads[e].ends.find((x) => x !== k);
-// Extend from any built settlement, favoring a legal site two edges away.
-function extension(g, p, opt) {
-  const v = g.vertices,
-    own = W.towns(g, p);
-  const known = new Set(own.flatMap((k) => v[k].cells));
-  const score = (k) =>
-    sum(
-      v[k].cells.map((i) => {
-        const c = g.cells[i],
-          weight = opt.weights[c.type] || 0;
-        return weight * (known.has(i) ? 0.38 : 1) * (c.roll ? 1 + (6 - Math.abs(7 - c.roll)) / 10 : 0);
-      }),
-    );
-  const sites = W.sites(g, p);
-  const ready = maxBy(sites, score);
-  if (ready) return { type: 'village', key: ready };
-  const roads = W.roads(g, p);
-  const choices = [];
-  for (const e of roads) {
-    for (const mid of g.roads[e].ends) {
-      if (v[mid].town || v[mid].roads.some((t) => g.roads[t].owner === p.id)) continue;
-      for (const f of v[mid].roads) {
-        if (f === e || g.roads[f].owner !== undefined) continue;
-        const k = towards(g, mid, f);
-        if (v[k].town || v[k].roads.some((t) => v[towards(g, k, t)].town)) continue;
-        choices.push([e, v[mid].roads.some((t) => v[towards(g, mid, t)].town) ? score(k) : 30 + score(mid)]);
-      }
-    }
-  }
-  const pick = maxBy(choices, (x) => x[1]);
-  const e = pick?.[0] || roads[0];
-  return e ? { type: 'road', edges: [e] } : null;
-}
 function vRoad(g, i) {
   return g.vertices['-5,-7'].roads.find((e) => g.roads[e].ends.includes(i ? '-4,-8' : '-5,-5'));
 }
@@ -156,7 +110,7 @@ function decide(g, p, opt) {
       (o) => -dist(pos, g.vertices[o.home]) - W.strength(o) / 100,
     );
     if (ts.length < 2 && opt.roads !== false) {
-      const c = extension(g, p, opt);
+      const c = extension(g, p, opt.weights);
       if (c) add(192, c, c.type === 'road' ? { wood: 1 } : W.villageCost(g, p));
     }
     if (!W.siegeReady(g, p)) {
@@ -299,7 +253,7 @@ function decide(g, p, opt) {
     const c =
       opt.fixed && W.roadCount(g, p) < 2
         ? { type: 'road', edges: [vRoad(g, W.roadCount(g, p))] }
-        : extension(g, p, opt);
+        : extension(g, p, opt.weights);
     if (c)
       add(
         ts.length < 3 && !rush ? (c.type === 'village' ? 171 : 150) : c.type === 'village' ? 120 : 108,
@@ -349,18 +303,6 @@ function decide(g, p, opt) {
   }
   return option.find((x) => W.enough(p, x.cost))?.cmd || { type: 'pass' };
 }
-const preferred = {
-  wood: 3,
-  stone: 3,
-  food: 1.6,
-  gold: 4,
-  ore: 3.5,
-  white: 1.7,
-  green: 1.3,
-  red: 0.5,
-  dark: 0.5,
-  blue: 0.5,
-};
 function run(seed, styles, races, opts = {}) {
   const n = styles.length;
   const board = W.map(n, rng(seed * 3019));

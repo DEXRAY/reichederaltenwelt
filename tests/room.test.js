@@ -204,3 +204,80 @@ test('only the recipient can accept a trade, and stocks are checked again at acc
   assert.equal(room.game.players[1].bag.wood, 5);
   assert.equal(room.offers.length, 0);
 });
+
+test('only the host manages computer seats in the lobby, up to six seats in total', () => {
+  const room = Room.create('0048', session, 24);
+  join(room, guest);
+  const add = { kind: 'computer', race: 2, computer: 'medium' };
+  assert.match(request(room, guest, add).error, /Host/);
+  assert.ok(request(room, null, { ...add, race: 100 }).error);
+  assert.ok(request(room, null, { ...add, computer: 'unknown' }).error);
+  assert.ok(request(room, null, { ...add, id: 1 }).error);
+  play(room, null, add);
+  play(room, null, { ...add, id: 2, computer: 'hard', race: 0 });
+  assert.ok(request(room, guest, { kind: 'remove', id: 2 }).error);
+  assert.ok(request(room, guest, { ...add, id: 2 }).error);
+  const seat = Room.snapshot(room, guest, new Set([guest])).roster[2];
+  assert.deepEqual(seat, { name: 'Computer 1', race: 0, computer: 'hard', ready: true, connected: true });
+  assert.throws(() => Room.snapshot(room, undefined, new Set([guest])));
+  play(room, null, { kind: 'remove', id: 2 });
+  for (let i = 0; i < 4; i++) play(room, null, add);
+  assert.match(request(room, null, add).error, /voll/);
+  assert.throws(() => join(room, third), /voll/);
+  play(room, null, ready('Host', 0));
+  play(room, guest, ready('Guest', 1));
+  play(room, null, start);
+  assert.ok(request(room, null, add).error);
+  assert.equal(room.game.players.length, 6);
+  assert.equal(Room.nextComputer(room).id, 2);
+});
+
+test('computer moves interleave with network players, survive host reload and wait for every human', () => {
+  let room = Room.create('0049', session, 24);
+  const random = require('../scripts/balance.js').rng(98);
+  play(room, null, { kind: 'computer', race: 2, computer: 'easy' });
+  join(room, guest);
+  play(room, null, { kind: 'computer', race: 3, computer: 'hard' });
+  play(room, null, ready('Host', 0));
+  play(room, guest, ready('Guest', 1));
+  assert.equal(Room.playComputer(room), false);
+  play(room, null, start);
+  assert.ok(Room.playComputer(room, random));
+  assert.deepEqual(room.game.players[1].used, ['harvest']);
+  play(room, guest, act('pass'));
+  room = JSON.parse(JSON.stringify(room));
+  assert.equal(join(room, guest), 2);
+  assert.equal(Room.nextComputer(room).id, 3);
+  const before = room.revision;
+  let steps = 0;
+  while (Room.playComputer(room, random)) assert.ok(++steps <= 7);
+  assert.equal(room.revision, before + steps);
+  assert.equal(room.game.round, 1);
+  assert.deepEqual(
+    room.game.players.map((p) => p.done),
+    [false, true, true, true],
+  );
+  assert.equal(room.game.players[1].used.filter((x) => x === 'harvest').length, 1);
+  assert.equal(room.game.players[0].ap, 2);
+  play(room, null, act('pass'));
+  assert.equal(room.game.round, 2);
+  assert.equal(room.game.active, 0);
+  assert.equal(Room.nextComputer(room).id, 1);
+  assert.ok(room.game.players.every((p) => p.ap === 2 && !p.done));
+});
+
+test('host can play with only a computer and its trade decisions do not leave pending offers', () => {
+  const room = Room.create('0099', session, 24);
+  play(room, null, { kind: 'computer', race: 3, computer: 'hard' });
+  play(room, null, ready('Host', 0));
+  play(room, null, start);
+  const offer = act('trade', { partner: '1', give: 'gold', amount: 1, take: 'food', receive: 2 });
+  assert.match(request(room, null, offer).error, /lehnt ab/);
+  offer.cmd.amount = 3;
+  play(room, null, offer);
+  assert.equal(room.offers.length, 0);
+  assert.equal(room.game.players[1].bag.gold, 5);
+  play(room, null, act('pass'));
+  for (let i = 0; i < 4 && room.game.round === 1; i++) Room.playComputer(room);
+  assert.equal(room.game.round, 2);
+});

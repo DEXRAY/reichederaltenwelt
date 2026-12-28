@@ -139,6 +139,7 @@ const Online = (() => {
     }
     close() {
       this.stopped = true;
+      clearTimeout(this.computerTimer);
       clearTimeout(this.retryTimer);
       clearTimeout(this.deadline);
       clearInterval(this.timer);
@@ -375,6 +376,23 @@ const Online = (() => {
       this.save();
       for (const conn of this.links.values()) this.sync(conn);
       this.update(structuredClone(Room.snapshot(room, null, this.links)), localRequest);
+      this.scheduleComputer();
+    }
+    scheduleComputer() {
+      if (!this.host || this.stopped) return;
+      const room = this.data.room;
+      if (!Room.nextComputer(room)) return;
+      const waiting = room.game.players.every((p) => p.computer || p.done);
+      if (this.computerTimer && (!waiting || this.computersAccelerated)) return;
+      this.computersAccelerated = waiting;
+      clearTimeout(this.computerTimer);
+      this.computerTimer = setTimeout(
+        () => {
+          this.computerTimer = null;
+          if (!this.stopped && Room.playComputer(room)) this.publish();
+        },
+        waiting ? 180 : 1600,
+      );
     }
     receiveGuest(conn, packet) {
       if (packet.type === 'reject') return this.fail(packet.message);

@@ -2320,3 +2320,64 @@ dialog.overview {
     margin-left: auto;
   }
 }
+
+/* Human and computer seats */
+.controller {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  color: var(--muted);
+  font-size: 0.9em;
+  margin: 0.12em 0;
+}
+.controller select,
+.computer-settings select {
+  appearance: auto;
+  padding-right: 0.4em;
+}
+.controller select {
+  width: min(65%, 13em);
+  height: 2.2em;
+}
+.controller:has(option:checked:not([value=''])) select {
+  border-color: var(--gold-line);
+  color: var(--gold);
+}
+.computer-settings,
+.computer-settings label {
+  display: grid;
+  gap: 0.5em;
+}
+.computer-settings {
+  gap: 1em;
+}
+.room-columns .add-computer {
+  color: var(--gold);
+  border-color: var(--gold-line);
+}
+.computer-reports {
+  width: 100%;
+  text-align: left;
+  font-size: 0.92em;
+  max-height: 35vh;
+  overflow: auto;
+}
+.computer-reports summary {
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .controller {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 901px) and (max-height: 750px) {
+  .lobby:has(.controller) {
+    padding-block: 0.5rem;
+    font-size: 15px;
+  }
+  .lobby:has(.controller) .game-modes {
+    margin-bottom: 0.7em;
+  }
+}
