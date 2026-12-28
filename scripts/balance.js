@@ -11,13 +11,10 @@ function rng(seed) {
   };
 }
 const sum = (a) => a.reduce((x, y) => x + y, 0);
-const { maxBy, dist, extension, preferred } = require('../computer.js');
+const { maxBy, dist, extension, preferred, placement } = require('../computer.js');
 const keys = Object.keys(W.goods);
 const strategies = ['build', 'study', 'magic', 'ruins', 'mix', 'rush', 'siege', 'guard'];
 const needs = (cost, bag) => Object.keys(cost).filter((k) => cost[k] > bag[k]);
-function vRoad(g, i) {
-  return g.vertices['-5,-7'].roads.find((e) => g.roads[e].ends.includes(i ? '-4,-8' : '-5,-5'));
-}
 function decide(g, p, opt) {
   const kind = opt.kind,
     bag = p.bag,
@@ -43,7 +40,7 @@ function decide(g, p, opt) {
   }
   const tower = W.maxTower(g, p);
   const spell = (n, key, index, enemy) => {
-    if (opt.spells === false || tower < W.requiredTower[key][index]) return;
+    if (opt.spells === false || tower < W.spellTower(p, key, index)) return;
     const cost = W.spellCost(p, key, index);
     if (W.enough(p, cost) && !enemy?.effects.barrier)
       add(n, { type: 'spell', key, index, enemy: enemy?.id }, cost);
@@ -241,7 +238,7 @@ function decide(g, p, opt) {
   if (opt.upgrades !== false) {
     for (const k of ts) {
       const t = g.vertices[k].town;
-      if (t.level < 3)
+      if (t.level < 3 && !W.upgradeProblem(g, p, k, t.level + 1))
         add(
           t.level === 1 ? (k === p.home ? 143 : 117) : magic && k === p.home && ts.length >= 3 ? 159 : 104,
           { type: 'upgrade', key: k },
@@ -250,10 +247,7 @@ function decide(g, p, opt) {
     }
   }
   if (opt.roads !== false && !used('road') && !used('village')) {
-    const c =
-      opt.fixed && W.roadCount(g, p) < 2
-        ? { type: 'road', edges: [vRoad(g, W.roadCount(g, p))] }
-        : extension(g, p, opt.weights);
+    const c = extension(g, p, opt.weights);
     if (c)
       add(
         ts.length < 3 && !rush ? (c.type === 'village' ? 171 : 150) : c.type === 'village' ? 120 : 108,
@@ -274,20 +268,21 @@ function decide(g, p, opt) {
   const goal = option.find((x) => x.priority >= 90 && x.cmd.type !== 'spell')?.cost || {};
   if (!used('harvest')) {
     const h = W.harvests(g, p);
+    const stock = (k) => bag[k === 'mana' ? W.races[p.race].mana : k];
     const cap = W.capacity(g, p);
     const key = maxBy(
       Object.keys(h),
       (k) =>
-        (bag[k] < (goal[k] || 0) ? 30 : 0) +
+        (stock(k) < (goal[k] || 0) ? 30 : 0) +
         (k === 'food' && bag.food < W.supply(p) ? 25 : 0) +
-        (bag[k] >= (k in W.goods ? cap.goods : cap.mana) ? -20 : 0) +
-        (tower === 3 && (k === 'white' || k === 'green') ? (magic ? 10 : 2) : 0) +
+        (stock(k) >= (k in W.goods ? cap.goods : cap.mana) ? -20 : 0) +
+        (tower === 3 && k === 'mana' ? (magic ? 10 : 2) : 0) +
         (h[k].total *
           ({ food: bag.food < 3 ? 2 : 0.6, wood: 1.55, stone: 1.4, gold: 1.5, ore: study ? 1.6 : 0.7 }[k] ||
             0.55)) /
-          (1 + bag[k] / 4),
+          (1 + stock(k) / 4),
     );
-    return { type: 'harvest', key };
+    if (key) return { type: 'harvest', key };
   }
   if (!used('trade')) {
     const reserve = { wood: 2, stone: 2, food: W.supply(p) + 1, ore: study ? 2 : 0, gold: 1, ...goal };
@@ -306,13 +301,16 @@ function decide(g, p, opt) {
 function run(seed, styles, races, opts = {}) {
   const n = styles.length;
   const board = W.map(n, rng(seed * 3019));
-  if (opts.edit) opts.edit(board);
+  const opening = rng(seed * 3017);
   const g = W.create(
     styles.map((name, i) => ({ name, race: races[i] })),
     board,
     W.target,
     !!opts.bonus,
+    opening,
   );
+  while (g.setup) W.act(g, placement(g, opening), opening);
+  if (opts.edit) opts.edit(g);
   const bots = styles.map((kind, i) => ({ kind, weights: preferred, ...opts, ...opts.seats?.[i] }));
   const trace = [],
     stats = styles.map(() => ({}));
@@ -440,23 +438,23 @@ function solo(n) {
   }
   console.table(rows);
 }
-// Change just one new hex at the first village, with identical roads and roll 8.
+// Change just one new hex at the second starting village, with identical roads and roll 8.
 // Keep the capital, dice streams and all other tiles unchanged for each seed.
 function biome(n) {
   const rows = [];
   for (const style of ['build', 'magic', 'ruins']) {
-    for (const type of Object.keys(W.resources)) {
+    for (const type of [...keys, 'mana']) {
       const games = Array.from({ length: n }, (_, t) =>
         run(1001 + t, [style], [t % 5], {
-          fixed: true,
-          edit(board) {
-            const home = board.vertices[board.homes[0]].cells;
-            const id = board.vertices['-4,-8'].cells.find((i) => !home.includes(i));
-            Object.assign(board.cells[id], { type, roll: 8, rank: undefined });
+          edit(g) {
+            const p = g.players[0],
+              home = g.vertices[p.home].cells;
+            const key = W.towns(g, p).find((k) => k !== p.home);
+            const id = g.vertices[key].cells.find((i) => !home.includes(i) && g.cells[i].roll);
+            Object.assign(g.cells[id], { type, roll: 8 });
           },
         }),
       );
-      if (games.some((g) => g.first[0] !== '-4,-8')) throw Error('Abweichender Ausbau');
       rows.push({
         style,
         type,

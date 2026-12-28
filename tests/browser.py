@@ -30,19 +30,36 @@ def load_state(page, g):
     click(page, "resume")
 
 
+def place(frame, key=None):
+    if key is not None:
+        frame.locator(f'.map [data-do=pick][data-key="{key}"]').click()
+    else:
+        click(frame, "pick")
+    click(frame, "pick")
+    command(frame, "place")
+
+
+def begin(page, keys):
+    # Pin only the first seat so later action scenarios are reproducible.
+    page.locator("#app").evaluate("el => { const w=el.ownerDocument.defaultView; const original=w.Math.random; w.Math.random=()=>{w.Math.random=original;return 0} }")
+    click(page,"start")
+    for key in keys:
+        place(page,key)
+
+
 def market(frame):
     race = frame.locator('[data-race="0"]')
     race.select_option(label="Schattenelfen")
-    assert "+2 Schattenmana" in frame.locator("#race-0").inner_text()
+    assert "+4 Schattenmana" in frame.locator("#race-0").inner_text()
     assert "+1 Stein" in frame.locator("#race-0").inner_text()
     assert "Schattenzauber" in frame.locator("#race-0").inner_text()
     race.select_option(label="Menschen")
     assert "+10 Kampfkraft" in frame.locator("#race-0").inner_text()
-    click(frame, "start")
+    begin(frame, ["-5,-5","5,5","5,-5","-5,5"])
     amounts = frame.locator(".stock .amount")
-    assert frame.locator(".stock-value small").all_text_contents() == ["/8"] * 5 + ["/5"] * 5
+    assert frame.locator(".stock-value small").all_text_contents() == ["/9"] * 5 + ["/5"] * 5
     before = list(map(int, amounts.all_text_contents()))
-    assert before == [4, 3, 5, 2, 3, 2, 2, 2, 4, 2]
+    assert before == [4, 3, 5, 2, 3, 0, 0, 0, 4, 0]
     click(frame, "trade")
     frame.locator('[name="give"]').select_option("wood")
     frame.locator('[name="take"]').select_option("wood")
@@ -58,6 +75,15 @@ def market(frame):
 
 
 def turns(page):
+    # Give both players known harvest types for the subsequent economic tests.
+    g = state(page)
+    for player in g["players"]:
+        for key, v in g["vertices"].items():
+            if v.get("town",{}).get("owner") == player["id"]:
+                for i, cell in enumerate(v["cells"]):
+                    g["cells"][cell].update(type=["wood","food","stone"][i] if key==player["home"] else "ore",
+                                             roll=5+i,rank=None,theme=None)
+    load_state(page, g)
     wood = state(page)["players"][0]["bag"]["wood"]
     click(page, "harvest")
     preview = page.locator("dialog .row").filter(has_text="Holz").locator(".harvest-stock").inner_text()
@@ -203,7 +229,7 @@ def mixed_recruitment_and_movement(page):
     p = g["players"][0]
     p.update(ap=2, used=[])
     dest = g["cells"][g["cells"][p["pos"]]["near"][0]]
-    dest.update(type="wood", roll=8)
+    dest.update(type="wood", roll=8,rank=None,theme=None)
     load_state(page, g)
     click(page, "move")
     page.locator(f'.map [data-do=cell][data-key="{dest["id"]}"]').click()
@@ -222,7 +248,6 @@ def magic(page):
     town = g["vertices"][p["home"]]["town"]
     town.update(level=3, tower=2, build=["tower", "market", "wall", "stable", "barracks", "range"])
     vertices = [v for v in g["vertices"].values() if not v.get("town")]
-    vertices[0]["town"] = dict(level=1, owner=p["id"], build=[])
     load_state(page, g)
     click(page, "stock")
     assert page.locator(".stock-value small").all_text_contents() == ["/11"] * 5 + ["/9"] * 5
@@ -230,6 +255,12 @@ def magic(page):
     assert "verfällt" in page.locator("dialog").inner_text()
     click(page, "close")
     click(page, "spell")
+    assert page.locator('dialog [data-do=spell][data-key=dark]').is_disabled()
+    assert page.locator('dialog [data-do=spell][data-key=red]').is_disabled()
+    page.locator('dialog [data-do=spell][data-key=green]').click()
+    assert "Magierturm III" in page.locator("dialog .row").filter(has_text="Wolfsrudel").inner_text()
+    assert not page.locator("dialog .row").filter(has_text="Lebensbaum").locator("button").count()
+    page.locator('dialog [data-do=spell][data-key=white]').click()
     spell = page.locator("dialog .row").filter(has_text="Göttliches Licht")
     assert "Magierturm III" in spell.inner_text() and spell.locator("button").is_disabled()
     click(page, "close")
@@ -297,7 +328,8 @@ def ruins(page):
     for participant in g["players"]:
         participant["bag"]["food"] = 10
     p = g["players"][0]
-    locked = next(c for c in g["cells"] if c.get("rank") == 3 and c.get("theme") == "undead")
+    locked = next(c for c in g["cells"] if c.get("rank") == 3)
+    locked["theme"] = "undead"
     p["pos"] = next(i for i in locked["near"] if i != g["players"][1]["pos"])
     load_state(page, g)
     click(page, "attack")
@@ -307,7 +339,8 @@ def ruins(page):
     assert "Nekromant (Kampfmagier)" in page.locator("dialog").inner_text()
     assert "Todesritter (Ritter)" in page.locator("dialog").inner_text()
     assert not page.locator('dialog [data-do=cmd]').count()
-    target = next(c for c in g["cells"] if c.get("rank") == 1 and c.get("theme") == "goblins")
+    target = next(c for c in g["cells"] if c.get("rank") == 1)
+    target["theme"] = "goblins"
     p["pos"] = next(i for i in target["near"] if i != g["players"][1]["pos"])
     p["army"][3] = 3
     p["army"][4] = 2
@@ -387,18 +420,32 @@ def solo(page):
     assert not page.locator("dialog").is_visible()
     assert goal.evaluate("el => !el.validity.valid")
     goal.fill("2")
-    click(page, "start")
-    assert page.locator(".score").inner_text() == "1/2"
+    click(page,"start")
+    place(page, "-5,-5")
+    page.reload()
+    click(page, "resume")
+    assert "Zweites Dorf" in page.locator(".side").inner_text()
+    click(page, "zoom")
+    assert page.locator(".atlas").evaluate("""el => {
+        const map = el.querySelector('.map').getBoundingClientRect()
+        return el.scrollWidth > el.clientWidth && map.left >= el.getBoundingClientRect().left - 1
+    }""")
+    click(page, "zoom")
+    click(page, "pick")
+    click(page, "reselect")
+    assert state(page)["setup"]["step"] == 1
+    place(page, "5,5")
+    assert page.locator(".score").inner_text() == "2/2"
     click(page, "pass")
     command(page, "pass")
     page.reload()
     click(page, "resume")
-    assert "1 / 2" in page.locator(".ranking").inner_text()
+    assert "2 / 2" in page.locator(".ranking").inner_text()
     click(page, "ready")
     click(page, "scores")
     assert "mindestens 2 Ruhm" in page.locator("dialog").inner_text()
     click(page, "close")
-    page.locator('.map [data-do=town]').click()
+    page.locator('.map [data-do=town]').first.click()
     command(page, "upgrade")
     click(page, "pass")
     command(page, "pass")
@@ -424,22 +471,24 @@ def solo_bonuses(page):
     page.locator('[data-do=count][data-key="1"]').click()
     assert checkbox.is_checked()
     page.get_by_label("Ruhmpunkte zum Sieg").fill("3")
-    click(page, "start")
-    assert page.locator(".score").inner_text() == "1/3"
+    begin(page, ["-5,-5","5,5"])
+    assert page.locator(".score").inner_text() == "2/3"
     g = state(page)
     g["round"] = 10
-    for edge in list(g["roads"].values())[:3]:
-        edge["owner"] = 0
+    cell=next(c for c in g["cells"] if c["points"][0]==g["players"][0]["home"])
+    edges=["/".join(sorted([a,b])) for a,b in zip(cell["points"],cell["points"][1:])]
+    for edge in edges[:3]:
+        g["roads"][edge]["owner"]=0
     load_state(page, g)
     click(page, "build")
     click(page, "road")
-    click(page, "pick")
+    page.locator(f'.map [data-do=pick][data-key="{edges[3]}"]').click()
     command(page, "road")
     page.reload()
     click(page, "resume")
-    assert page.locator(".score").inner_text() == "3/3"
+    assert page.locator(".score").inner_text() == "4/3"
     click(page, "scores")
-    assert "Größtes Straßennetz +2" in page.locator("dialog").inner_text()
+    assert "Längste Straße +2" in page.locator("dialog").inner_text()
     assert "Rangboni aktiv" in page.locator("dialog").inner_text()
     click(page, "close")
     click(page, "pass")
@@ -453,8 +502,16 @@ def solo_bonuses(page):
 def overview(page):
     page.reload()
     page.locator('[data-do=count][data-key="6"]').click()
-    click(page, "start")
+    begin(page, ["-5,-5","0,-10","5,-5","5,5","0,10","-5,5"]+[None]*6)
     g = state(page)
+    for k, v in g["vertices"].items():
+        if k not in g["homes"]:
+            v.pop("town",None)
+    for road in g["roads"].values():
+        road.pop("owner",None)
+    for home in g["homes"]:
+        for i, k in enumerate(g["vertices"][home]["cells"]):
+            g["cells"][k].update(type=["wood","food","stone"][i],roll=5+i,rank=None)
     first, second = g["players"][:2]
     first["name"] = "Alva <I>"
     first["xp"] = 6
@@ -609,7 +666,7 @@ def computer_players(page):
     page.locator('[data-do=count][data-key="1"]').click()
     assert not page.locator('[data-computer]').count()
     page.locator('[data-do=count][data-key="4"]').click()
-    click(page, "start")
+    begin(page, [None,None])
     g = state(page)
     assert [p["computer"] for p in g["players"]] == [None, "easy", "medium", "hard"]
     assert g["players"][3]["race"] == 4
@@ -673,7 +730,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.8 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.9 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

@@ -57,7 +57,14 @@ const Art = (() => {
     <path d="M0-22Q10-18 20-18L18 3Q16 15 0 23" fill="#260d19" opacity=".23"/>
     <path d="${emblems[i]}" fill-rule="evenodd" fill="#fff2c3" stroke="#744127" stroke-width=".6"/></svg>`;
   }
-  const gems = { red: '#f0673a', green: '#56d884', blue: '#46b7f9', white: '#fcf1ce', dark: '#ab7ae6' };
+  const gems = {
+    mana: '#88faf5',
+    red: '#f0673a',
+    green: '#56d884',
+    blue: '#46b7f9',
+    white: '#fcf1ce',
+    dark: '#ab7ae6',
+  };
   const goods = {
     wood: '<path fill="#9d5931" d="M1 13 14 3l5 3-2 5-11 9zM8 17l11-9 4 3-1 5-11 7z"/><path fill="#f3bf74" d="M1 13l5 1 2 4-2 2-4-2zM8 17l5 1 1 4-3 1-3-3z"/>',
     stone:
@@ -76,11 +83,7 @@ const Art = (() => {
     ore: ['#bfced1', '#6f929e'],
     gold: ['#efd080', '#c19050'],
     ruin: ['#dbd17c', '#90ae61'],
-    red: ['#e79659', '#ac4c3b'],
-    green: ['#c6e872', '#4cb580'],
-    blue: ['#87e2e8', '#388bb5'],
-    white: ['#fff0b0', '#daa96e'],
-    dark: ['#c2a2d4', '#805990'],
+    mana: ['#80dfe0', '#5370b5'],
     dragon: ['#bf8362', '#724751'],
   };
   const tree = (x, y, s) => use('fir', x, y, s);
@@ -178,35 +181,11 @@ const Art = (() => {
       <path d="M-29-34l13-4 16 6-11-1-2 7m-11 1 2 10" fill="none" stroke="#6b8440" stroke-width="3"/>
       ${rock(26, 18, 0.45) + rock(-22, 19, 0.43)}
     </g>
-    <g id="red" ${stroke}>
-      <path fill="#643f40" d="M-44 17-28 3-16-26 13-27 26 0 43 15 25 21-11 22z"/>
-      <path d="M-30 12-17-1-11-15-10-7-4-5-16 9M6-9 17 14 22 6 13-18" fill="#372f38"/>
-      <path fill="#ff712e" stroke="#ae2e20" d="M-36 17-19-2-15-25 13-27 19-9 29 1 20-2 11-15 4-7 8 12 1 0-3-13-8-20-15-1z"/>
-      <path fill="#ffe575" stroke="#941f21" d="M-16-24Q-6-31 13-27Q2-21-16-24"/>
-      <path fill="#f9d078" stroke="none" d="M-4-29q-17-12 1-17-5 7 4 8l5-7q4 11-10 16"/>
-    </g>
-    <g id="green" ${stroke}>
-      <path fill="#855038" d="M-21 19Q4 6-9-12l10-8 6 14 13-9Q-1 8 23 19L5 15 0 23-5 16z"/>
-      <path fill="#389b51" d="M-23-1a12 12 0 1 1 0-24q-2-11 12-10 6-13 21-3 14-2 14 13 13-3 12 12T15-4Q8 4 0-3q-11 11-23 2z"/>
-      <path fill="#a2d84a" stroke="none" d="M-33-10q0-12 13-13-2-13 11-10 4-12 20-2 9-1 11 10l-11-3Q6-15-3-23q-1 8-15 6z"/>
-      <path d="M-28 6v10m-5-5h10M10-19v12m-6-6h12M27 1v7m-4-3h8" stroke="#fffeb4" stroke-width="3"/>
-    </g>
-    <g id="blue">
+    <g id="mana">
       <ellipse cy="10" rx="41" ry="13" fill="#217aaa" stroke="#c1ffff" stroke-width="2"/>
       <g transform="translate(0 10) rotate(-35)">${use('crystal', -10, 3, 0.87)}</g>
       <g transform="translate(2 10) rotate(34)">${use('crystal', 9, -4, 0.92)}</g>
       ${use('crystal', -2, 11, 1.18) + use('crystal', 10, 16, 0.6)}
-    </g>
-    <g id="white" ${stroke}>
-      <circle r="20" cy="-19" fill="#ffdf53" stroke="#f8f8bd" stroke-width="4"/>
-      <path d="M-37 18H37L30 12H-30ZM-30-15 0-30 30-15Z" fill="#f8ecd0"/>
-      ${[-20, 0, 20].map((x) => use('pillar', x, 13, 0.83)).join('')}
-      <path d="M0-24l4 6h-8z" fill="#ffa025"/>
-    </g>
-    <g id="dark" ${stroke}>
-      <ellipse cy="14" rx="39" ry="9" fill="#694c82"/>
-      <path fill="#594055" d="M-28 17-8 4-11-6-24-10-34-21-18-14-23-31-9-12-5-23-14-39-3-32 6-46 2-28 10-31 2-10 19-19 28-37 26-21 37-22 6-1 12 9 28 16 4 12-4 21-8 13z"/>
-      <path stroke="#e2bbff" d="M-31-6q10 6-1 12 3-8 1-12M23-10q12 7-1 13l1-13" fill="#b965fb"/>
     </g>
     <g id="dragon" stroke="#402633" stroke-width="2" stroke-linejoin="round">
       <path fill="#dd5332" d="M-2 12Q-10-26-44-35q12 17 2 38 15-13 22 9L0 23 24 9Q30-6 43 4q-11-24 3-39Q16-30-2 12"/>
@@ -297,23 +276,29 @@ const Art = (() => {
       </g>
     </g>`;
   }
-  function board(g, mode = '') {
+  function board(g, mode = '', draft = null) {
     const game = !!g.players,
       p = game && g.players[g.active];
-    const moves = game ? World.reach(g, p) : [];
+    const moves = game && !g.setup ? World.reach(g, p) : [];
     const planning = mode === 'road' || mode === 'village';
     const targets =
-      mode === 'road'
-        ? World.roads(g, p)
-        : mode === 'village'
-          ? World.sites(g, p)
-          : mode === 'siege'
-            ? World.sieges(g, p)
-            : [];
+      mode === 'startSite'
+        ? World.startSites(g)
+        : mode === 'startRoad'
+          ? World.startRoads(g, draft)
+          : mode === 'road'
+            ? World.roads(g, p)
+            : mode === 'village'
+              ? World.sites(g, p)
+              : mode === 'siege'
+                ? World.sieges(g, p)
+                : [];
     // Corner 3 is directly below the roll. Reserve space for its roof and for a hero on this tile.
     const raisedLabel = (c) =>
       (c.roll || (c.rank && !c.cleared)) &&
-      (g.vertices[c.points[3]].town || (mode === 'village' && targets.includes(c.points[3])));
+      (g.vertices[c.points[3]].town ||
+        draft === c.points[3] ||
+        (mode === 'village' && targets.includes(c.points[3])));
     const coast = g.cells.map((c) => use('hex', ...pos(c))).join('');
     const land = g.cells
       .map((c) => {
@@ -347,7 +332,7 @@ const Art = (() => {
         ${mode === 'move' && !available && p.pos !== c.id ? '<use href="#hex" fill="#0b182c" opacity=".55"/>' : ''}
         <use href="#hex" class="glow" fill="transparent"/>`;
         const content =
-          game && (!mode || available)
+          game && !g.setup && (!mode || available)
             ? interactive('cell', c.id, label + (c.roll ? ' · ' + c.roll : ''), body)
             : body;
         return `<g transform="translate(${x} ${y})">${content}</g>`;
@@ -361,6 +346,17 @@ const Art = (() => {
         if (r.owner !== undefined) return line(10, '#361e1c') + line(6, colors[r.owner]);
         if (!targets.includes(k)) return '';
         const [a, b] = r.ends.map((end) => pos(g.vertices[end]));
+        if (mode === 'startRoad') {
+          const middle = r.ends[0] === draft ? 0.68 : 0.32;
+          const cx = a[0] + (b[0] - a[0]) * middle,
+            cy = a[1] + (b[1] - a[1]) * middle;
+          return interactive(
+            'pick',
+            k,
+            'Startstraße setzen',
+            line(13, '#5b3e1b') + line(8, '#ffe475') + marker(cx, cy) + line(28, 'transparent'),
+          );
+        }
         return interactive(
           'pick',
           k,
@@ -377,6 +373,19 @@ const Art = (() => {
         const [x, y] = pos(v),
           town = v.town;
         if (!town) {
+          if (mode === 'startSite' && targets.includes(k)) {
+            const names = v.cells
+              .map((i) => World.terrain[g.cells[i].type] + (g.cells[i].roll ? ' ' + g.cells[i].roll : ''))
+              .join(', ');
+            return interactive(
+              'pick',
+              k,
+              'Startdorf · ' + names,
+              `<circle cx="${x}" cy="${y}" r="23" fill="transparent"/><circle class="start-dot" cx="${x}" cy="${y}" r="7" stroke="#43281a" stroke-width="2.5" fill="#ffdb72"/>`,
+            );
+          }
+          if (draft === k)
+            return `<g transform="translate(${x} ${y})" style="color:${colors[p.id]}"><circle r="19" fill="#ffed6c" stroke="#fff4c2" stroke-width="2"/>${use('house', 0, 2, 0.75)}</g>`;
           if (mode !== 'village') return '';
           if (targets.includes(k)) return interactive('pick', k, 'Dorf gründen', marker(x, y));
           if (!v.roads.some((edge) => g.roads[edge].owner === p.id)) return '';
@@ -394,11 +403,11 @@ const Art = (() => {
             `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ffe14644" stroke="#fff38d" stroke-width="3"/>` +
               body,
           );
-        return !game || mode ? body : interactive('town', k, World.tier[town.level], body);
+        return !game || g.setup || mode ? body : interactive('town', k, World.tier[town.level], body);
       })
       .join('');
     const heroes =
-      game && !planning
+      game && !g.setup && !planning
         ? g.players
             .map((o) => {
               const cell = g.cells[o.pos];
@@ -420,7 +429,7 @@ const Art = (() => {
       </g>
       ${land}
       ${planning ? `<g fill="#061625" opacity=".34" pointer-events="none">${coast}</g>` : ''}
-      ${mode === 'road' ? `<g opacity=".58">${villages}</g>${lines}` : lines + villages}
+      ${mode === 'road' || mode === 'startRoad' ? `<g opacity="${mode === 'road' ? 0.58 : 1}">${villages}</g>${lines}` : lines + villages}
       ${heroes}</svg>`;
   }
   const compass = `<svg viewBox="-100 -100 200 200" class="compass">

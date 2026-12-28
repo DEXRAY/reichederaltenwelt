@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser import ROOT, click, command
+from browser import ROOT, click, command, place
 
 
 @contextmanager
@@ -93,6 +93,37 @@ def host_game(page):
     return page.evaluate("JSON.parse(localStorage['reiche-online']).room.game")
 
 
+def found(host, guest, resume=False):
+    click(host, "online-start")
+    expect(host.locator(".found-order")).to_be_visible()
+    while True:
+        game = host_game(host)
+        if not game["setup"]:
+            break
+        step = game["setup"]["step"]
+        if resume and step == 1:
+            guest.reload()
+            click(guest, "online-resume")
+            expect(guest.locator(".found-order")).to_be_visible(timeout=25000)
+            assert host_game(host)["setup"] == game["setup"]
+        player = game["players"][game["active"]]
+        if not player.get("computer"):
+            page = [host,guest][player["id"]]
+            expect(page.locator(".toolbar strong")).to_have_text(f"Gründung · {step+1}/{len(game['players'])*2}")
+            expect(page.locator(".start-dot").first).to_be_visible()
+            key=host.evaluate("""() => {
+                const g=JSON.parse(localStorage['reiche-online']).room.game;
+                const p=g.players[g.active], available=World.startSites(g);
+                const needs=p.home?'food':'wood';
+                return available.find(k=>g.vertices[k].cells.some(i=>g.cells[i].type===needs))
+            }""")
+            place(page, key)
+        host.wait_for_function("step => JSON.parse(localStorage['reiche-online']).room.game.setup?.step !== step",
+                               arg=step)
+    expect(guest.locator(".season")).to_be_visible()
+    assert all(p["home"] for p in game["players"])
+
+
 def online(new_page):
     host, guest = new_page(), new_page()
     click(host, "online")
@@ -110,7 +141,7 @@ def online(new_page):
     assert host.locator("[data-do=online-start]").is_disabled()
     assert guest.locator("[data-do=online-start]").count() == 0
     ready(host, "Alrik", 0)
-    click(host, "online-start")
+    found(host, guest)
     expect(guest.locator(".identity")).to_contain_text("Orks")
     expect(host.locator(".identity")).to_contain_text("Menschen")
     assert host_game(host)["target"] == 29
@@ -235,7 +266,7 @@ def computer_game(new_page):
     click(host, "online-remove")
     expect(guest.locator(".room-seat")).to_have_count(3)
     ready(host, "Nils", 0)
-    click(host, "online-start")
+    found(host, guest)
     expect(guest.locator(".online-bar")).to_contain_text("0/3 fertig")
     # Restart the host after the automatic harvest and continue the same seat.
     host.wait_for_function("JSON.parse(localStorage['reiche-online']).room.game.players[2].used.length > 0")
@@ -273,7 +304,7 @@ def offline_tabs(new_page):
     join(guest, code)
     ready(guest, "Gerda", 4)
     ready(host, "Rolf", 1)
-    click(host, "online-start")
+    found(host, guest, resume=True)
     expect(guest.locator(".online-bar")).to_contain_text("0/2 fertig")
     assert guest.evaluate("document.body.scrollWidth <= innerWidth")
     click(guest, "pass")

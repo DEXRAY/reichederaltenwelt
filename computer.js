@@ -23,6 +23,8 @@ const Computer = ((W) => {
       own = W.towns(g, p);
     const known = new Set(own.flatMap((k) => v[k].cells));
     const score = (k) =>
+      W.pioneer(g, p, k, known).fresh.length * 2 +
+      W.maxTier(g, p, k) +
       sum(
         v[k].cells.map((i) => {
           const c = g.cells[i],
@@ -60,12 +62,51 @@ const Computer = ((W) => {
     food: 1.6,
     gold: 4,
     ore: 3.5,
-    white: 1.7,
-    green: 1.3,
-    red: 0.5,
-    dark: 0.5,
-    blue: 0.5,
+    mana: 1.7,
   };
+
+  function placement(g, random = Math.random) {
+    const p = g.players[g.active],
+      sites = W.startSites(g);
+    const known = W.productiveFields(g, p);
+    const types = new Set([...known.keys()].map((i) => g.cells[i].type));
+    const easy = p.computer === 'easy',
+      hard = p.computer === 'hard';
+    const value = (k) =>
+      sum(
+        g.vertices[k].cells.map((id) => {
+          const c = g.cells[id];
+          if (!c.roll || known.has(id)) return 0;
+          const weight = {
+            wood: 3,
+            food: 3,
+            stone: 2.5,
+            gold: 2.6,
+            ore: 2.3,
+            mana: p.race === 4 ? 2.5 : 1.6,
+          }[c.type];
+          return weight * (1 + (6 - Math.abs(7 - c.roll)) / 5) * (types.has(c.type) ? 0.55 : 1);
+        }),
+      );
+    const key = maxBy(sites, (k) => {
+      const fields = g.vertices[k].cells.map((i) => g.cells[i]).filter((c) => c.roll);
+      const diversity = new Set(fields.map((c) => c.type)).size;
+      const space = p.home ? Math.min(5, dist(g.vertices[p.home], g.vertices[k])) : 0;
+      return value(k) + diversity + space + random() * (easy ? 12 : hard ? 0.25 : 4);
+    });
+    const edge = maxBy(W.startRoads(g, key), (e) => {
+      const mid = g.roads[e].ends.find((x) => x !== key);
+      if (g.vertices[mid].roads.some((r) => g.roads[r].owner === p.id)) return 25;
+      return Math.max(
+        0,
+        ...g.vertices[mid].roads.map((r) => {
+          const next = g.roads[r].ends.find((x) => x !== mid);
+          return next !== key && !W.villageProblem(g, next) ? value(next) : 0;
+        }),
+      );
+    });
+    return { type: 'place', key, edge };
+  }
 
   // Higher priorities win. Easy samples three options, medium adds variation and
   // hard takes the highest priority after accounting for food.
@@ -73,6 +114,7 @@ const Computer = ((W) => {
   function choose(g, random = Math.random) {
     const p = g.players[g.active];
     if (!p.computer || p.done || g.win) return null;
+    if (g.setup) return placement(g, random);
     const easy = p.computer === 'easy',
       hard = p.computer === 'hard';
     const used = (type) => p.used.includes(type);
@@ -102,7 +144,7 @@ const Computer = ((W) => {
     if (expansion?.type === 'road') plan(owned.length < 3 ? 136 : 79, expansion, { wood: 1 });
     for (const key of owned) {
       const town = g.vertices[key].town;
-      if (town.level < 3) {
+      if (town.level < 3 && !W.upgradeProblem(g, p, key, town.level + 1)) {
         const value = town.level === 1 ? (key === p.home ? 120 : 103) : 69;
         plan(value + (hard && race === 0 ? 9 : 0), { type: 'upgrade', key }, W.costs[town.level + 1]);
       }
@@ -167,7 +209,7 @@ const Computer = ((W) => {
       return fight.attack.total - fight.defense.total;
     };
     const spell = (priority, key, index, enemy) => {
-      if (tower < W.requiredTower[key][index] || enemy?.effects.barrier) return;
+      if (tower < W.spellTower(p, key, index) || enemy?.effects.barrier) return;
       const cost = W.spellCost(p, key, index);
       if (W.enough(p, cost)) plan(priority, { type: 'spell', key, index, enemy: enemy?.id }, cost);
     };
@@ -232,7 +274,8 @@ const Computer = ((W) => {
     const goal = plans.find((x) => Object.keys(x.cost).length)?.cost || {};
     // Cleared ruins are legal destinations but do not grant any resource.
     const deficit = (k) => Math.max(0, (goal[k] || 0) + (k === 'food' ? supply : 0) - (bag[k] || 0));
-    const need = (k) => deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k] || 0));
+    const need = (k) =>
+      deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k === 'mana' ? W.races[race].mana : k] || 0));
     if (canHarvest) {
       const key = maxBy(crops, (k) => need(k) * Math.min(harvests[k].total, 1 + deficit(k)));
       return { type: 'harvest', key };
@@ -279,8 +322,8 @@ const Computer = ((W) => {
       reports.push({ id: p.id, message });
     }
     if (handoff && g.handoff) Object.assign(g.handoff, { prev: handoff.prev, message: handoff.message });
-    (g.win || g.handoff).computers = reports;
+    if (g.win || g.handoff) (g.win || g.handoff).computers = reports;
   }
-  return { choose, localTurns, extension, dist, maxBy, preferred };
+  return { choose, localTurns, placement, extension, dist, maxBy, preferred };
 })(typeof module === 'undefined' ? World : require('./game.js'));
 if (typeof module !== 'undefined') module.exports = Computer;

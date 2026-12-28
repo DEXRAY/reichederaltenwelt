@@ -121,7 +121,7 @@ const Room = ((W, AI) => {
           room.members.length >= 2 && room.members.every((m) => m.ready && connectedSeat(m, connected)),
           'Mindestens zwei Spieler müssen verbunden und alle bereit sein.',
         );
-        const g = W.create(room.members, W.map(room.members.length, random), room.target);
+        const g = W.create(room.members, W.map(room.members.length, random), room.target, false, random);
         g.online = true;
         room.game = g;
         break;
@@ -160,6 +160,13 @@ const Room = ((W, AI) => {
     const current = room.game;
     requireValid(!current.win, 'Die Partie ist beendet.');
     requireValid(current.round === request.round, 'Diese Runde ist bereits vorbei.');
+    if (current.setup) {
+      requireValid(id === current.active, 'Ein anderes Reich setzt gerade sein Startdorf.');
+      requireValid(
+        request.kind === 'act' && request.cmd?.type === 'place',
+        'Zuerst werden die Startdörfer gesetzt.',
+      );
+    }
     const actor = current.players[id];
     requireValid(!actor.done, 'Du hast diese Runde bereits beendet.');
     let cmd = request.cmd,
@@ -200,7 +207,7 @@ const Room = ((W, AI) => {
     requireValid(cmd.intent === intent(g, cmd), 'Das Ziel hat sich geändert. Bitte wähle es erneut.');
     const attack = W.actionType(g, cmd) === 'attack';
     const message = W.act(g, cmd, random);
-    g.active = 0;
+    if (!g.setup) g.active = 0;
     room.game = g;
     room.offers = room.offers.filter(
       (o) =>
@@ -240,6 +247,10 @@ const Room = ((W, AI) => {
   // can continue an incomplete round without saving timers or a second queue.
   function nextComputer(room) {
     if (!room.game || room.game.win) return;
+    if (room.game.setup) {
+      const current = room.game.players[room.game.active];
+      return current.computer ? current : undefined;
+    }
     return room.game.players
       .filter((p) => p.computer && !p.done)
       .sort((a, b) => a.used.length - b.used.length)[0];

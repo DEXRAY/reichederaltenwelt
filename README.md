@@ -7,11 +7,12 @@
 ### Lokal spielen
 
 1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
-2. Wählt **Partie starten**. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Straßenbau, Dorfgründung, Siedlungsausbau und Gebäudebau sind jeweils eigene Aktionen. Jede Straße kostet 1 Holz und eine Aktion.
-3. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
-4. **Frühestens am Ende von Runde 10** kann ein Reich gewinnen, auch mit einem kleineren Ruhmziel. Solo genügt es, das Ziel zu erreichen. Im Mehrspielermodus muss dein Reich außerdem allein führen. Ein Militärsieg erfordert die Kontrolle über mehr als die Hälfte aller Hauptstädte an drei aufeinanderfolgenden Rundenenden im Duell oder an zwei bei drei bis sechs Spielern. Solo gibt es keinen Militärsieg.
+2. Wählt **Partie starten**. Das Los bestimmt den Startplatz in der Reihenfolge. Wählt reihum einen goldenen Eckpunkt und daran eine freie Straße. Bestätigt beides gemeinsam. Das erste Dorf wird zur Hauptstadt. Der Held beginnt auf einem möglichst nahen freien Feld ohne Gegner. Der letzte Spieler gründet sofort das zweite Dorf mit Straße, dann geht es in umgekehrter Reihenfolge zurück. Das zweite Dorf braucht keine Verbindung zur Hauptstadt. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Auch im Solospiel setzt du zweimal.
+3. In Runde 1 beginnt der ausgeloste Spieler. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Straßenbau, Dorfgründung, Siedlungsausbau und Gebäudebau sind jeweils eigene Aktionen. Jede Straße kostet 1 Holz und eine Aktion.
+4. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
+5. **Frühestens am Ende von Runde 10** kann ein Reich gewinnen, auch mit einem kleineren Ruhmziel. Solo genügt es, das Ziel zu erreichen. Im Mehrspielermodus muss dein Reich außerdem allein führen. Ein Militärsieg erfordert die Kontrolle über mehr als die Hälfte aller Hauptstädte an drei aufeinanderfolgenden Rundenenden im Duell oder an zwei bei drei bis sechs Spielern. Solo gibt es keinen Militärsieg.
 
-**Rangboni** bringen je 2 Ruhm für die alleinige Führung in einer Kategorie. Dafür brauchst du mindestens 4 Straßen, 100 Truppenstärke ohne Helden und Boni oder 6 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Solo kannst du unter **Rangboni aktivieren** dieselben Schwellen nutzen. Die Option ist standardmäßig aus.
+**Rangboni** bringen je 2 Ruhm für die alleinige Führung in einer Kategorie. Dafür brauchst du mindestens 4 Abschnitte in deiner längsten durchgehenden Straße, 100 Truppenstärke ohne Helden und Boni oder 6 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Am Abzweig zählt der längste Weg. Schleifen sind erlaubt, jede Kante zählt einmal. Eine fremde Siedlung unterbricht den Weg. Die Übersicht zeigt die Gesamtzahl der Straßen und die längste Strecke getrennt. Solo kannst du unter **Rangboni aktivieren** dieselben Schwellen nutzen. Die Option ist standardmäßig aus.
 
 ### Mit Computerspielern spielen
 
@@ -34,7 +35,7 @@ Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den 
 1. Der Host wählt **Online spielen**, legt das Ruhmziel fest und klickt auf **Raum eröffnen**. Er teilt den vierstelligen Code mit den Mitspielern. Auch eine führende Null gehört dazu.
 2. Alle anderen menschlichen Spieler geben diesen Code unter **Mit Code beitreten** ein. Jeder wählt selbst einen Spitznamen und sein Volk und bestätigt mit **Bereit**. Über **Auswahl ändern** lässt sich die Wahl wieder öffnen.
 3. Der Host kann über **+ Computer hinzufügen** weitere Plätze besetzen. Er startet, sobald alle 2 bis 6 Spieler verbunden und bereit sind. Vor dem Start kann er verwaiste Plätze entfernen. Danach bleiben die Plätze für den Wiedereinstieg reserviert.
-4. Alle ziehen gleichzeitig. Der Host erstellt die Karte, würfelt die Ergebnisse aus und prüft jede Aktion in der Reihenfolge, in der sie bei ihm eintrifft. Wenn zwei Reiche dieselbe Straße planen, erhält der zweite Spieler eine Nachricht und behält Holz und Aktionspunkt. Über **Handel** in der oberen Leiste könnt ihr Angebote annehmen, ablehnen oder zurückziehen.
+4. Der Host lost den Startspieler aus. Während der Gründung setzt jeweils nur das angezeigte Reich sein Dorf mit Straße. Nach beiden Durchgängen ziehen alle gleichzeitig. Der Host erstellt die Karte, würfelt die Ergebnisse aus und prüft jede Aktion in der Reihenfolge, in der sie bei ihm eintrifft. Wenn zwei Reiche dieselbe Straße planen, erhält der zweite Spieler eine Nachricht und behält Holz und Aktionspunkt. Über **Handel** in der oberen Leiste könnt ihr Angebote annehmen, ablehnen oder zurückziehen.
 5. Hast du nach deiner zweiten Aktion noch keine Ernte genutzt, wählst du **Jetzt ernten** oder **Ohne Ernte beenden**. Wenn du bereits geerntet hast, ist dein Zug automatisch fertig. Über **Runde beenden** kannst du früher passen. Oben siehst du, wie viele fertig sind und wer noch zieht. Über den Raumcode öffnest du die vollständige Liste. Karte, Chronik und Übersichten bleiben zugänglich, während du wartest. Erst wenn alle fertig sind, folgen Versorgung, Siegprüfung und gegebenenfalls die nächste Runde.
 
 **Bei einer Unterbrechung** versucht das Spiel automatisch, die Verbindung wiederherzustellen. Nach dem Schließen öffnest du das Spiel im selben Browserprofil unter derselben Adresse und wählst **Wieder einsteigen**. Der Host speichert die Partie lokal und muss zum Weiterspielen ebenfalls zurückkehren. Die Gäste speichern ihren persönlichen Zugang. Bei einer ausstehenden Bestätigung gleicht der Host die Nummer der letzten Anfrage ab, damit ein erneuter Versand keine zweite Aktion auslöst. Wer seine Browserdaten löscht, verliert seinen Zugang, beim Host auch den Spielstand.
@@ -59,21 +60,23 @@ Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt
 
 ### Völker und Startvorräte
 
-Alle starten mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farbe. Den zusätzlichen Startvorrat und die Fähigkeiten siehst du schon bei der Volkswahl. In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen.
+Alle starten mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz und 2 Gold. Nur die Volksfarbe startet mit 4 Mana, alle anderen Farben mit 0. Den zusätzlichen Startvorrat und die Fähigkeiten siehst du schon bei der Volkswahl. In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen.
 
 | Volk | Startbonus | Fähigkeit | Zusätzlicher Ruhm |
 | --- | --- | --- | --- |
-| Menschen | +2 Lichtmana, +1 Gold | +10 Kampfkraft | +1 für die zweite, dritte und vierte Stadt oder Metropole |
-| Elfen | +2 Naturmana, +1 Holz | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 5, 7 und 9 erschlossenen Feldarten mit Produktion |
-| Zwerge | +2 Arkanmana, +1 Erz | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
-| Orks | +2 Feuermana, +1 Nahrung | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung | +1 für jede erstmals besiegte Ruinenstufe |
-| Schattenelfen | +2 Schattenmana, +1 Stein | Schattenzauber kosten 1 Mana weniger, mindestens 1 | +1 je Stufe des höchsten Magierturms |
+| Menschen | 4 Lichtmana, +1 Gold | +10 Kampfkraft | +1 für die zweite, dritte und vierte Stadt oder Metropole |
+| Elfen | 4 Naturmana, +1 Holz | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 4, 5 und 6 erschlossenen Feldarten mit Produktion |
+| Zwerge | 4 Arkanmana, +1 Erz | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
+| Orks | 4 Feuermana, +1 Nahrung | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung | +1 für jede erstmals besiegte Ruinenstufe |
+| Schattenelfen | 4 Schattenmana, +1 Stein | Schattenzauber kosten 1 Mana weniger, mindestens 1 | +1 je Stufe des höchsten Magierturms |
 
 ### Wirtschaft und Gebäude
 
-- **Karte und Dörfer** — Jede Hauptstadt beginnt an Wald, Hügelland und Kornfeld mit den Zahlen 5, 8 und 9. Die Zuordnung wechselt. Ab Runde 2 fallen dreimal zwei Würfel. Jeder Treffer bringt je erschlossenem Feld 1, 2 oder 3 Einheiten für Dorf, Stadt oder Metropole. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Eine 7 löst ein Ereignis aus. Ab der vierten eigenen Siedlung kostet eine Gründung 1 Gold extra, ab der siebten zusätzlich 1 Erz.
+- **Karte und Dörfer** — Gemischt werden 15 Wälder, 12 Hügelländer, 15 Kornfelder, 11 Gebirge, 7 Goldminen, 15 Manaquellen, 15 Ruinen und 1 Drachenhort. Auf den 75 Produktionsfeldern liegen je viermal die 2 und 12, die übrigen Zahlen von 3 bis 11 außer der 7 jeweils acht- oder neunmal. Ab Runde 2 fallen dreimal zwei Würfel. Jeder Treffer bringt je erschlossenem Feld 1, 2 oder 3 Einheiten für Dorf, Stadt oder Metropole. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Eine 7 löst ein Ereignis aus. Ab der vierten eigenen Siedlung kostet eine Gründung 1 Gold extra, ab der siebten zusätzlich 1 Erz.
 - **Siedlungsabstand** — Dörfer, Städte, Metropolen und Hauptstädte aller Reiche müssen mindestens zwei Straßenlängen auseinanderliegen. Auch unbebaute Kanten zählen. Von den drei Eckpunkten rund um eine Y-Kreuzung dürfen höchstens zwei besiedelt sein. Beim Gründen markiert ein goldenes Plus freie Bauplätze am eigenen Netz und ein rotes Kreuz gesperrte Plätze. Die Regeln gelten auch für Computerspieler.
-- **Freie Ernte** — Wähle eine erschlossene Ware oder Manafarbe. Alle passenden Felder liefern einmal ihre höchste eigene Siedlungsstufe und jeweils 1 zusätzlich bei mindestens einem Treffer. Die Vorschau zur Dorfgründung unterscheidet neue und bereits erschlossene Felder.
+- **Städte und Metropolen** — Für den Ausbau zählen die kürzesten Abstände zwischen eigenen Orten. Stadt zu Stadt erfordert 3 Straßenlängen, Stadt zu Metropole 4 und Metropole zu Metropole 5. Für Dörfer und zu fremden Reichen bleiben es 2. Die Gründungsvorschau zeigt, welche Stufe aktuell erreichbar ist.
+- **Pionierdörfer** — Bei zwei neuen Produktionsfeldern bekommst du nach der Bezahlung 1 Holz. Bei drei neuen Feldern erhältst du zusätzlich 1 Ertrag eines zufällig ausgewählten neuen Feldes. Nur erstmals für dein Reich erschlossene Felder mit Würfelzahl zählen.
+- **Freie Ernte** — Wähle eine erschlossene Ware oder ernte die Manaquellen. Alle passenden Felder liefern einmal ihre höchste eigene Siedlungsstufe und jeweils 1 zusätzlich bei mindestens einem Treffer. Die Vorschau zur Dorfgründung unterscheidet neue und bereits erschlossene Felder.
 - **Gebäude** — Pro Stufe gibt es zwei Bauplätze. Baue höchstens ein Produktionsgebäude je Rohstoff und einen Turm je Siedlung. Ein passendes Nachbarfeld liefert durch ein Produktionsgebäude 1 Einheit zusätzlich, im Dorf jede gerade Runde und ab der Stadt jede Runde. Eine Schmiede ermöglicht auch ohne Gebirge die Ausbildung von Rittern, dann entfällt ihr Erzertrag.
 - **Forschung** — Handelsgilden liefern in geraden Runden 1 Gold bei mindestens einem eigenen Feldtreffer. Bankwesen bringt mit einer Metropole alle drei Runden 1 Gold. Forstwirtschaft verbessert die freie Holz- und Steinernte um 1, Manaspeicher die Manaernte um 1.
 - **Handel und Zauber** — Am Markt tauschst du 4 gleiche Waren gegen 1 andere. Mit Marktplatz gilt 3 zu 1. Du darfst dann zwei Paare tauschen, je weiterem Markt ein Paar mehr. Mit Mitspielern vereinbart ihr eigene Mengen. Ein einfacher Rohstoffzauber kostet eine Aktion und bringt 1 Einheit. Zeitfalte ergänzt nur erschlossene Grundwaren, von denen du weniger als 3 hast.
@@ -81,7 +84,16 @@ Alle starten mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farb
 
 ### Magie
 
-Jede der fünf Schulen hat einen Grundzauber. Für alle anderen Zauber zeigt das Menü die benötigte Stufe an. Es zählt der höchste eigene Turm. Baue Stufe I als Gebäude und öffne danach die Siedlung für den Ausbau. Jede Stufe kostet eine Gebäudeaktion. Der Turm belegt immer nur einen Bauplatz.
+Der Manakreis verbindet Licht (weiß), Arkan (blau), Schatten (violett), Feuer (rot) und Natur (grün) wieder mit Licht. Jedes Volk beherrscht seine eigene Schule und die beiden direkten Nachbarn. Menschen können also Licht, Arkan und Natur wirken. Manaquellen verteilen jede Einheit einzeln mit 60 % auf die Volksfarbe und je 20 % auf die beiden Nachbarfarben. Das gilt bei Produktion, Ernte, Pionierbonus und Bewegung. Der Turm und das regelmäßige Volksmana liefern direkt die eigene Farbe.
+
+| Zauberstufe | Eigene Schule | Nachbarschule |
+| --- | --- | --- |
+| Grundzauber | Ohne Turm | Turm I |
+| I | Turm I | Turm II |
+| II | Turm II | Turm III |
+| III | Turm III | Gesperrt |
+
+Das Zaubermenü zeigt die für das Volk nötige Turmstufe an. Es zählt der höchste eigene Turm. Baue Stufe I als Gebäude und öffne danach die Siedlung für den Ausbau. Jede Stufe kostet eine Gebäudeaktion. Der Turm belegt immer nur einen Bauplatz.
 
 | Turm | Standort und Reich | Kosten dieser Stufe | Ertrag |
 | --- | --- | --- | --- |

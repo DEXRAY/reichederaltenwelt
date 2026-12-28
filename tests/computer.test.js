@@ -6,7 +6,12 @@ const { rng } = require('../scripts/balance.js');
 
 const player = { name: 'Anna', race: 0 };
 const bot = (computer, race) => ({ name: W.races[race].hero, race, computer });
-const local = (...seats) => W.create([player, ...seats], W.map(seats.length + 1, rng(121)));
+const local = (...seats) => {
+  const random = rng(121);
+  const g = W.create([player, ...seats], W.map(seats.length + 1, random), W.target, false, () => 0);
+  while (g.setup) W.act(g, Computer.placement(g, random), random);
+  return g;
+};
 
 test('a human starts, and computer seats have the same army, resources, costs and AP as humans', () => {
   assert.throws(() => W.create([bot('easy', 0), player]), /menschlichen/);

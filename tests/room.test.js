@@ -19,7 +19,7 @@ const packet = (room, token, body) => ({
 });
 const join = (room, token) => Room.join(room, { version, session, token });
 function request(room, token, body, connected = new Set([guest])) {
-  Room.dispatch(room, token, packet(room, token, body), connected);
+  Room.dispatch(room, token, packet(room, token, body), connected, require('../scripts/balance.js').rng(71));
   return room.members.find((m) => m.token === token).receipt;
 }
 function play(room, token, body) {
@@ -27,12 +27,21 @@ function play(room, token, body) {
   assert.ifError(result.error);
   return result;
 }
+function found(room) {
+  const random = require('../scripts/balance.js').rng(31);
+  while (room.game.setup) {
+    if (Room.playComputer(room, random)) continue;
+    const cmd = require('../computer.js').placement(room.game, random);
+    play(room, room.members[room.game.active].token, { kind: 'act', cmd });
+  }
+}
 function game() {
   const room = Room.create('0032', session, 27);
   join(room, guest);
   play(room, null, ready('Host', 0));
   play(room, guest, ready('Gast', 3));
   play(room, null, start);
+  found(room);
   return room;
 }
 
@@ -51,6 +60,7 @@ test('host starts only with 2–6 connected, ready players and each controls the
   join(room, third);
   play(room, null, { kind: 'remove', id: 2 });
   play(room, null, start);
+  found(room);
   assert.equal(room.game.target, 27);
   assert.deepEqual(
     room.game.players.map((p) => [p.name, p.race]),
@@ -135,8 +145,9 @@ test('both can alternate actions, finish with or without a late harvest and adva
     ).error,
     /Aktionspunkte/,
   );
+  const expected = 4 + W.harvests(room.game, room.game.players[1]).wood.total;
   play(room, guest, act('harvest', { key: 'wood' }));
-  assert.equal(room.game.players[1].bag.wood, 5);
+  assert.equal(room.game.players[1].bag.wood, expected);
   assert.equal(room.game.players[1].done, true);
   assert.match(request(room, guest, act('pass')).error, /beendet/);
   assert.equal(room.game.round, 1);
@@ -245,6 +256,7 @@ test('only the host manages computer seats in the lobby, up to six seats in tota
   play(room, null, ready('Host', 0));
   play(room, guest, ready('Guest', 1));
   play(room, null, start);
+  found(room);
   assert.ok(request(room, null, add).error);
   assert.equal(room.game.players.length, 6);
   assert.equal(Room.nextComputer(room).id, 2);
@@ -260,6 +272,7 @@ test('computer moves interleave with network players, survive host reload and wa
   play(room, guest, ready('Guest', 1));
   assert.equal(Room.playComputer(room), false);
   play(room, null, start);
+  found(room);
   assert.ok(Room.playComputer(room, random));
   assert.deepEqual(room.game.players[1].used, ['harvest']);
   play(room, guest, act('pass'));
@@ -289,6 +302,7 @@ test('host can play with only a computer and its trade decisions do not leave pe
   play(room, null, { kind: 'computer', race: 3, computer: 'hard' });
   play(room, null, ready('Host', 0));
   play(room, null, start);
+  found(room);
   const offer = act('trade', { partner: '1', give: 'gold', amount: 1, take: 'food', receive: 2 });
   assert.match(request(room, null, offer).error, /lehnt ab/);
   offer.cmd.amount = 3;
@@ -298,4 +312,60 @@ test('host can play with only a computer and its trade decisions do not leave pe
   play(room, null, act('pass'));
   for (let i = 0; i < 4 && room.game.round === 1; i++) Room.playComputer(room);
   assert.equal(room.game.round, 2);
+});
+
+test('founding is serial, survives a host reload, and becomes simultaneous only after the last pair', () => {
+  let room = Room.create('6791', session, 24);
+  join(room, guest);
+  play(room, null, ready('Host', 0));
+  play(room, guest, ready('Guest', 3));
+  Room.dispatch(room, null, packet(room, null, start), new Set([guest]), () => 0.8);
+  assert.deepEqual(room.game.setup.order, [1, 0, 0, 1]);
+  assert.equal(Room.nextComputer(room), undefined);
+  const choice = (key) => act('place', { key, edge: W.startRoads(room.game, key)[0] });
+  const before = structuredClone(room.game);
+  assert.match(request(room, null, choice('-5,-5')).error, /anderes Reich/);
+  assert.match(request(room, guest, act('pass')).error, /Startdörfer/);
+  assert.match(
+    request(room, guest, act('trade', { partner: '0', give: 'gold', amount: 1, take: 'wood', receive: 1 }))
+      .error,
+    /Startdörfer/,
+  );
+  assert.deepEqual(room.game, before);
+  assert.equal(room.offers.length, 0);
+  const order = packet(room, guest, choice('5,5'));
+  Room.dispatch(room, guest, order, new Set([guest]));
+  room = JSON.parse(JSON.stringify(room));
+  assert.equal(join(room, guest), 1);
+  assert.equal(Room.dispatch(room, guest, order, new Set([guest])), false);
+  assert.equal(room.game.setup.step, 1);
+  play(room, null, choice('-5,-5'));
+  assert.equal(room.game.active, 0);
+  play(room, null, choice('0,-10'));
+  assert.equal(room.game.active, 1);
+  play(room, guest, choice('0,10'));
+  assert.equal(room.game.setup, null);
+  for (const token of [guest, null]) play(room, token, act('research', { key: 'war' }));
+  assert.ok(room.game.players.every((p) => p.ap === 1 && W.roadCount(room.game, p) === 2));
+});
+
+test('the host alone allocates random mana and retransmission never rolls it twice', () => {
+  const room = game(),
+    p = room.game.players[1];
+  for (const c of room.game.cells) if (c.type === 'mana') c.type = 'wood';
+  const c = room.game.cells[room.game.vertices[p.home].cells[0]];
+  Object.assign(c, { type: 'mana', roll: 5 });
+  const req = packet(room, guest, act('harvest', { key: 'mana' }));
+  let draws = 0;
+  Room.dispatch(room, guest, req, new Set(), () => {
+    draws++;
+    return 0.85;
+  });
+  assert.equal(draws, 1);
+  assert.equal(room.game.players[1].bag.green, 1);
+  assert.equal(
+    Room.dispatch(room, guest, req, new Set(), () => assert.fail()),
+    false,
+  );
+  assert.equal(room.game.players[1].bag.green, 1);
 });

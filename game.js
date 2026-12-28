@@ -1,24 +1,21 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.8';
+  const version = '1.9';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const reignLength = (count) => (count === 2 ? 3 : 2);
   const firstVictory = 10;
   const mapRadius = 5;
   const terrainCounts = {
-    wood: 13,
-    stone: 11,
-    food: 13,
-    ore: 10,
+    wood: 15,
+    stone: 12,
+    food: 15,
+    ore: 11,
     gold: 7,
-    red: 4,
-    green: 4,
-    blue: 5,
-    white: 4,
-    dark: 4,
+    mana: 15,
     ruin: 15,
+    dragon: 1,
   };
   const ruinRanks = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3];
   function winner(players, totals, round, goal = target) {
@@ -91,11 +88,7 @@ const World = (() => {
     food: 'Kornfeld',
     ore: 'Gebirge',
     gold: 'Goldmine',
-    red: 'Vulkan',
-    green: 'Heiliger Hain',
-    blue: 'Kristallfeld',
-    white: 'Heiligtum',
-    dark: 'Sumpf',
+    mana: 'Manaquelle',
     ruin: 'Ruinen',
     dragon: 'Drachenhort',
   };
@@ -119,7 +112,7 @@ const World = (() => {
       resource: 'wood',
       power: 0,
       bonus:
-        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 5, 7 und 9 erschlossenen Feldarten.',
+        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 5 und 6 erschlossenen Feldarten.',
     },
     {
       name: 'Zwerge',
@@ -159,13 +152,35 @@ const World = (() => {
     food: 5,
     ore: 2,
     gold: 2,
-    red: 2,
-    blue: 2,
-    white: 2,
-    green: 2,
-    dark: 2,
+    red: 0,
+    blue: 0,
+    white: 0,
+    green: 0,
+    dark: 0,
   };
-  const startBonus = (race) => ({ [race.mana]: 2, [race.resource]: 1 });
+  const startBonus = (race) => ({ [race.mana]: 4, [race.resource]: 1 });
+  const manaCircle = ['white', 'blue', 'dark', 'red', 'green'];
+  const affinities = (p) => schoolsFor(races[p.race].mana);
+  function schoolsFor(own) {
+    const i = manaCircle.indexOf(own);
+    return [own, manaCircle[(i + 4) % 5], manaCircle[(i + 1) % 5]];
+  }
+  // Foreign schools outside the circle and neighboring master spells cannot be unlocked.
+  function spellTower(p, key, index) {
+    const rank = requiredTower[key]?.[index];
+    const affinity = affinities(p).indexOf(key);
+    if (affinity < 0 || !Number.isInteger(rank) || (affinity > 0 && rank === 3)) return Infinity;
+    return affinity === 0 ? rank : rank + 1;
+  }
+  const manaShares = [60, 20, 20];
+  function fieldCredit(p, source, type, n, random) {
+    if (type !== 'mana') return credit(p, source, type, n);
+    const colors = affinities(p);
+    for (let i = 0; i < n; i++) {
+      const draw = random() * 100;
+      credit(p, source, colors[draw < manaShares[0] ? 0 : draw < manaShares[0] + manaShares[1] ? 1 : 2]);
+    }
+  }
   function initialStock(race) {
     const bag = { ...startingStock };
     for (const [k, n] of Object.entries(startBonus(race))) bag[k] += n;
@@ -406,45 +421,26 @@ const World = (() => {
     for (const c of cells) {
       c.near = [...new Set(c.points.flatMap((k) => vertices[k].cells))].filter((i) => i !== c.id);
     }
-    const starts = ['-5,-5', '0,-10', '5,-5', '5,5', '0,10', '-5,5'];
-    const positions = {
-      1: [0],
-      2: [0, 3],
-      3: [0, 2, 4],
-      4: [0, 2, 3, 5],
-      5: [0, 1, 2, 3, 5],
-      6: [0, 1, 2, 3, 4, 5],
-    };
-    const homes = positions[count].map((i) => starts[i]);
-    const pool = Object.entries(terrainCounts).flatMap(([k, n]) => Array(n).fill(k));
-    cells[Math.floor(cells.length / 2)].type = 'dragon';
-    homes.forEach((key, owner) => {
-      const v = vertices[key];
-      v.town = { owner, level: 1, build: [], capital: true, control: owner };
-      // Equal opening production odds, shuffled terrain around each home.
-      const types = shuffle(['wood', 'food', 'stone'], random);
-      v.cells.forEach((i, j) => {
-        cells[i].type = types[j];
-        pool.splice(pool.indexOf(types[j]), 1);
-      });
-    });
-    shuffle(pool, random);
-    const numbers = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 4, 5, 6, 8, 9, 10];
-    let bag = [];
-    for (const c of cells) {
-      c.type ??= pool.pop();
-      if (c.type in resources) {
-        if (!bag.length) bag = shuffle([...numbers], random);
-        c.roll = bag.pop();
-      }
-    }
-    homes.forEach((k) =>
-      vertices[k].cells.forEach((i, j) => {
-        cells[i].roll = [5, 8, 9][j];
-      }),
+    check(Number.isInteger(count) && count >= 1 && count <= 6);
+    // Fixed terrain deck. All sites, including the dragon, move when the map is shuffled.
+    const pool = shuffle(
+      Object.entries(terrainCounts).flatMap(([k, n]) => Array(n).fill(k)),
+      random,
     );
+    const producing = [];
+    for (const cell of cells) {
+      cell.type = pool.pop();
+      if (cell.type in goods || cell.type === 'mana') producing.push(cell);
+    }
+    // Four copies of each extreme. Distribute the other rolls as evenly as possible.
+    const common = [3, 4, 5, 6, 8, 9, 10, 11];
+    const numbers = [2, 2, 2, 2, 12, 12, 12, 12];
+    while (numbers.length < producing.length)
+      numbers.push(...shuffle([...common], random).slice(0, producing.length - numbers.length));
+    shuffle(numbers, random);
+    for (const cell of producing) cell.roll = numbers.pop();
     rankRuins(cells, random);
-    return { cells, vertices, roads, homes };
+    return { cells, vertices, roads, homes: Array(count).fill(null) };
   }
   const turnDefaults = () => ({
     ap: 2,
@@ -456,21 +452,30 @@ const World = (() => {
     effects: { boost: 0, curse: 0, shield: 0, speed: 0 },
   });
   const startingArmy = [2, 1, 0, 0, 0];
-  function create(config, board = map(config.length), gloryTarget = target, soloBonuses = false) {
+  function create(
+    config,
+    board = map(config.length),
+    gloryTarget = target,
+    soloBonuses = false,
+    random = Math.random,
+  ) {
     check(Number.isSafeInteger(gloryTarget) && gloryTarget > 0, 'Ungültiges Ruhmziel.');
     check(config.length >= 1 && config.length <= 6 && config.length === board.homes.length);
     check(!config[0].computer, 'Der erste Platz gehört einem menschlichen Spieler.');
     for (const seat of config)
       check(!seat.computer || Object.hasOwn(difficulties, seat.computer), 'Ungültige Spielstärke.');
+    const first = Math.floor(random() * config.length);
+    const order = config.map((_, i) => (i + first) % config.length);
     const g = {
       ...structuredClone(board),
+      setup: { order: order.concat([...order].reverse()), step: 0 },
       target: gloryTarget,
       soloBonuses: config.length === 1 && soloBonuses,
       round: 1,
       rolls: [],
       events: [],
       version,
-      active: 0,
+      active: first,
       history: [],
       handoff: null,
       win: null,
@@ -480,8 +485,8 @@ const World = (() => {
         name,
         race,
         computer: computer || null,
-        home: board.homes[id],
-        pos: board.vertices[board.homes[id]].cells[1],
+        home: null,
+        pos: null,
         bag: initialStock(races[race]),
         income: startBonus(races[race]),
         gains: [
@@ -495,7 +500,10 @@ const World = (() => {
         reign: 0,
       })),
     };
-    log(g, 'Startvorräte und Volksboni verteilt. Die erste Produktion folgt in Runde 2.');
+    log(
+      g,
+      g.players[first].name + ' beginnt die Gründung. Im zweiten Durchgang kehrt sich die Reihenfolge um.',
+    );
     return g;
   }
   function restore(g) {
@@ -629,7 +637,7 @@ const World = (() => {
         p.effects.boost -
         p.effects.curse,
     );
-  const control = (g, p) => g.homes.filter((k) => g.vertices[k].town.control === p.id);
+  const control = (g, p) => g.homes.filter((k) => k && g.vertices[k].town.control === p.id);
   function supply(p) {
     const food = Math.ceil((size(p) + p.army[3] + p.army[4]) / 3);
     return p.tech.war >= 2 ? Math.ceil((food * 2) / 3) : food;
@@ -728,7 +736,7 @@ const World = (() => {
         const c = g.cells[id];
         const hits = g.rolls.filter((r) => r === c.roll).length;
         if (!hits) continue;
-        credit(p, terrain[c.type] + ' · Wurf ' + c.roll, c.type, hits * level);
+        fieldCredit(p, terrain[c.type] + ' · Wurf ' + c.roll, c.type, hits * level, random);
         productive = true;
       }
       if (productive && p.tech.economy && g.round % 2 === 0) credit(p, 'Handelsgilden', 'gold');
@@ -749,7 +757,7 @@ const World = (() => {
   function harvests(g, p) {
     const fields = productiveFields(g, p);
     const yields = {};
-    for (const key of Object.keys(resources)) {
+    for (const key of [...Object.keys(goods), 'mana']) {
       const source = {
         fields: 0,
         levels: 0,
@@ -765,7 +773,7 @@ const World = (() => {
       }
       if (
         (p.tech.economy >= 2 && (key === 'wood' || key === 'stone')) ||
-        (p.tech.magic >= 1 && Object.hasOwn(schools, key))
+        (p.tech.magic >= 1 && key === 'mana')
       )
         source.research = Number(source.fields > 0);
       source.total = source.levels + source.hits + source.research;
@@ -807,6 +815,75 @@ const World = (() => {
   function sites(g, p) {
     return Object.keys(g.vertices).filter((key) => !villageProblem(g, key, p));
   }
+  function startRoads(g, key) {
+    return g.vertices[key].roads.filter((e) => g.roads[e].owner === undefined);
+  }
+  function startSites(g) {
+    return Object.keys(g.vertices).filter((k) => !villageProblem(g, k) && startRoads(g, k).length);
+  }
+  // Confirm the pair atomically so a reload can never leave a free village without its road.
+  function place(g, { type, key, edge }) {
+    const { order, step } = g.setup;
+    check(type === 'place' && g.active === order[step], 'Zuerst werden die Startdörfer gesetzt.');
+    const problem = villageProblem(g, key);
+    check(!problem, problem);
+    check(startRoads(g, key).includes(edge), 'Wähle eine freie Straße direkt am Startdorf.');
+    const p = g.players[g.active],
+      capital = step < g.players.length;
+    const town = { owner: p.id, level: 1, build: [] };
+    if (capital) {
+      town.capital = true;
+      town.control = p.id;
+      p.home = g.homes[p.id] = key;
+      retreat(g, p);
+    }
+    g.vertices[key].town = town;
+    g.roads[edge].owner = p.id;
+    const message = (capital ? 'Hauptstadt' : 'Zweites Dorf') + ' und Straße gesetzt.';
+    log(g, p.name + ' – ' + message);
+    if (++g.setup.step === order.length) {
+      g.setup = null;
+      g.active = order[0];
+      log(g, 'Gründung abgeschlossen. Die erste Produktion folgt in Runde 2.');
+    } else g.active = order[g.setup.step];
+    return message;
+  }
+
+  // Distances on the map ignore ownership and construction. Stop after the largest required radius.
+  function nearby(g, key, radius) {
+    const result = new Map([[key, 0]]);
+    for (const [k, d] of result) {
+      if (d === radius) break;
+      for (const next of neighbors(g, k)) if (!result.has(next)) result.set(next, d + 1);
+    }
+    return result;
+  }
+  function upgradeProblem(g, p, key, level) {
+    // The minimum for two developed settlements is the sum of their levels minus one.
+    for (const [k, d] of nearby(g, key, level + 1)) {
+      const t = g.vertices[k].town;
+      if (k === key || t?.owner !== p.id || t.level < 2) continue;
+      const minimum = level + t.level - 1;
+      if (d < minimum)
+        return (
+          'Zur eigenen ' +
+          tier[t.level] +
+          ' sind es ' +
+          d +
+          ' Straßen. Eine ' +
+          tier[level] +
+          ' braucht mindestens ' +
+          minimum +
+          '.'
+        );
+    }
+    return '';
+  }
+  const maxTier = (g, p, key) => (upgradeProblem(g, p, key, 2) ? 1 : upgradeProblem(g, p, key, 3) ? 2 : 3);
+  function pioneer(g, p, key, fields = productiveFields(g, p)) {
+    const fresh = g.vertices[key].cells.filter((i) => g.cells[i].roll && !fields.has(i));
+    return { fresh, wood: Number(fresh.length >= 2), extra: fresh.length === 3 };
+  }
   const speed = (p) => 2 + Number(p.race === 1) + p.effects.speed + (p.tech.magic >= 2 ? 2 : 0);
   function actionType(g, cmd) {
     if (cmd.type === 'tower') return 'building';
@@ -819,7 +896,7 @@ const World = (() => {
     return cmd.type;
   }
   function reach(g, p, includeLocked = false) {
-    if (p.effects.roots) return [];
+    if (p.pos == null || p.effects.roots) return [];
     const queue = [p.pos],
       costs = { [p.pos]: 0 };
     while (queue.length) {
@@ -861,6 +938,30 @@ const World = (() => {
     p.honors[reason] = (p.honors[reason] || 0) + n;
   }
   const roadCount = (g, p) => Object.values(g.roads).filter((r) => r.owner === p.id).length;
+  // A trail may close a loop, but no edge can score twice. A foreign settlement ends it.
+  function longestRoad(g, p) {
+    const edges = Object.keys(g.roads).filter((e) => g.roads[e].owner === p.id);
+    const used = new Set();
+    let best = 0;
+    function walk(k) {
+      if (used.size > best) best = used.size;
+      const v = g.vertices[k];
+      if (best === edges.length || (used.size && v.town && v.town.owner !== p.id)) return;
+      for (const e of v.roads) {
+        const r = g.roads[e];
+        if (r.owner !== p.id || used.has(e)) continue;
+        used.add(e);
+        walk(r.ends[0] === k ? r.ends[1] : r.ends[0]);
+        used.delete(e);
+      }
+    }
+    const starts = new Set(edges.flatMap((e) => g.roads[e].ends));
+    for (const k of starts) {
+      walk(k);
+      if (best === edges.length) break;
+    }
+    return best;
+  }
   const rankMinimum = { roads: 4, power: 100, xp: 6 };
   function racialGlory(g, p) {
     switch (p.race) {
@@ -868,7 +969,7 @@ const World = (() => {
         return Math.min(3, Math.max(0, towns(g, p).filter((k) => g.vertices[k].town.level >= 2).length - 1));
       case 1: {
         const types = new Set([...productiveFields(g, p).keys()].map((i) => g.cells[i].type));
-        return Math.max(0, Math.floor((types.size - 3) / 2));
+        return Math.max(0, types.size - 3);
       }
       case 2:
         return Object.values(p.tech).filter((n) => n === 3).length;
@@ -879,7 +980,7 @@ const World = (() => {
     }
   }
   function scores(g) {
-    const networks = g.players.map((p) => roadCount(g, p));
+    const networks = g.players.map((p) => longestRoad(g, p));
     const armies = g.players.map(troopPower);
     const experience = g.players.map((p) => p.xp);
     function uniqueBest(list, id, minimum) {
@@ -901,7 +1002,7 @@ const World = (() => {
             .map((k) => ['Forschung ' + branches[k], 3]),
         ),
         'Fremde Hauptstädte': 3 * control(g, p).filter((k) => k !== p.home).length,
-        'Größtes Straßennetz': uniqueBest(networks, p.id, rankMinimum.roads),
+        'Längste Straße': uniqueBest(networks, p.id, rankMinimum.roads),
         'Stärkste Armee': uniqueBest(armies, p.id, rankMinimum.power),
         'Erfahrenster Held': uniqueBest(experience, p.id, rankMinimum.xp),
       };
@@ -964,7 +1065,8 @@ const World = (() => {
   function cast(g, p, { key, index, enemy }) {
     const spell = spells[key]?.[index];
     check(spell);
-    const needed = requiredTower[key][index];
+    const needed = spellTower(p, key, index);
+    check(Number.isFinite(needed), 'Diese Zauberschule oder Zauberstufe ist deinem Volk verschlossen.');
     check(maxTower(g, p) >= needed, 'Benötigt Magierturm Stufe ' + needed + '.');
     const other = g.players[enemy];
     if (spell[3]) {
@@ -1245,8 +1347,9 @@ const World = (() => {
       );
     }
     p.pos = id;
-    if (c.type in resources) {
-      credit(p, 'Bewegung · ' + terrain[c.type], c.type, moveYield);
+    if (c.type in goods || c.type === 'mana') {
+      fieldCredit(p, 'Bewegung · ' + terrain[c.type], c.type, moveYield, random);
+      if (c.type === 'mana') return 'Manaquelle erreicht. +' + moveYield + ' Mana.';
       return terrain[c.type] + ' erreicht. +' + moveYield + ' ' + resources[c.type] + '.';
     }
     return terrain[c.type] + ' erreicht.';
@@ -1347,6 +1450,13 @@ const World = (() => {
         check(Object.hasOwn(available, key), 'Dieser Rohstoff ist noch nicht erschlossen.');
         const before = p.bag[key];
         const { total: n, levels, hits, research } = available[key];
+        if (key === 'mana') {
+          fieldCredit(p, 'Ernte · Manaquelle', key, levels, random);
+          fieldCredit(p, 'Ernte · Würfelbonus', key, hits, random);
+          fieldCredit(p, 'Manaspeicher', key, research, random);
+          message = 'Ernte · +' + n + ' Mana. Aufteilung im Minilog.';
+          break;
+        }
         credit(p, 'Ernte · ' + terrain[key], key, levels);
         credit(p, 'Ernte · Würfelbonus', key, hits);
         credit(p, key in goods ? 'Forstwirtschaft' : 'Manaspeicher', key, research);
@@ -1372,15 +1482,29 @@ const World = (() => {
         const problem = villageProblem(g, key, p);
         check(!problem, problem);
         pay(p, villageCost(g, p));
+        const bonus = pioneer(g, p, key);
         g.vertices[key].town = { owner: p.id, level: 1, build: [] };
         message = 'Dorf gegründet.';
+        if (bonus.wood) {
+          credit(p, 'Pionierbonus', 'wood', bonus.wood);
+          message += ' Pionierbonus +1 Holz';
+          if (bonus.extra) {
+            const type = g.cells[bonus.fresh[Math.floor(random() * bonus.fresh.length)]].type;
+            fieldCredit(p, 'Pionierbonus', type, 1, random);
+            message += ' und +1 ' + (goods[type] || 'Mana');
+          }
+          message += '.';
+        }
         break;
       }
-      case 'upgrade':
+      case 'upgrade': {
         check(town?.owner === p.id && town.level < 3);
+        const problem = upgradeProblem(g, p, key, town.level + 1);
+        check(!problem, problem);
         pay(p, costs[town.level + 1]);
         message = 'Ausbau zur ' + tier[++town.level] + '.';
         break;
+      }
       case 'building': {
         check(town?.owner === p.id && town.build.length < town.level * 2);
         check(Object.hasOwn(buildings, cmd.item));
@@ -1451,6 +1575,10 @@ const World = (() => {
     return message;
   }
   function act(g, cmd, random = Math.random) {
+    if (g.setup) {
+      check(g.version === version && !g.win, 'Andere Spielversion oder Partie beendet.');
+      return place(g, cmd);
+    }
     const message = execute(g, cmd, random);
     finishTurn(g, message, random);
     return message;
@@ -1458,10 +1586,11 @@ const World = (() => {
   // Reuse the real costs, unit grants and market rules before showing a warning.
   // Don't roll a future battle or simulate end-of-round income.
   function foodRisks(g, cmd) {
+    if (g.setup) return [];
     const active = g.players[g.active];
     if (actionType(g, cmd) === 'attack') return active.ap === 1 && shortage(active) ? [active] : [];
     const preview = structuredClone(g);
-    execute(preview, cmd);
+    execute(preview, cmd, () => 0);
     return preview.players.filter(
       (p) =>
         shortage(p) > 0 &&
@@ -1493,6 +1622,12 @@ const World = (() => {
     reignLength,
     trials,
     requiredTower,
+    spellTower,
+    affinities,
+    schoolsFor,
+    manaCircle,
+    manaShares,
+    terrainCounts,
     towers,
     map,
     create,
@@ -1531,6 +1666,12 @@ const World = (() => {
     racialGlory,
     sites,
     villageProblem,
+    startSites,
+    startRoads,
+    upgradeProblem,
+    maxTier,
+    pioneer,
+    longestRoad,
     speed,
     reach,
     siegeReady,

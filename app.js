@@ -5,7 +5,7 @@
   const app = document.querySelector('#app'),
     dialog = document.querySelector('#dialog');
   const saveKey = 'reiche-der-alten-welt-1';
-  const bonusInfo = `Je +2 Ruhm ab ${W.rankMinimum.roads} Straßen, ${W.rankMinimum.xp} Helden-EP oder ${W.rankMinimum.power} Truppenstärke ohne Boni.`;
+  const bonusInfo = `Je +2 Ruhm ab ${W.rankMinimum.roads} zusammenhängenden Straßen, ${W.rankMinimum.xp} Helden-EP oder ${W.rankMinimum.power} Truppenstärke ohne Boni.`;
   const towerName = (level) => 'Magierturm ' + ['–', 'I', 'II', 'III'][level];
   const seats = Array.from({ length: 6 }, (_, i) => ({
     name: 'Spieler ' + (i + 1),
@@ -22,6 +22,8 @@
     roomDraft = null,
     onlineMenu = false,
     mode = '',
+    draftSite = null,
+    enlarged = false,
     refreshDialog = null,
     storageWarning = false,
     noticeTimer;
@@ -89,12 +91,21 @@
       storageWarning = true;
     }
   }
-  const resourceName = (key) => W.goods[key] || W.schools[key] + 'mana';
+  const resourceName = (key) => (key === 'mana' ? 'Mana' : W.goods[key] || W.schools[key] + 'mana');
+  const manaNote = (p) =>
+    W.affinities(p)
+      .map((k, i) => `<span class="mana-share">${item(k)} ${W.schools[k]} ${W.manaShares[i]} %</span>`)
+      .join(' · ');
   const bonusLine = (race) =>
     Object.entries(W.startBonus(race))
       .map(([k, n]) => `<span>${item(k)} +${n} ${resourceName(k)}</span>`)
       .join(' ');
-  const raceInfo = (race) => `<span class="race-start">Start ${bonusLine(race)}</span>${race.bonus}`;
+  const raceInfo = (race) =>
+    `<span class="race-start">Start ${bonusLine(race)}</span>${race.bonus}<br>Zauberschulen · ${W.schoolsFor(
+      race.mana,
+    )
+      .map((k) => W.schools[k])
+      .join(' · ')}`;
   const release = document.createElement('time');
   release.className = 'release';
   function showRelease(date) {
@@ -124,6 +135,8 @@
     net = null;
     roomDraft = null;
     game = null;
+    draftSite = null;
+    enlarged = false;
     const recent = Online.latest();
     const onlineResume =
       recent && !recent.outdated
@@ -184,7 +197,7 @@
             )
             .join('')}</div>
           ${btn('start', icon('swords') + 'Partie starten', '', 'primary start')}
-          ${saved ? btn('resume', saved.win ? 'Ergebnis anzeigen' : 'Partie fortsetzen · Runde ' + saved.round, '', 'resume') : ''}
+          ${saved ? btn('resume', saved.win ? 'Ergebnis anzeigen' : saved.setup ? 'Gründung fortsetzen' : 'Partie fortsetzen · Runde ' + saved.round, '', 'resume') : ''}
           `
           }
           ${onlineResume}
@@ -200,6 +213,8 @@
   // Each browser keeps its own perspective, local preferences and unfinished lobby edits.
   // Game state is a projection of the last acknowledged snapshot, including on the host.
   function blocked(action) {
+    if (game?.setup && ['pick', 'place'].includes(action))
+      return !!net && (net.state.id !== game.active || !!net.data.pending);
     if (
       !net ||
       !game ||
@@ -380,11 +395,16 @@
       return;
     }
     const oldRound = game?.round;
-    const preserve = oldRound === state.game.round && !result && !state.game.win;
+    const preserve =
+      oldRound === state.game.round &&
+      game?.setup?.step === state.game.setup?.step &&
+      !result &&
+      !state.game.win;
+    if (!preserve) draftSite = null;
     const scroll = preserve && app.querySelector('.field')?.scrollTop;
     game = state.game;
-    game.active = state.id;
-    player().view = net.data.view;
+    if (!game.setup) game.active = state.id;
+    game.players[state.id].view = net.data.view;
     if (!preserve) mode = '';
     render(preserve);
     if (scroll) app.querySelector('.field').scrollTop = scroll;
@@ -404,7 +424,7 @@
       modal('Kampfbericht', '<p>' + esc(result.message) + '</p>' + btn('close', 'Weiter', '', 'primary'));
     } else if (oldRound && oldRound !== game.round) {
       notice('Runde ' + game.round + ' beginnt. Die neuen Erträge stehen im Minilog.');
-    } else if (result?.message) notice(result.message);
+    } else if (result?.message && !game.setup) notice(result.message);
   }
   function sendOnline(action) {
     if (!net.request(action)) {
@@ -426,11 +446,22 @@
                   ? 'Verbunden'
                   : 'Offline') +
                 ' · ' +
-                (p.done ? 'Runde beendet' : p.ap ? p.ap + ' AP' : 'Ernte offen'),
+                (game.setup
+                  ? W.towns(game, p).length + ' von 2 Dörfern'
+                  : p.done
+                    ? 'Runde beendet'
+                    : p.ap
+                      ? p.ap + ' AP'
+                      : 'Ernte offen'),
             ),
           )
           .join(''),
-      ) + muted('Alle ziehen gleichzeitig. Die nächste Runde beginnt, wenn alle fertig sind.'),
+      ) +
+        muted(
+          game.setup
+            ? name(player()) + ' setzt gerade ein Dorf mit Straße.'
+            : 'Alle ziehen gleichzeitig. Die nächste Runde beginnt, wenn alle fertig sind.',
+        ),
     );
     refreshDialog = showRoster;
   }
@@ -545,6 +576,7 @@
       soloBonuses,
     );
     board = W.map(count);
+    Computer.localTurns(game);
     save();
     render();
   }
@@ -585,6 +617,7 @@
     if (e.target.hasAttribute('data-seat')) e.target.select();
   });
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && draftSite && !dialog.open) selectStart(null);
     if (e.key === 'Escape' && mode && !dialog.open) setMode('');
     if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('g.hit')) {
       e.preventDefault();
@@ -661,7 +694,7 @@
 
   const season = () => ['Frühling', 'Sommer', 'Herbst', 'Winter'][(game.round - 1) % 4];
   const amount = (key, n, excess) =>
-    `<span class="amount${excess ? ' excess' : ''}" title="${W.resources[key]}${excess ? ' · ' + excess + ' über dem Lagerlimit nach Versorgung' : ''}" aria-label="${n} ${W.resources[key]}">${item(key)}${n}</span>`;
+    `<span class="amount${excess ? ' excess' : ''}" title="${W.resources[key] || 'Mana'}${excess ? ' · ' + excess + ' über dem Lagerlimit nach Versorgung' : ''}" aria-label="${n} ${resourceName(key)}">${item(key)}${n}</span>`;
   const cost = (items, bag = player().bag) =>
     Object.entries(items)
       .filter(([, n]) => n)
@@ -767,9 +800,68 @@
       <div class="supply ${W.shortage(p) ? 'short' : ''}">${item('food')}Unterhalt ${W.supply(p)} · Vorrat ${p.bag.food}</div>
       ${foodWarning(p)}${effects(p) ? muted(effects(p)) : ''}`;
   }
+  function openingFields(key) {
+    const tiles = game.vertices[key].cells.map((i) => game.cells[i]);
+    const fields = tiles
+      .map(
+        (c) =>
+          `<span>${c.roll ? item(c.type) : icon('swords')} ${W.terrain[c.type]} <b>${c.roll || '–'}</b></span>`,
+      )
+      .join('');
+    return (
+      `<div class="start-fields">${fields}</div>` +
+      (tiles.some((c) => c.roll) ? '' : muted('Hier gibt es keine Produktion.'))
+    );
+  }
+  function founding() {
+    document.body.className = 'play founding';
+    const { order, step } = game.setup,
+      p = player(),
+      mine = !net || net.state.id === p.id;
+    const second = step >= game.players.length;
+    const who = second ? 'Zweites Dorf' : 'Hauptstadt';
+    const selection = mine ? (draftSite ? 'startRoad' : 'startSite') : 'watch';
+    const sequence = order
+      .map(
+        (id, i) =>
+          `<span class="${i === step ? 'present' : i < step ? 'placed' : ''}" title="${name(game.players[id])}" aria-label="${name(game.players[id])}">${crest(id)}${i < step ? icon('check') : ''}</span>`,
+      )
+      .join('');
+    app.innerHTML = `<div class="play-header"><header class="toolbar">
+      <strong>Gründung · ${step + 1}/${order.length}</strong>
+      <div class="found-order">${sequence}</div>
+      <nav>${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
+      </header>${net ? `<div class="online-bar">${btn('online-roster', icon('users') + 'Raum ' + net.state.code)} <strong>${name(game.players[net.state.id])}</strong> <span>${esc(connectionText())}</span></div>` : ''}</div>
+      <div class="field"><aside class="panel side">
+        ${corners}<div class="identity">${crest(p.id)}<div><h2>${name(p)}</h2><small>${W.races[p.race].name}${computerLabel(p)} · ${second ? 'Rückrunde' : 'Hinrunde'}</small></div></div>
+        <h3>${who} ${draftSite ? '· Straße wählen' : 'setzen'}</h3>
+        ${
+          !mine
+            ? muted(
+                `${name(p)} ${net.state.roster[p.id].connected ? 'wählt den Standort.' : 'ist offline. Wir warten auf die Rückkehr.'}`,
+              )
+            : draftSite
+              ? `${openingFields(draftSite)}<p>Wähle ein goldenes Plus für die kostenlose Straße am Dorf.</p>${btn('reselect', icon('back') + 'Anderer Standort')}`
+              : `<p>Wähle einen goldenen Eckpunkt. ${second ? 'Dein zweites Dorf darf unabhängig von deiner Hauptstadt liegen.' : 'An der Hauptstadt startet dein Held. Achte auf Rohstoffe und Würfelzahlen.'}</p>`
+        }
+        ${!draftSite ? muted('Jeder setzt zweimal ein Dorf mit Straße. Im zweiten Durchgang kehrt sich die Reihenfolge um. Beide Gründungen sind kostenlos.') : ''}
+        ${btn('zoom', enlarged ? 'Ganze Karte' : 'Karte vergrößern')}
+      </aside>
+      <section class="atlas${enlarged ? ' enlarged' : ''}">${Art.board(game, selection, draftSite)}</section></div>`;
+  }
+  function selectStart(key) {
+    const area = app.querySelector('.atlas'),
+      left = area.scrollLeft,
+      top = area.scrollTop;
+    draftSite = key;
+    render();
+    app.querySelector('.atlas').scrollTo(left, top);
+    if (innerWidth <= 850) app.querySelector('.atlas').scrollIntoView({ block: 'nearest' });
+  }
   function render(keepDialog = false) {
     if (!keepDialog) dialog.close();
     if (game.win || game.handoff) return curtain();
+    if (game.setup) return founding();
     document.body.className = 'play';
     const p = player(),
       scores = W.scores(game);
@@ -895,9 +987,14 @@
       return;
     }
     mode = '';
+    draftSite = null;
     document.querySelector('#notice').classList.remove('visible');
     save();
     render();
+    if (cmd.type === 'place') {
+      if (!game.setup && !game.handoff) notice('Die Gründung ist abgeschlossen. Runde 1 beginnt.');
+      return;
+    }
     if (cmd.type === 'trade') {
       const p = player();
       const keys = new Set((cmd.exchanges || [cmd]).flatMap(({ give, take }) => [give, take]));
@@ -945,6 +1042,7 @@
     ['army', 'Truppen', 'Heer', W.size],
     ['foodCost', 'Unterhalt in Nahrung', 'Unterhalt', W.supply],
     ['roads', 'Straßen', 'Straßen', (p) => W.roadCount(game, p)],
+    ['longest', 'Längste Straße', 'Längste', (p) => W.longestRoad(game, p)],
     ['towns', 'Siedlungen', 'Orte', (p, t) => t.length],
     ['buildings', 'Gebäude', 'Gebäude', (p, t) => t.reduce((a, b) => a + b.build.length, 0)],
     ['tower', 'Höchste Turmstufe', 'Turm', (p) => W.maxTower(game, p) || '–'],
@@ -958,7 +1056,7 @@
     ['buffs', 'Buffs', 'Buffs', (p) => buffs(p).join('<br>') || '–'],
     ['debuffs', 'Debuffs', 'Debuffs', (p) => debuffs(p).join('<br>') || '–'],
   ];
-  const defaultColumns = ['level', 'power', 'army', 'foodCost', 'roads', 'towns', 'buildings'];
+  const defaultColumns = ['level', 'power', 'army', 'foodCost', 'roads', 'longest', 'towns', 'buildings'];
   function realmTable(scores, compact = false) {
     const chosen = player().view?.columns ?? defaultColumns;
     const visible = columns.filter(([id]) => !compact || id === 'score' || chosen.includes(id));
@@ -1071,6 +1169,8 @@
           return row(
             `<span class="stat">${crest(p.id)}${name(p)} · ${score.total} Ruhm</span>`,
             details +
+              ' · Längste Straße ' +
+              W.longestRoad(game, p) +
               (p.reign ? ' · Mehrheit seit ' + p.reign + (p.reign === 1 ? ' Runde' : ' Runden') : '') +
               (game.win ? '' : ' · ' + p.ap + ' AP'),
           );
@@ -1245,7 +1345,7 @@
       ? `<p class="gold">Beute · ${site.fame} Ruhm · ${site.xp} EP · ${site.gold} Gold</p>` +
         muted('Nur bei Sieg betrittst du das Feld. Dein Held bleibt beweglich.')
       : c.roll
-        ? `<p class="stat">${item(c.type)} ${W.resources[c.type]} · Produktion bei ${c.roll}</p>`
+        ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${c.type === 'mana' ? muted(manaNote(p)) : ''}`
         : muted('Abenteuer bereits abgeschlossen.');
     let body;
     if (other && other !== p && can) body = battle(p, other);
@@ -1337,6 +1437,7 @@
       v = game.vertices[key],
       t = v.town;
     const next = t.level + 1;
+    const problem = next <= 3 && W.upgradeProblem(game, p, key, next);
     const mine = t.owner === p.id;
     const plan = mine && W.towerPlan(game, p, key);
     const towerRow = plan
@@ -1371,8 +1472,13 @@
               (next <= 3
                 ? row(
                     W.tier[next] + ' · +1 Ruhm',
-                    cost(W.costs[next]),
-                    command({ type: 'upgrade', key }, 'Ausbauen', !W.enough(p, W.costs[next]), ''),
+                    cost(W.costs[next]) + (problem ? '<br>' + problem : ''),
+                    command(
+                      { type: 'upgrade', key },
+                      'Ausbauen',
+                      !!problem || !W.enough(p, W.costs[next]),
+                      '',
+                    ),
                   )
                 : '') +
                 towerRow +
@@ -1519,14 +1625,20 @@
   }
   function spell(key = W.races[player().race].mana) {
     const p = player();
-    const keys = Object.keys(W.schools)
-      .map((k) => btn('spell', amount(k, p.bag[k]), k, key === k ? 'chosen' : '', false, W.schools[k]))
+    const available = W.affinities(p);
+    if (!available.includes(key)) key = available[0];
+    const keys = W.manaCircle
+      .map((k) =>
+        btn('spell', amount(k, p.bag[k]), k, key === k ? 'chosen' : '', !available.includes(k), W.schools[k]),
+      )
       .join('');
     const tower = W.maxTower(game, p);
     const list = W.spells[key]
       .map(([title, , text, target], index) => {
         const c = W.spellCost(p, key, index);
-        const required = W.requiredTower[key][index];
+        const required = W.spellTower(p, key, index);
+        if (!Number.isFinite(required))
+          return row(title, 'Nur für Völker mit ' + resourceName(key) + ' als Volksmana.');
         const disabled = tower < required || !W.enough(p, c) || (target && game.players.length === 1);
         return row(
           title + ' ' + cost(c),
@@ -1542,6 +1654,13 @@
     modal(
       'Zaubern',
       `<div class="options">${keys}</div><h3>${W.schools[key]} · ${tower ? towerName(tower) : 'Kein Turm'}</h3>` +
+        muted(
+          (key === available[0]
+            ? 'Eigene Schule · alle Stufen'
+            : 'Nachbarschule · eine Turmstufe mehr, bis Zauberstufe II') +
+            '<br>Manaquellen · ' +
+            manaNote(p),
+        ) +
         stack(list) +
         (tower < 3
           ? muted(
@@ -1711,8 +1830,9 @@
       'Spielregeln',
       `
       <p>${victoryRule()}</p>
-      <h3>Dein erster Zug</h3>
-      <p>Ernte kostenlos Holz. Baue unter „Bauen“ die erste Straße und wirb eine Miliz an. Im nächsten Zug kannst du die Straße verlängern und ein Dorf gründen. Achte auf neue Felder und häufig gewürfelte Zahlen wie 6 und 8.</p>
+      <h3>Die Gründung</h3>
+      <p>Das Los bestimmt, wer beginnt. Setzt reihum ein Dorf mit einer angrenzenden Straße. Der letzte Spieler setzt sofort noch einmal, danach geht es rückwärts. Dein erstes Dorf ist deine Hauptstadt. Das zweite braucht keinen Anschluss. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Erst danach beginnt Runde 1, online mit gleichzeitigen Zügen.</p>
+      <p>Die Karte hat immer gleich viele Felder jeder Art. Ihre Positionen und die Zahlen werden gemischt. 2 und 12 kommen jeweils nur viermal vor. 6 und 8 werden besonders häufig gewürfelt.</p>
       ${chapter(
         'Runden und Hotseat',
         `
@@ -1735,12 +1855,12 @@
       ${chapter(
         'Rohstoffe und Handel',
         `
-        <p>Jeder beginnt mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz, 2 Gold und 2 Mana jeder Farbe. Dazu kommen die Startboni des Volkes. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld 1, 2 oder 3 Einheiten der angezeigten Sorte. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
+        <p>Jeder beginnt mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz und 2 Gold. Dein Volk gibt dir 1 zusätzliche Ware und 4 Mana der eigenen Farbe. Alle anderen Farben beginnen bei null. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld 1, 2 oder 3 Einheiten der angezeigten Sorte. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
         <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe, plus 1 bei einem passenden Wurf.</p>
         <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 4 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 3 gegen 1. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst die Sorten für jedes Paar frei wählen. Wähle den Umfang und bestätige den gesamten Tausch.</p>
         <p>Mit Mitspielern vereinbart ihr eigene Mengen. Der Handelspartner muss zustimmen.</p>
         <p>Nach der Versorgung verfällt alles über dem Lagerlimit. Je Rohstoff passen 7 plus die Summe deiner Siedlungsstufen ins Lager (maximal 16), je Manafarbe 5 plus 2 pro Stufe deines höchsten Magierturms. Bis zum Rundenende kannst du Überschüsse noch nutzen.</p>
-        <div class="legend">${Object.entries(W.resources)
+        <div class="legend">${Object.entries({ ...W.goods, mana: 'Mana' })
           .map(([k, n]) => `<span>${item(k)} ${W.terrain[k]} · ${n}</span>`)
           .join('')}</div>`,
       )}
@@ -1749,6 +1869,8 @@
         `
         <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. Ein neues Dorf muss an dein Straßennetz angeschlossen sein. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
         <p>Zwischen zwei Siedlungen muss mindestens ein Eckpunkt frei bleiben. Das sind zwei Straßenlängen, auch wenn dort noch keine Straße gebaut wurde. Das gilt für Dörfer, Städte, Metropolen und Hauptstädte aller Reiche. An einer Y-Kreuzung dürfen nur zwei der drei benachbarten Eckpunkte besiedelt sein.</p>
+        <p>Eigene Städte brauchen untereinander 3 Straßen Abstand, Stadt und Metropole 4, zwei Metropolen 5. Der Abstand zählt auf dem kürzesten Weg über alle Kanten. Fremde Städte verhindern keinen Ausbau.</p>
+        <p>Ein neues Dorf an zwei bisher unerschlossenen Produktionsfeldern erhält nach der Bezahlung 1 Holz. Bei drei neuen Feldern kommt 1 Ertrag eines zufällig gewählten neuen Feldes hinzu.</p>
         <p>Siedlungen haben 2 Bauplätze je Stufe. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Grenzt das passende Feld an, liefert das Gebäude 1 Einheit. Im Dorf in geraden Runden, ab Stadt in jeder Runde. Eine Schmiede erlaubt die Ausbildung von Rittern auch ohne angrenzendes Gebirge. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
         <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Die freie Ernte und der Handel helfen bei Engpässen. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
       )}
@@ -1756,7 +1878,8 @@
         'Völker, Helden und Magie',
         `
         ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 1 Gold und 2 ' + resourceName(r.mana))).join('')}
-        <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Alle Helden können alle fünf Schulen nutzen. Zauber wirken weltweit.</p>
+        <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
+        <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 60 % Volksmana und zu je 20 % eine der Nachbarfarben. Das gilt auch bei Ernte und Bewegung.</p>
         <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
         <p>Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten nur in den markierten Ruinen.</p>
         ${Object.entries(W.monsterThemes)
@@ -1794,7 +1917,7 @@
         'Ruhmespunkte',
         `
         <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 5, abgeschlossener Forschungszweig 3, fremde Hauptstadt 3. Der erste Magierturm der Stufe III bringt 2 Ruhm. Mächtige Zauber und die Stärke deines Volkes bringen weiteren Ruhm. Der Volksbonus beträgt bis zu 3 Punkte.</p>
-        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Unten kannst du die Spielerübersicht und das Minilog getrennt einklappen. Deine Spaltenauswahl gilt für deinen Platz. Das Minilog zeigt alle Zugänge der Runde vor Ausgaben, dein Heer, seinen Unterhalt und Zauber mit ihrem Urheber. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
+        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} zusammenhängenden Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Für die längste Straße zählt ein durchgehender Weg. Jede Kante zählt nur einmal, an Abzweigungen wählst du den längsten Weg. Fremde Siedlungen unterbrechen ihn. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Unten kannst du die Spielerübersicht und das Minilog getrennt einklappen. Deine Spaltenauswahl gilt für deinen Platz. Das Minilog zeigt alle Zugänge der Runde vor Ausgaben, dein Heer, seinen Unterhalt und Zauber mit ihrem Urheber. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
       )}
       ${btn('close', 'Verstanden', '', 'primary')}`,
       true,
@@ -1915,8 +2038,10 @@
                     .filter(Boolean)
                     .join(' · ');
                   return row(
-                    `${resourceName(k)} <span class="harvest-stock">${p.bag[k]} → ${p.bag[k] + h.total}</span>`,
-                    details,
+                    k === 'mana'
+                      ? 'Mana · zufällige Verteilung'
+                      : `${resourceName(k)} <span class="harvest-stock">${p.bag[k]} → ${p.bag[k] + h.total}</span>`,
+                    details + (k === 'mana' ? '<br>' + manaNote(p) : ''),
                     command({ type: 'harvest', key: k }, amount(k, '+' + h.total), false, ''),
                   );
                 })
@@ -1944,15 +2069,34 @@
           modal(
             'Wurzeln',
             muted('Du bist bis zum Rundenende gebunden. Der Zauber Heilung hebt den Effekt auf.') +
-              btn('spell', 'Lichtzauber', 'white'),
+              (W.affinities(p).includes('white') ? btn('spell', 'Lichtzauber', 'white') : ''),
           );
         else setMode('move');
         break;
       case 'cancel':
         setMode('');
         break;
+      case 'zoom':
+        enlarged = !enlarged;
+        app.querySelector('.atlas').classList.toggle('enlarged', enlarged);
+        app.querySelector('[data-do=zoom]').textContent = enlarged ? 'Ganze Karte' : 'Karte vergrößern';
+        break;
+      case 'reselect':
+        selectStart(null);
+        break;
       case 'pick':
-        if (mode === 'road') {
+        if (game.setup) {
+          if (!draftSite) selectStart(key);
+          else
+            modal(
+              p.home ? 'Zweites Dorf gründen' : 'Hauptstadt gründen',
+              `<p>${name(p)}</p>${openingFields(draftSite)}` +
+                muted('Dorf und angrenzende Straße sind kostenlos. Die Wahl ist anschließend verbindlich.') +
+                command({ type: 'place', key: draftSite, edge: key }, 'Dorf und Straße setzen') +
+                btn('close', 'Straße ändern') +
+                btn('reselect', 'Anderer Standort'),
+            );
+        } else if (mode === 'road') {
           modal(
             'Straße bauen',
             muted('Eine Kante für 1 Holz. In diesem Zug kannst du keine weitere Straße bauen.') +
@@ -1960,6 +2104,7 @@
           );
         } else if (mode === 'village') {
           const known = W.productiveFields(game, p);
+          const bonus = W.pioneer(game, p, key, known);
           const fields = game.vertices[key].cells
             .map((id) => {
               const c = game.cells[id];
@@ -1975,6 +2120,14 @@
           modal(
             'Dorf gründen',
             stack(fields) +
+              muted('Derzeit ausbaubar bis ' + W.tier[W.maxTier(game, p, key)]) +
+              muted(
+                bonus.extra
+                  ? 'Pionierbonus · +1 Holz und 1 Ertrag eines zufälligen neuen Feldes'
+                  : bonus.wood
+                    ? 'Pionierbonus · +1 Holz'
+                    : 'Kein Pionierbonus',
+              ) +
               cost(W.villageCost(game, p)) +
               command({ type: 'village', key }, 'Dorf gründen · 1 AP'),
           );
