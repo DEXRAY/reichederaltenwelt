@@ -291,8 +291,25 @@ def magic(page):
 
 
 def settlements(page):
-    # Put a hero, a two-digit roll and the new building below it on the same tile.
     original = state(page)
+    # All settlements share the same size symbols, even when a capital is occupied.
+    sample = state(page)
+    for level, (tier, sprite) in enumerate([("Dorf", "house"), ("Stadt", "city"), ("Metropole", "keep")], 1):
+        for v in sample["vertices"].values():
+            if v.get("town"):
+                v["town"]["level"] = level
+        sample["vertices"][sample["homes"][0]]["town"]["control"] = 1
+        load_state(page, sample)
+        assert page.locator('.map use[href="#capital-flag"]').count() == len(sample["homes"])
+        for town in page.locator(".map [data-do=town]").all():
+            capital = town.get_attribute("data-key") in sample["homes"]
+            assert town.get_attribute("aria-label") == tier + (" · Hauptstadt" if capital else "")
+            assert town.locator('use[href="#capital-flag"]').count() == int(capital)
+            assert town.locator(f'use[href="#{sprite}"]').count() == 1
+            assert town.locator("text").text_content() == str(level)
+    load_state(page, original)
+
+    # Put a hero, a two-digit roll and the new building below it on the same tile.
     g = state(page)
     player = g["players"][0]
     cell = next(c for c in g["cells"] if c["points"][0] == player["home"])
@@ -748,7 +765,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.10 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.11 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

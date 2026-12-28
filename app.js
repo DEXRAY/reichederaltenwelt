@@ -1852,7 +1852,7 @@
       `
       <p>${victoryRule()}</p>
       <h3>Die Gründung</h3>
-      <p>Das Los bestimmt, wer beginnt. Setzt reihum ein Dorf mit einer angrenzenden Straße. Der letzte Spieler setzt sofort noch einmal, danach geht es rückwärts. Dein erstes Dorf ist deine Hauptstadt. Das zweite braucht keinen Anschluss. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Erst danach beginnt Runde 1, online mit gleichzeitigen Zügen.</p>
+      <p>Das Los bestimmt, wer beginnt. Setzt reihum ein Dorf mit einer angrenzenden Straße. Der letzte Spieler setzt sofort noch einmal, danach geht es rückwärts. Dein erstes Dorf ist deine Hauptstadt. Nur Hauptstädte tragen ein Fähnchen. Haus und Zahl 1 stehen für ein Dorf, das Stadttor mit 2 für eine Stadt und die Burg mit 3 für eine Metropole. Das zweite braucht keinen Anschluss. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Erst danach beginnt Runde 1, online mit gleichzeitigen Zügen.</p>
       <p>Die Karte hat immer gleich viele Felder jeder Art. Ihre Positionen und die Zahlen werden gemischt. 2 und 12 kommen jeweils nur viermal vor. 6 und 8 werden besonders häufig gewürfelt.</p>
       ${chapter(
         'Runden und Hotseat',

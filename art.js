@@ -203,14 +203,6 @@ const Art = (() => {
       <path fill="#bd936a" d="M-16-11h32V3h-32zM-29-21v26h13v-26zM16-21v26h13v-26z"/>
       <path fill="currentColor" d="M-34-20-23-40-12-20ZM12-20 23-40 34-20Z"/>
       <path fill="#30272a" d="M-5 6V-2a5 5 0 0 1 10 0V6ZM-1-29h2v5h-2zM-23-14h1v5h-1zm45 0h1v5h-1z"/>
-    </g>
-    <g id="castle" stroke="#352e2b" stroke-width="2.1" stroke-linejoin="round">
-      <use href="#keep"/>
-      <path stroke="#39241a" stroke-width="3" d="M0-53v-28"/>
-      <path fill="currentColor" d="M1-80Q14-88 25-82T49-81l-6 10 6 12q-14 6-25 1T1-56Z"/>
-      <path fill="none" stroke="#fff2b0" stroke-width="1.8" d="M3-78q9-6 22-1t19 1"/>
-      <path fill="#ffedbe" stroke="none" d="M14-77l3 6 6 2-6 2-3 6-2-6-6-2 6-2z"/>
-      <circle r="3" cy="-83" fill="#ffe37a"/>
     </g>`;
   function definitions() {
     const ground = Object.entries(palette)
@@ -247,9 +239,17 @@ const Art = (() => {
         <circle cx="-6" cy="-6" r="2.6" fill="#5a3826" stroke="none"/>
         <path d="M-16 0h20M-13 0v12M1 0v12" fill="none" stroke="#79442b" stroke-width="1.7"/>
       </g>
-      <g id="capital-flag" stroke="#382526" stroke-width="1.7" stroke-linejoin="round">
-        <path d="M10-10v-14"/>
-        <path fill="currentColor" d="M10-23Q15-25 20-23T28-23L25-18 28-13Q25-11 20-13T10-13Z"/>
+      <g id="city" stroke="#362421" stroke-width="2.3" stroke-linejoin="round">
+        <ellipse cy="12" rx="25" ry="5" fill="#241926" opacity=".45" stroke="none"/>
+        <path fill="#f3ce91" d="M-21 12V-9H17V12Z"/>
+        <path fill="#fff0bd" d="M-21 12V-11H-9V12ZM5 12V-11H17V12Z"/>
+        <path fill="currentColor" d="M-25-10L-15-23-5-10ZM1-10L11-23 21-10Z"/>
+        <path fill="#452926" d="M-7 12V5a5 5 0 0 1 10 0v7ZM-16-5h2v5h-2ZM10-5h2v5h-2Z"/>
+      </g>
+      <g id="capital-flag" stroke="#362421" stroke-width="2" stroke-linejoin="round">
+        <path d="M8-7V-25" stroke-width="3"/>
+        <path fill="currentColor" d="M8-24Q13-27 19-24T31-24L27-17 31-10Q25-7 19-10T8-10Z"/>
+        <path fill="none" stroke="#ffe59a" stroke-width="1.5" d="M10-22Q14-24 19-22T27-21L24-17 27-12Q24-11 19-13T10-13Z"/>
         <path fill="#fff5bb" stroke="none" d="M16-22l4 4-4 4-4-4Z"/>
       </g>
     </defs></svg>`;
@@ -262,17 +262,17 @@ const Art = (() => {
     return `<g transform="translate(${x} ${y})"><circle r="14" stroke="#57321b" stroke-width="3" fill="#ffec89"/>
       <path d="M-7 0H7M0-7V7" stroke="#593823" stroke-width="4" stroke-linecap="round"/></g>`;
   }
-  function settlement(town, x, y, game) {
+  // The building shows settlement size. Only the flag marks a capital.
+  const settlementSprites = [null, use('house', -3, 0, 0.9), use('city'), use('keep', -3, 9.5, 0.6)];
+  function settlement(town, x, y) {
     const color = colors[town.control ?? town.owner];
-    if (!game) return `<g style="color:${color}">${use('castle', x, y + 6, 1.03)}</g>`;
-    const village = !town.capital && town.level === 1;
     return `<g transform="translate(${x} ${y})" style="color:${color}">
-      ${village ? use('house') : use('keep', -2, 10.5, 0.58)}
+      ${settlementSprites[town.level]}
       ${town.capital ? use('capital-flag') : ''}
-      <g transform="translate(13 8)">
-        <circle r="11.5" fill="#362421"/>
-        <circle r="9.5" fill="currentColor" stroke="#ffe596" stroke-width="2"/>
-        <text y="5.6" fill="#fff" font-size="16" font-weight="800" text-anchor="middle">${town.level}</text>
+      <g transform="translate(16 9)">
+        <circle r="14.5" fill="#241923"/>
+        <circle r="12.5" fill="#162435" stroke="#ffe596" stroke-width="2.5"/>
+        <text y="7.5" fill="#fff9de" font-size="22" font-weight="800" text-anchor="middle">${town.level}</text>
       </g>
     </g>`;
   }
@@ -394,16 +394,17 @@ const Art = (() => {
             <title>${reason}</title><circle r="12" fill="#4a2020" stroke="#f8a495" stroke-width="2.5"/>
             <path d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#ffd9c6" stroke-width="3.5" stroke-linecap="round"/></g>`;
         }
-        const body = settlement(town, x, y, game);
+        const body = settlement(town, x, y);
+        const label = World.tier[town.level] + (town.capital ? ' · Hauptstadt' : '');
         if (mode === 'siege' && targets.includes(k))
           return interactive(
             'pick',
             k,
-            'Hauptstadt angreifen',
+            'Hauptstadt angreifen · ' + World.tier[town.level],
             `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ffe14644" stroke="#fff38d" stroke-width="3"/>` +
               body,
           );
-        return !game || g.setup || mode ? body : interactive('town', k, World.tier[town.level], body);
+        return !game || g.setup || mode ? body : interactive('town', k, label, body);
       })
       .join('');
     const heroes =
