@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file));
-const text = (file) => read(file).toString('utf8');
+const text = (file) => read(file.split('?')[0]).toString('utf8');
 const embed = (match, ext) => {
   const type = ext === 'svg' ? 'image/svg+xml' : 'font/woff2';
   return 'data:' + type + ';base64,' + read(match).toString('base64');

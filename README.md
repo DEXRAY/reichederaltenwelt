@@ -2,26 +2,40 @@
 
 ## Browserspiel starten
 
-Öffne **[index.html](index.html)** in einem aktuellen Browser. Das Spiel läuft lokal, ohne Installation oder Konto. Wenn dein Browser lokale Dateien blockiert, starte im Projektordner `python3 -m http.server 3000 --bind 127.0.0.1` und öffne `http://127.0.0.1:3000`.
+Öffne **[Reiche der Alten Welt](https://dexray.github.io/reichederaltenwelt/)** oder die Datei **[index.html](index.html)** in einem aktuellen Browser. Solo und Hotseat funktionieren offline, ohne Installation oder Konto. Wenn dein Browser lokale Dateien blockiert, starte im Projektordner `python3 -m http.server 3000 --bind 127.0.0.1` und öffne `http://127.0.0.1:3000`.
 
-1. Wählt 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
+### Lokal spielen
+
+1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
 2. Wählt **Partie starten**. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Straßenbau, Dorfgründung, Siedlungsausbau und Gebäudebau sind jeweils eigene Aktionen. Jede Straße kostet 1 Holz und eine Aktion.
-3. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Mehrspielermodus gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
+3. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
 4. **Frühestens am Ende von Runde 10** kann ein Reich gewinnen, auch mit einem kleineren Ruhmziel. Solo genügt es, das Ziel zu erreichen. Im Mehrspielermodus muss dein Reich außerdem allein führen. Ein Militärsieg erfordert die Kontrolle über mehr als die Hälfte aller Hauptstädte an drei aufeinanderfolgenden Rundenenden im Duell oder an zwei bei drei bis sechs Spielern. Solo gibt es keinen Militärsieg.
 
 **Rangboni** bringen je 2 Ruhm für die alleinige Führung in einer Kategorie. Dafür brauchst du mindestens 4 Straßen, 100 Truppenstärke ohne Helden und Boni oder 6 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Solo kannst du unter **Rangboni aktivieren** dieselben Schwellen nutzen. Die Option ist standardmäßig aus.
 
+### Online spielen
+
+1. Der Host wählt **Online spielen**, legt das Ruhmziel fest und klickt auf **Raum eröffnen**. Er teilt den vierstelligen Code mit den Mitspielern. Auch eine führende Null gehört dazu.
+2. Alle anderen geben diesen Code unter **Mit Code beitreten** ein. Jeder wählt selbst einen Spitznamen und sein Volk und bestätigt mit **Bereit**. Über **Auswahl ändern** lässt sich die Wahl wieder öffnen.
+3. Der Host startet, sobald alle 2 bis 6 Spieler verbunden und bereit sind. Vor dem Start kann er verwaiste Plätze entfernen. Danach bleiben die Plätze für den Wiedereinstieg reserviert.
+4. Alle ziehen gleichzeitig. Der Host erstellt die Karte, würfelt die Ergebnisse aus und prüft jede Aktion in der Reihenfolge, in der sie bei ihm eintrifft. Wenn zwei Reiche dieselbe Straße planen, erhält der zweite Spieler eine Nachricht und behält Holz und Aktionspunkt. Über **Handel** in der oberen Leiste könnt ihr Angebote annehmen, ablehnen oder zurückziehen.
+5. Hast du nach deiner zweiten Aktion noch keine Ernte genutzt, wählst du **Jetzt ernten** oder **Ohne Ernte beenden**. Wenn du bereits geerntet hast, ist dein Zug automatisch fertig. Über **Runde beenden** kannst du früher passen. Oben siehst du, wie viele fertig sind und wer noch zieht. Über den Raumcode öffnest du die vollständige Liste. Karte, Chronik und Übersichten bleiben zugänglich, während du wartest. Erst wenn alle fertig sind, folgen Versorgung, Siegprüfung und gegebenenfalls die nächste Runde.
+
+**Bei einer Unterbrechung** versucht das Spiel automatisch, die Verbindung wiederherzustellen. Nach dem Schließen öffnest du das Spiel im selben Browserprofil unter derselben Adresse und wählst **Wieder einsteigen**. Der Host speichert die Partie lokal und muss zum Weiterspielen ebenfalls zurückkehren. Die Gäste speichern ihren persönlichen Zugang. Bei einer ausstehenden Bestätigung gleicht der Host die Nummer der letzten Anfrage ab, damit ein erneuter Versand keine zweite Aktion auslöst. Wer seine Browserdaten löscht, verliert seinen Zugang, beim Host auch den Spielstand.
+
+**Verbindung und Datenschutz.** Für verschiedene Geräte vermittelt der öffentliche PeerServer von PeerJS die Verbindung. WebRTC nutzt die in PeerJS hinterlegten STUN- und TURN-Dienste von Google und PeerJS. Je nach Netzwerk fließen die verschlüsselten Spieldaten direkt oder über einen TURN-Server. Wie bei anderen Direktverbindungen können IP-Adressen für Teilnehmer und Verbindungsdienste sichtbar sein. Nutzt Spitznamen und teilt den kurzen Code nur mit vertrauten Mitspielern. Er kann erraten werden. Im selben Browserprofil können weitere Tabs der Spielseite auch ohne Vermittlungsdienst beitreten. Ein solcher Gastplatz bleibt an diesen Tab gebunden.
+
 ### Spielerübersicht und Minilog
 
-Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt, wer am Zug ist. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder das **Minilog** unabhängig ein und aus. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
+Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder das **Minilog** unabhängig ein und aus. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
 
 Im **Minilog** siehst du die Zugänge deines Reichs in der aktuellen Runde, zuerst als Summe je Ressource und darunter nach Quelle. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin zu den Zugängen. In Runde 1 sind Startvorrat und Volksbonus getrennt aufgeführt. Daneben findest du deine Truppen nach Typ, ihren Nahrungsbedarf am Rundenende und die aktiven Zauber mit ihren Urhebern. Sofortige gegnerische Zauber erscheinen separat mit ihrer Wirkung. Beim Rundenwechsel beginnt die Liste neu.
 
 Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
 
-Bei älteren Spielständen liegen für die laufende Runde nur die gespeicherten Erträge und Effekte vor. Ab der nächsten Runde sind die Quellen und Urheber vollständig erfasst.
+Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Der Browser speichert den letzten lokalen Spielstand und die letzte Onlinepartie getrennt, sofern der Speicher verfügbar ist. **Partie fortsetzen** lädt eine lokale Partie, **Wieder einsteigen** die Onlinepartie.
 
-Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Ein Spielstand wird nach jeder Aktion im aktuellen Browser gespeichert, soweit lokaler Speicher verfügbar ist. Öffne dieselbe Datei oder Adresse und wähle **Partie fortsetzen**. Eine neue Partie ersetzt diesen Spielstand.
+**Spielversion.** Ab Version 1.6 müssen alle Teilnehmer exakt dieselbe Spielversion verwenden. Beim Versionswechsel können Solo-, Hotseat- und Onlinepartien der vorherigen Version nicht mehr geladen werden. Die Startseite und die Online-Lobby zeigen die aktuelle Version. Ladet bei Abweichungen die Seite neu.
 
 ### Umfang des Prototyps
 
@@ -114,18 +128,16 @@ Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier
 | Ritter | Todesritter | Wolfsreiter | Raubritter |
 | Kampfmagier | Nekromant | Höhlenschamane | Bannbrecher |
 
-Beim Laden älterer Spielstände können bisher unangetastete Ruinen Monster erhalten. Bereits besiegte Gruppen und überlebende Wächter bleiben unverändert.
-
-**Spielstände aus Version 1.1** behalten ihre Karte mit 61 Feldern und ihr Ruhmziel. Für die weitere Partie gelten die neuen Regeln einschließlich der geänderten Wertung. Bestehende Türme starten auf Stufe I. Mehrfach vorhandene Produktionsgebäude derselben Art in derselben Siedlung liefern gemeinsam einen Ertrag. Frühere Bewegungssperren nach Ruinenkämpfen entfallen.
-
 Die [Auswertung für Version 1.2](BALANCE.md) vergleicht die Strategien, den Ausbau und die Lage des ersten neuen Dorfes.
 
 ### Entwicklung
 
-Die Startseite zeigt unter dem Startmenü die Spielversion und den Zeitstempel in Berliner Zeit. GitHub Pages liefert den Stand der veröffentlichten Startseite über `Last-Modified`. Vor einer Veröffentlichung den UTC-Zeitstempel in `<meta name="release">` in `index.html` für den Offline-Export aktualisieren. Dieser Wert gilt auch, wenn der Server keinen Zeitstempel liefert.
+Die Startseite zeigt unter dem Startmenü die Spielversion und den Zeitstempel in Berliner Zeit. GitHub Pages liefert den Stand der veröffentlichten Startseite über `Last-Modified`. Vor einer Veröffentlichung die Versionsnummer in `game.js` sowie die Versionsangaben der Dateien in `index.html` erhöhen und den UTC-Zeitstempel in `<meta name="release">` in `index.html` für den Offline-Export aktualisieren. Dieser Wert gilt auch, wenn der Server keinen Zeitstempel liefert.
 
-- `node --test` prüft die Spielregeln mit Node.js 20 oder neuer.
+- `node --test` prüft die Spielregeln und die Host-Logik mit Node.js 20 oder neuer.
 - `python3 tests/browser.py` prüft die Einzeldatei in Chromium, unter anderem in einer eingebetteten Ansicht ohne Formularrechte. Dafür sind Python Playwright und Chromium erforderlich.
+- `python3 tests/online.py` öffnet getrennte Chromium-Profile und einen lokalen PeerServer. Mit `npm install --prefix /tmp/reiche-peer peer@1.0.2` lässt sich der Server separat installieren. Starte den Test dann mit `PEERJS_BIN=/tmp/reiche-peer/node_modules/.bin/peerjs python3 tests/online.py`. Bei eingeschränkten WebRTC-Netzen kann `PEER_ICE` eine JSON-Liste lokaler TURN-Server angeben.
+- `room.js` regelt Plätze, Aktionen und Antworten des Hosts. `network.js` verbindet die Browser über [PeerJS 1.5.5](vendor/peerjs.min.js) und verwaltet den Wiedereinstieg. Für einen eigenen PeerServer lässt sich in `index.html` beispielsweise `<meta name="peer-server" content="https://spiel.example.org/peerjs/">` setzen. `peer-ice` akzeptiert eine JSON-Liste von `RTCIceServer`-Einträgen. Angaben im HTML sind öffentlich.
 - `node scripts/export.js > Reiche-der-Alten-Welt.html` erzeugt eine einzelne, offline spielbare Datei.
 - Die Regeln stehen in `game.js`, die Oberfläche in `app.js` und `style.css`, die Kartengrafiken in `art.js`. Die lokalen Schriften [Cinzel](assets/Cinzel-LICENSE.txt) und [Source Sans 3](assets/SourceSans-LICENSE.txt) stehen unter der SIL Open Font License.
 

@@ -590,6 +590,22 @@ def release_stamp(page, html):
     assert release.is_visible()
 
 
+def incompatible_saves(page):
+    # A previous release never reaches the game. Keep both records intact until replacement.
+    for count in (1, 2):
+        save = {"version": 2, "players": [{}] * count, "round": 12}
+        page.evaluate("([key,data]) => localStorage.setItem(key,data)", [SAVE, json.dumps(save)])
+        page.reload()
+        assert "anderen Version" in page.locator(".old-save").inner_text()
+        assert page.locator("[data-do=resume]").count() == 0
+        assert state(page) == save
+    page.evaluate("localStorage.setItem('reiche-online', JSON.stringify({version:'old',code:'1234'}))")
+    page.reload()
+    click(page, "online")
+    assert "anderen Version" in page.locator(".old-save").inner_text()
+    assert page.locator("[data-do=online-resume]").count() == 0
+
+
 def main():
     html = subprocess.check_output(["node", "scripts/export.js"], cwd=ROOT)
     with sync_playwright() as pw:
@@ -605,7 +621,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.5 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.6 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
@@ -620,6 +636,7 @@ def main():
         solo_bonuses(page)
         overview(page)
         dashboard(page)
+        incompatible_saves(page)
         assert not errors, errors
         print("Markets, turns, settlements, magic, supply, combat, victory, solo play, player overview and turn log passed.")
 

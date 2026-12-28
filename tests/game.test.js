@@ -550,14 +550,6 @@ test('one of each monster theme per tier and six ordinary ruins survive save and
   }
   assert.equal(ruins.filter((c) => !c.theme).length, 6);
   assert.deepEqual(W.restore(structuredClone(g)), g);
-  for (const c of ruins) delete c.theme;
-  ruins[0].guards = [1, 0, 0, 0, 0];
-  ruins[1].cleared = true;
-  const restored = W.restore(structuredClone(g));
-  assert.deepEqual(restored, W.restore(structuredClone(g)));
-  assert.deepEqual(restored.cells[ruins[0].id], ruins[0]);
-  assert.deepEqual(restored.cells[ruins[1].id], ruins[1]);
-  assert.ok(restored.cells.some((c) => c.theme));
 });
 
 test('only monsters grant hero and mage bonuses, independently of troop counters', () => {
@@ -837,8 +829,6 @@ test('optional solo rankings match an unchanged opponent and count towards victo
   restored.round = 10;
   play(restored, { type: 'recruit', index: 0, count: 1 });
   assert.equal(restored.win.reason, 'Ruhmessieg');
-  delete solo.soloBonuses;
-  assert.equal(W.scores(W.restore(solo))[0].total, 1);
 });
 
 test('custom glory targets survive saves and still require an outright lead', () => {
@@ -858,14 +848,8 @@ test('custom glory targets survive saves and still require an outright lead', ()
   assert.equal(g.win.id, 1);
 });
 
-test('glory targets must be positive integers and older saves default to 15', () => {
+test('glory targets must be positive integers', () => {
   for (const target of [0, -1, 1.5, NaN, Infinity]) assert.throws(() => game(1, target), /Ruhmziel/);
-  const old = game();
-  old.cells.length = 61;
-  old.players[0].freeFrom = 9;
-  delete old.target;
-  assert.equal(W.restore(old).players[0].freeFrom, undefined);
-  assert.equal(W.restore(old).target, 15);
 });
 
 test('24 glory wins only at the end of a round with a sole leader', () => {
@@ -969,26 +953,17 @@ test('food warning predicts recruitment and trade losses without executing the c
   assert.equal(W.foodRisks(g, trade)[0].id, 1);
 });
 
-test('a saved turn remembers used actions, a legacy save keeps points and production', () => {
+test('a saved turn remembers used actions and rejects mismatched or missing versions', () => {
   const g = game();
   play(g, { type: 'research', key: 'magic' });
   const loaded = W.restore(JSON.parse(JSON.stringify(g)));
   assert.equal(loaded.players[0].ap, 1);
   assert.throws(() => play(loaded, { type: 'research', key: 'war' }), /bereits/);
-  delete g.version;
-  for (const p of g.players) {
-    delete p.used;
-    delete p.honors;
-    p.fame = 4;
-    p.harvested = true;
-    p.ap = 4;
+  for (const version of [undefined, 2, '1.5', '1.7']) {
+    const old = { ...g, version };
+    assert.throws(() => W.restore(old), /Spielversion/);
+    assert.throws(() => play(old, { type: 'pass' }), /Spielversion/);
   }
-  const before = { ...g.players[0].bag };
-  const restored = W.restore(g);
-  assert.equal(restored.players[0].ap, 2);
-  assert.equal(W.scores(restored)[0].total, 5);
-  assert.deepEqual(restored.players[0].bag, before);
-  assert.throws(() => play(restored, { type: 'harvest', key: 'wood' }));
 });
 
 test('forecast matches all 36 played battles including defender ties, without changing game state', () => {
@@ -1238,19 +1213,4 @@ test('stacked curses retain both casters until healing, including after reload',
   play(g, { type: 'spell', key: 'white', index: 0 });
   assert.deepEqual(p.activeSpells, []);
   assert.equal(p.effects.curse, 0);
-});
-
-test('version 1.2 saves keep known production without inventing a source or caster', () => {
-  const g = game(1),
-    [p] = g.players;
-  delete p.activeSpells;
-  delete p.gains;
-  delete p.hits;
-  p.effects.curse = 40;
-  W.restore(g);
-  assert.deepEqual(p.gains, [{ source: 'Ertrag aus Spielstand', items: p.income }]);
-  assert.deepEqual(p.activeSpells, []);
-  assert.equal(p.effects.curse, 40);
-  play(g, { type: 'harvest', key: 'wood' });
-  assert.ok(p.gains.length > 1);
 });

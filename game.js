@@ -1,6 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
+  const version = '1.6';
   const target = 24;
   const reignLength = (count) => (count === 2 ? 3 : 2);
   const firstVictory = 10;
@@ -232,16 +233,17 @@ const World = (() => {
   }
   function populateRuins(cells, random) {
     for (const rank of [1, 2, 3]) {
-      const ruins = cells.filter((c) => c.type === 'ruin' && c.rank === rank && !c.cleared && !c.guards);
-      // Old saves use the existing map order so reloading never rerolls the defenders.
-      if (random) shuffle(ruins, random);
+      const ruins = shuffle(
+        cells.filter((c) => c.type === 'ruin' && c.rank === rank),
+        random,
+      );
       Object.keys(monsterThemes).forEach((theme, i) => {
         if (ruins[i]) ruins[i].theme = theme;
       });
     }
   }
   function rankRuins(cells, random) {
-    const deck = shuffle(cells.length === 61 ? [1, 1, 1, 1, 2, 2, 2, 2, 3, 3] : [...ruinRanks], random);
+    const deck = shuffle([...ruinRanks], random);
     for (const c of cells) if (c.type === 'ruin') c.rank = deck.pop();
     populateRuins(cells, random);
   }
@@ -445,6 +447,7 @@ const World = (() => {
   }
   const turnDefaults = () => ({
     ap: 2,
+    done: false,
     used: [],
     gains: [],
     activeSpells: [],
@@ -462,7 +465,7 @@ const World = (() => {
       round: 1,
       rolls: [],
       events: [],
-      version: 2,
+      version,
       active: 0,
       history: [],
       handoff: null,
@@ -490,31 +493,8 @@ const World = (() => {
     log(g, 'Startvorräte und Volksboni verteilt. Die erste Produktion folgt in Runde 2.');
     return g;
   }
-  // Keep the saved board and goal, and retire the old ruin cooldown even on version 2 saves.
   function restore(g) {
-    g.soloBonuses ??= false;
-    if (!Number.isSafeInteger(g.target) || g.target < 1) g.target = g.cells.length === 61 ? 15 : target;
-    for (const p of g.players) {
-      delete p.freeFrom;
-      p.gains ??= [{ source: 'Ertrag aus Spielstand', items: p.income || {} }];
-      p.activeSpells ??= [];
-      p.hits ??= [];
-    }
-    if (g.version === 2) {
-      if (!g.cells.some((c) => c.theme)) populateRuins(g.cells);
-      return g;
-    }
-    // Older turns used four interleaved actions. Keep the current production.
-    rankRuins(g.cells, Math.random);
-    for (const p of g.players) {
-      p.ap = p.ap > 0 ? 2 : 0;
-      p.used = p.harvested ? ['harvest'] : [];
-      p.honors = p.fame ? { 'Frühere Abenteuer und Zauber': p.fame } : {};
-      for (const key of ['boost', 'curse', 'shield']) p.effects[key] *= 10;
-      delete p.fame;
-      delete p.harvested;
-    }
-    g.version = 2;
+    check(g?.version === version, 'Dieser Spielstand gehört zu einer anderen Spielversion.');
     return g;
   }
   const towns = (g, p) => Object.keys(g.vertices).filter((k) => g.vertices[k].town?.owner === p.id);
@@ -924,8 +904,12 @@ const World = (() => {
   function finishTurn(g, message, random) {
     const prev = g.active;
     log(g, g.players[prev].name + ' – ' + message);
-    if (g.players[prev].ap > 0) return;
-    if (!g.players.some((p) => p.ap > 0)) {
+    const actor = g.players[prev];
+    if (actor.ap > 0) return;
+    // In simultaneous rounds the last free harvest is an explicit choice.
+    if (g.online && !actor.used.includes('pass') && !actor.used.includes('harvest')) return;
+    actor.done = true;
+    if (g.players.every((p) => p.done)) {
       const hunger = [];
       for (const p of g.players) {
         const missing = shortage(p);
@@ -948,8 +932,8 @@ const World = (() => {
       g.round++;
       g.active = (prev + 1) % g.players.length;
       produce(g, random);
-      g.handoff = { prev, message, hunger, newRound: true };
-    } else {
+      if (!g.online) g.handoff = { prev, message, hunger, newRound: true };
+    } else if (!g.online) {
       do {
         g.active = (g.active + 1) % g.players.length;
       } while (!g.players[g.active].ap);
@@ -1318,12 +1302,14 @@ const World = (() => {
   }
   // Commands are validated against the current seat, never against UI selection.
   function execute(g, cmd, random) {
+    check(g.version === version, 'Andere Spielversion.');
     check(!g.win && !g.handoff, 'Der Zug ist beendet.');
     const p = g.players[g.active];
     const { type, key, index } = cmd;
     const town = g.vertices[key]?.town;
     let message;
-    check(p.ap > 0);
+    check(!p.done, 'Du hast diese Runde bereits beendet.');
+    check(p.ap > 0 || (g.online && (type === 'harvest' || type === 'pass')), 'Keine Aktionspunkte mehr.');
     const action = actionType(g, cmd);
     check(!p.used.includes(action), 'Diese Aktion hast du in diesem Zug bereits genutzt.');
     switch (type) {
@@ -1342,17 +1328,19 @@ const World = (() => {
         message = trade(g, p, cmd);
         break;
       case 'road': {
+        check(Array.isArray(cmd.edges) && cmd.edges.length === 1 && typeof cmd.edges[0] === 'string');
         check(
-          cmd.edges?.length === 1 && roads(g, p).includes(cmd.edges[0]),
-          'Wähle genau eine angeschlossene Straße.',
+          g.roads[cmd.edges[0]]?.owner === undefined,
+          'Hier wurde schon eine Straße gebaut. Wähle eine andere Kante.',
         );
+        check(roads(g, p).includes(cmd.edges[0]), 'Wähle genau eine angeschlossene Straße.');
         pay(p, { wood: 1 });
         g.roads[cmd.edges[0]].owner = p.id;
         message = 'Eine Straße gebaut.';
         break;
       }
       case 'village':
-        check(sites(g, p).includes(key));
+        check(sites(g, p).includes(key), 'Dorfgründung an dieser Stelle nicht mehr möglich.');
         pay(p, villageCost(g, p));
         g.vertices[key].town = { owner: p.id, level: 1, build: [] };
         message = 'Dorf gegründet.';
@@ -1467,6 +1455,7 @@ const World = (() => {
     tier,
     costs,
     villageCost,
+    version,
     target,
     firstVictory,
     reignLength,

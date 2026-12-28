@@ -1,0 +1,258 @@
+"""Integration test with a local PeerServer and isolated Chromium browser profiles."""
+import html
+import json
+import mimetypes
+import os
+import re
+import shutil
+import socket
+import subprocess
+import threading
+import time
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from playwright.sync_api import expect, sync_playwright
+
+from browser import ROOT, click, command
+
+
+@contextmanager
+def local_site():
+    peerjs = os.getenv("PEERJS_BIN") or shutil.which("peerjs")
+    if not peerjs:
+        raise RuntimeError("Install peer@1.0.2 and put peerjs on PATH, or set PEERJS_BIN.")
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    index = (ROOT / "index.html").read_bytes()
+    public = {
+        "/" + path.relative_to(ROOT).as_posix(): path
+        for pattern in ("*.js", "style.css", "assets/*", "vendor/*")
+        for path in ROOT.glob(pattern)
+    }
+    fixture = subprocess.check_output(["node", "scripts/export.js"], cwd=ROOT)
+    ice = html.escape(json.dumps(json.loads(os.getenv("PEER_ICE", "[]"))))
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path in public:
+                self.send_response(200)
+                self.send_header("Content-Type", mimetypes.guess_type(path)[0])
+                self.end_headers()
+                self.wfile.write(public[path].read_bytes())
+                return
+            # The HTTP port deliberately offers no signalling service for the tab test.
+            signalling = self.server.server_port if self.path == "/offline" else port
+            config = (f'<meta name="peer-server" content="http://127.0.0.1:{signalling}/">'
+                      f'<meta name="peer-ice" content="{ice}">')
+            body = (index if path == '/' else fixture).replace(b'<head>', b'<head>' + config.encode())
+            if self.path == "/old":
+                body = re.sub(rb"const version = '[^']+'", b"const version = 'old'", body, count=1)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        peer = subprocess.Popen([peerjs, "--host", "127.0.0.1", "--port", str(port)])
+        try:
+            for _ in range(100):
+                with socket.socket() as sock:
+                    if sock.connect_ex(("127.0.0.1", port)) == 0:
+                        break
+                time.sleep(0.05)
+            else:
+                raise RuntimeError("PeerServer did not start.")
+            yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            peer.terminate()
+            peer.wait(timeout=5)
+            server.shutdown()
+
+
+def join(page, code):
+    click(page, "online")
+    page.fill("#join-code", code)
+    click(page, "online-join")
+
+
+def ready(page, name, race):
+    page.fill("#online-name", name)
+    page.select_option("#online-race", str(race))
+    click(page, "online-ready")
+    expect(page.locator("#online-race")).to_be_disabled()
+
+
+def host_game(page):
+    return page.evaluate("JSON.parse(localStorage['reiche-online']).room.game")
+
+
+def online(new_page):
+    host, guest = new_page(), new_page()
+    click(host, "online")
+    host.fill("#target", "29")
+    click(host, "online-create")
+    code = host.locator(".room-code strong").inner_text()
+    assert re.fullmatch(r"[0-9]{4}", code)
+    old = new_page("old")
+    join(old, code)
+    expect(old.locator(".connecting")).to_contain_text("Andere Spielversion", timeout=15000)
+    old.close()
+    join(guest, code)
+    ready(guest, "Johana", 3)
+    expect(host.locator(".room-seats")).to_contain_text("1 von 2 bereit")
+    assert host.locator("[data-do=online-start]").is_disabled()
+    assert guest.locator("[data-do=online-start]").count() == 0
+    ready(host, "Alrik", 0)
+    click(host, "online-start")
+    expect(guest.locator(".identity")).to_contain_text("Orks")
+    expect(host.locator(".identity")).to_contain_text("Menschen")
+    assert host_game(host)["target"] == 29
+
+    # Both act in the same round. Opening a dialog cannot pause the other player.
+    click(host, "research")
+    click(guest, "trade")
+    guest.select_option("[name=partner]", "0")
+    guest.locator("#deal button").click()
+    expect(host.locator("dialog")).to_be_visible()
+    click(host, "close")
+    click(host, "online-offers")
+    click(host, "online-accept")
+    expect(guest.locator("[data-do=trade]")).to_be_disabled()
+    assert host_game(host)["players"][0]["bag"]["wood"] == 5
+    click(guest, "research")
+    command(guest, "war")
+    expect(guest.locator(".ap")).to_contain_text("1 / 2")
+    click(guest, "recruit")
+    guest.select_option('[data-unit="0"]', "1")
+    command(guest, "recruit")
+    expect(guest.locator(".end-panel")).to_contain_text("Jetzt ernten")
+    expect(host.locator(".online-bar")).to_contain_text("0/2 fertig")
+    click(guest, "harvest")
+    command(guest, "wood")
+    expect(host.locator(".online-bar")).to_contain_text("1/2 fertig")
+    expect(guest.locator(".end-panel")).to_contain_text("Noch am Zug · Alrik")
+    guest.locator(".map [data-do=cell]").first.click()
+    expect(guest.locator("dialog")).to_be_visible()
+    assert guest.locator('dialog [data-do=cmd]:enabled').count() == 0
+    click(guest, "close")
+    click(guest, "history")
+    click(host, "harvest")
+    command(host, "food")
+    expect(guest.locator("dialog")).to_contain_text("Alrik – Ernte")
+    click(host, "pass")
+    command(host, "pass")
+    expect(guest.locator(".season")).to_contain_text("Runde 2")
+    assert guest.locator(".season").inner_text() == host.locator(".season").inner_text()
+    assert not guest.locator("dialog").is_visible()
+    assert host_game(host)["players"][1]["tech"]["war"] == 1
+
+    # Restore a host and then a guest. Rejoining must reuse that seat and its AP.
+    host.reload()
+    click(host, "online-resume")
+    expect(host.locator(".open-turns")).to_have_text("Noch am Zug · Alrik, Johana", timeout=25000)
+    # Simulate the last acknowledgement getting lost just before a guest reload.
+    guest.evaluate('''() => {
+        const original = Storage.prototype.setItem
+        Storage.prototype.setItem = function(key, value) {
+            if (key === 'reiche-online' && !JSON.parse(value).pending) return
+            original.call(this, key, value)
+        }
+    }''')
+    click(guest, "pass")
+    command(guest, "pass")
+    expect(host.locator(".online-bar")).to_contain_text("1/2 fertig")
+    assert guest.evaluate("JSON.parse(localStorage['reiche-online']).pending.cmd.type") == "pass"
+    before = host_game(host)
+    guest.reload()
+    click(guest, "online-resume")
+    expect(guest.locator(".end-panel")).to_contain_text("Runde beendet", timeout=15000)
+    assert host_game(host) == before
+    assert not guest.evaluate("JSON.parse(localStorage['reiche-online']).pending")
+    assert "room" not in guest.evaluate("JSON.parse(localStorage['reiche-online'])")
+    contested_road(host, guest)
+    host.close()
+    guest.close()
+
+
+def contested_road(host, guest):
+    # Set up adjoining roads in a saved room. Both players preview the same free edge.
+    click(host, "pass")
+    command(host, "pass")
+    expect(guest.locator(".season")).to_contain_text("Runde 3")
+    host.reload()
+    edge = host.evaluate("""() => {
+        const data = JSON.parse(localStorage['reiche-online'])
+        const board = data.room.game
+        const edge = World.roads(board, board.players[0])[0]
+        const end = board.roads[edge].ends.find(k => !board.vertices[k].town)
+        board.roads[board.vertices[end].roads.find(k => k !== edge)].owner = 1
+        localStorage.setItem('reiche-online', JSON.stringify(data))
+        return edge
+    }""")
+    click(host, "online-resume")
+    expect(host.locator(".open-turns")).to_have_text("Noch am Zug · Alrik, Johana", timeout=25000)
+    for page in [host, guest]:
+        click(page, "build")
+        click(page, "road")
+        page.locator(f'[data-do=pick][data-key="{edge}"]').click()
+    before = host_game(host)["players"][0]
+    command(guest, "road")
+    expect(guest.locator(".ap")).to_contain_text("1 / 2")
+    command(host, "road")
+    expect(host.locator("dialog")).to_contain_text("schon eine Straße")
+    game = host_game(host)
+    assert game["roads"][edge]["owner"] == 1
+    assert game["players"][0] == before
+
+
+def offline_tabs(new_page):
+    host = new_page("offline")
+    click(host, "online")
+    click(host, "online-create")
+    code = host.locator(".room-code strong").inner_text()
+    guest = new_page("offline", host.context)
+    guest.set_viewport_size({"width": 390, "height": 844})
+    join(guest, code)
+    ready(guest, "Gerda", 4)
+    ready(host, "Rolf", 1)
+    click(host, "online-start")
+    expect(guest.locator(".online-bar")).to_contain_text("0/2 fertig")
+    assert guest.evaluate("document.body.scrollWidth <= innerWidth")
+    click(guest, "pass")
+    command(guest, "pass")
+    expect(host.locator(".online-bar")).to_contain_text("1/2 fertig")
+    guest.reload()
+    click(guest, "online-resume")
+    expect(guest.locator(".identity")).to_contain_text("Gerda")
+    assert host_game(host)["players"][1]["done"]
+    host.close()
+    guest.close()
+
+
+def main():
+    with local_site() as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        errors = []
+
+        def new_page(path="", context=None):
+            page = (context or browser.new_context()).new_page()
+            page.set_default_timeout(20000)
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.goto(url + path)
+            return page
+
+        online(new_page)
+        offline_tabs(new_page)
+        assert not errors, errors
+        print("WebRTC, lobby, versions, trade, late harvest, waiting, rejoining and offline tabs passed.")
+
+
+if __name__ == "__main__":
+    main()

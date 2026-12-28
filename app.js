@@ -17,7 +17,12 @@
     board = W.map(count),
     game = null,
     saved = null,
+    oldSave = false,
+    net = null,
+    roomDraft = null,
+    onlineMenu = false,
     mode = '',
+    refreshDialog = null,
     storageWarning = false,
     noticeTimer;
   const esc = (s) =>
@@ -28,7 +33,7 @@
   const name = (p) => esc(p.name);
   const player = () => game.players[game.active];
   const btn = (act, body, key = '', cls = '', disabled = false, title = '') =>
-    `<button type="button" class="${cls}" data-do="${act}" data-key="${key}" ${disabled ? 'disabled' : ''} ${title ? `title="${title}" aria-label="${title}"` : ''}>${body}</button>`;
+    `<button type="button" class="${cls}" data-do="${act}" data-key="${key}" ${disabled || blocked(act) ? 'disabled' : ''} ${title ? `title="${title}" aria-label="${title}"` : ''}>${body}</button>`;
   const tool = (act, id, title, show = false) =>
     btn(act, icon(id) + (show ? `<span>${title}</span>` : ''), '', 'tool', false, title);
   const corners = '<i class="corner"></i>'.repeat(4);
@@ -46,11 +51,14 @@
   function notice(text) {
     const box = document.querySelector('#notice');
     clearTimeout(noticeTimer);
+    const header = net && app.querySelector('.play-header');
+    box.style.top = header ? header.offsetHeight + 8 + 'px' : '';
     box.textContent = text;
     box.classList.add('visible');
     noticeTimer = setTimeout(() => box.classList.remove('visible'), 3500);
   }
   function modal(title, html, wide = false) {
+    refreshDialog = null;
     dialog.className = wide ? 'panel wide' : 'panel';
     dialog.innerHTML = `${corners}<header><h2 id="modal-heading">${title}</h2>${tool('close', 'close', 'Schließen')}</header>
       <div class="contents">${html}</div>`;
@@ -58,6 +66,11 @@
     dialog.querySelector('.contents').scrollTop = 0;
   }
   function save() {
+    if (net) {
+      net.data.view = player().view || {};
+      net.save();
+      return;
+    }
     saved = game;
     try {
       localStorage.setItem(saveKey, JSON.stringify(game));
@@ -77,7 +90,9 @@
   function showRelease(date) {
     release.dateTime = date.toISOString();
     release.textContent =
-      'Version 1.5 · ' +
+      'Version ' +
+      W.version +
+      ' · ' +
       date.toLocaleString('de-DE', {
         timeZone: 'Europe/Berlin',
         dateStyle: 'medium',
@@ -95,14 +110,29 @@
       .catch(() => {});
   }
   function setup() {
+    net?.close();
+    net = null;
+    roomDraft = null;
     game = null;
+    const recent = Online.latest();
+    const onlineResume =
+      recent && !recent.outdated
+        ? btn('online-resume', icon('users') + 'Wieder einsteigen · ' + esc(recent.code), '', 'resume')
+        : '';
     document.body.className = 'setup';
     app.innerHTML = `<nav class="tools">${tool('rules', 'book', 'Spielregeln', true)}${document.fullscreenEnabled ? tool('fullscreen', 'full', 'Vollbild') : ''}</nav>
       <section class="lobby">
         ${brand}
         <div class="panel setup-box">
           ${corners}
-          <h2>${line}Neue Partie${line}</h2>
+          <div class="game-modes">
+            <button type="button" data-do="local" aria-pressed="${!onlineMenu}">Lokal</button>
+            <button type="button" data-do="online" aria-pressed="${onlineMenu}">${icon('users')} Online spielen</button>
+          </div>
+          ${
+            onlineMenu
+              ? onlineEntry()
+              : `
           <div class="labelrow">Spieleranzahl <span>${icon('users')} ${count === 1 ? 'Solo' : 'Hotseat'}</span></div>
           <div class="numbers" role="group" aria-label="Spieleranzahl">
             ${[1, 2, 3, 4, 5, 6].map((n) => `<button data-do="count" data-key="${n}" aria-pressed="${n === count}">${n}</button>`).join('')}
@@ -136,15 +166,320 @@
             .join('')}</div>
           ${btn('start', icon('swords') + 'Partie starten', '', 'primary start')}
           ${saved ? btn('resume', saved.win ? 'Ergebnis anzeigen' : 'Partie fortsetzen · Runde ' + saved.round, '', 'resume') : ''}
+          `
+          }
+          ${onlineResume}
+          ${(onlineMenu ? recent?.outdated : oldSave) ? '<p class="old-save">Spielstand einer anderen Version. Bitte eine neue Partie starten.</p>' : ''}
         </div>
       </section>
       <section class="world">
         ${Art.board(board)}
-        ${btn('shuffle', icon('shuffle') + 'Karte mischen', '', 'shuffle')}
+        ${onlineMenu ? '' : btn('shuffle', icon('shuffle') + 'Karte mischen', '', 'shuffle')}
       </section>`;
     app.querySelector('.lobby').append(release);
   }
+  // Each browser keeps its own perspective, local preferences and unfinished lobby edits.
+  // Game state is a projection of the last acknowledged snapshot, including on the host.
+  function blocked(action) {
+    if (
+      !net ||
+      !game ||
+      ![
+        'harvest',
+        'pass',
+        'trade',
+        'road',
+        'build',
+        'building',
+        'tower',
+        'village',
+        'upgrade',
+        'attack',
+        'move',
+        'recruit',
+        'spell',
+        'aim',
+        'siege',
+        'research',
+        'pick',
+      ].includes(action)
+    )
+      return false;
+    return player().done || (!player().ap && !['harvest', 'pass'].includes(action));
+  }
+  function onlineEntry() {
+    return `<div class="online-entry">
+      <h2>${line}Onlinepartie${line}</h2>
+      <label class="labelrow goal">${icon('crown')} Ruhmpunkte zum Sieg
+        <input id="target" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" required value="${esc(targetInput)}">
+      </label>
+      ${btn('online-create', icon('swords') + 'Raum eröffnen', '', 'primary')}
+      <p class="muted">2 bis 6 Spieler ziehen gleichzeitig. Als Host bleibst du während der Partie verbunden.</p>
+      <h3>Mit Code beitreten</h3>
+      <div class="code-entry">
+        <input id="join-code" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" required placeholder="0000" aria-label="Vierstelliger Raumcode" autocomplete="off">
+        ${btn('online-join', 'Beitreten ' + icon('arrow'))}
+      </div>
+      <small>WebRTC über PeerJS. Teile den Code nur mit Mitspielern und verwende einen Spitznamen.</small>
+    </div>`;
+  }
+  function openRoom(options) {
+    net?.close();
+    dialog.close();
+    mode = '';
+    roomDraft = null;
+    game = null;
+    onlineMenu = true;
+    net = new Online(options, onlineState, onlineStatus);
+    roomScreen();
+    net.start();
+  }
+  function connectionText() {
+    if (net.statusText) return net.statusText;
+    if (net.data.pending) return 'Bestätigung vom Host ausstehend …';
+    if (net.storageWarning) return 'Speichern nicht möglich. Bitte diesen Tab geöffnet lassen.';
+    return '';
+  }
+  function onlineStatus() {
+    if (!game) return roomScreen();
+    const bar = app.querySelector('.online-bar');
+    if (bar) bar.innerHTML = onlineBar();
+  }
+  function roomScreen() {
+    document.body.className = 'online-room';
+    const state = net.state;
+    const message = connectionText();
+    if (!state) {
+      app.innerHTML = `<section class="panel setup-box connecting">${corners}<h2>${net.host ? 'Raum eröffnen' : 'Raum ' + net.data.code}</h2>
+      <p role="status">${esc(message || 'Verbindung wird aufgebaut …')}</p>
+      ${btn('online-back', 'Zurück zum Start', '', 'resume')}</section>`;
+      return;
+    }
+    const { roster, id, code, target } = state;
+    const me = roster[id];
+    if (!roomDraft || me.ready) roomDraft = { name: me.name, race: me.race };
+    const ready = roster.filter((m) => m.ready && m.connected).length;
+    const busy = !!net.data.pending || net.stopped;
+    const locked = me.ready || busy;
+    const focus = document.activeElement?.id;
+    const pos = document.activeElement?.selectionStart;
+    app.innerHTML = `<div class="room-wrap">
+      <header class="room-title">
+        <div><h2>Onlinepartie</h2><small>${target} Ruhm zum Sieg · Version ${W.version}</small></div>
+        <div class="room-code">Raumcode <strong>${code}</strong></div>
+      </header>
+      <div class="room-columns">
+        <section class="panel setup-box room-profile">${corners}
+          <h2>${crest(id)} Dein Reich</h2>
+          <label>Dein Name<input id="online-name" maxlength="18" required autocomplete="off" value="${esc(roomDraft.name)}" ${locked ? 'disabled' : ''}></label>
+          <label>Dein Volk<select id="online-race" ${locked ? 'disabled' : ''}>${W.races
+            .map(
+              (r, j) => `<option value="${j}" ${j === roomDraft.race ? 'selected' : ''}>${r.name}</option>`,
+            )
+            .join('')}</select></label>
+          <small id="online-race-info">${raceInfo(W.races[roomDraft.race])}</small>
+          ${btn('online-ready', me.ready ? 'Auswahl ändern' : icon('check') + 'Bereit', '', me.ready ? '' : 'primary', busy)}
+        </section>
+        <section class="panel setup-box room-seats">${corners}
+          <h2>${icon('users')} ${ready} von ${roster.length} bereit</h2>
+          ${roster
+            .map(
+              (m, i) => `<div class="room-seat">${crest(i)}
+            <div>${name(m)}${i === id ? ' (du)' : ''}<small>${i === 0 ? 'Host · ' : ''}${m.ready ? W.races[m.race].name : 'Wählt ein Volk'}</small></div>
+            ${
+              !m.connected && net.host
+                ? btn('online-remove', 'Entfernen', i, '', busy)
+                : `<span class="${!m.connected ? 'short' : m.ready ? 'good' : 'muted'}">${!m.connected ? 'Offline' : m.ready ? 'Bereit' : 'Offen'}</span>`
+            }</div>`,
+            )
+            .join('')}
+          <small>${net.host ? 'Teile den Code mit deinen Mitspielern. Sobald alle bereit sind, kannst du starten.' : 'Der Host startet die Partie, wenn alle bereit sind.'}</small>
+          ${net.host ? btn('online-start', icon('swords') + 'Partie starten', '', 'primary', busy || roster.length < 2 || ready !== roster.length) : ''}
+        </section>
+      </div>
+      <footer>${btn('online-back', 'Zurück zum Start')}<span role="status">${esc(message)}</span></footer>
+    </div>`;
+    if (focus === 'online-name' || focus === 'online-race') {
+      const field = document.getElementById(focus);
+      field.focus({ preventScroll: true });
+      if (pos != null) field.setSelectionRange(pos, pos);
+    }
+  }
+  function onlineBar() {
+    const waiting = game.players.filter((p) => !p.done);
+    const { roster, code, offers } = net.state;
+    const open = waiting.map((p) => name(p) + (roster[p.id].connected ? '' : ' (offline)')).join(', ');
+    return `${btn('online-roster', icon('users') + 'Raum ' + code)}
+      <strong aria-live="polite">${roster.length - waiting.length}/${roster.length} fertig</strong>
+      <span class="open-turns" title="${open}">Noch am Zug · ${open}</span>
+      ${offers.length ? btn('online-offers', 'Handel (' + offers.length + ')', '', 'trade-alert') : ''}
+      <span role="status">${esc(connectionText())}</span>`;
+  }
+  function endPanel(p) {
+    if (!p.done)
+      return `<div class="end-panel"><h3>Kostenlose Ernte</h3>
+        <p>Beide Aktionen sind verbraucht. Du kannst jetzt noch ernten.</p>
+        ${btn('harvest', icon('harvest') + 'Jetzt ernten', '', 'primary')}
+        ${storageWarningText(p)}
+        ${command({ type: 'pass' }, 'Ohne Ernte beenden', false, '')}</div>`;
+    return `<div class="end-panel"><h3>${icon('check')} Runde beendet</h3>
+      <p>Noch am Zug · ${game.players
+        .filter((o) => !o.done)
+        .map(name)
+        .join(', ')}</p>
+      <small>Du kannst die Karte und die Chronik weiter ansehen. Die nächste Runde startet automatisch.</small>
+      ${btn('history', icon('log') + 'Chronik')}</div>`;
+  }
+  function onlineState(state, result) {
+    if (!state.game) {
+      roomScreen();
+      if (result?.error) notice(result.error);
+      return;
+    }
+    const oldRound = game?.round;
+    const preserve = oldRound === state.game.round && !result && !state.game.win;
+    const scroll = preserve && app.querySelector('.field')?.scrollTop;
+    game = state.game;
+    game.active = state.id;
+    player().view = net.data.view;
+    if (!preserve) mode = '';
+    render(preserve);
+    if (scroll) app.querySelector('.field').scrollTop = scroll;
+    if (preserve && dialog.open && refreshDialog) {
+      const area = dialog.querySelector('.contents');
+      const { scrollTop, scrollLeft } = area;
+      refreshDialog();
+      dialog.querySelector('.contents').scrollTo(scrollLeft, scrollTop);
+    }
+    if (game.win) return;
+    if (result?.error) {
+      modal(
+        'Aktion nicht möglich',
+        `<p>${esc(result.error)}</p>${btn('close', 'Verstanden', '', 'primary')}`,
+      );
+    } else if (result?.attack) {
+      modal('Kampfbericht', '<p>' + esc(result.message) + '</p>' + btn('close', 'Weiter', '', 'primary'));
+    } else if (oldRound && oldRound !== game.round) {
+      notice('Runde ' + game.round + ' beginnt. Die neuen Erträge stehen im Minilog.');
+    } else if (result?.message) notice(result.message);
+  }
+  function sendOnline(action) {
+    if (!net.request(action)) {
+      if (dialog.open) dialog.close();
+      notice(connectionText() || 'Bitte warte auf die Verbindung zum Host.');
+    }
+  }
+  function showRoster() {
+    modal(
+      'Raum ' + net.state.code,
+      stack(
+        game.players
+          .map((p, i) =>
+            row(
+              name(p) + (i === 0 ? ' · Host' : ''),
+              (net.state.roster[i].connected ? 'Verbunden' : 'Offline') +
+                ' · ' +
+                (p.done ? 'Runde beendet' : p.ap ? p.ap + ' AP' : 'Ernte offen'),
+            ),
+          )
+          .join(''),
+      ) + muted('Alle ziehen gleichzeitig. Die nächste Runde beginnt, wenn alle fertig sind.'),
+    );
+    refreshDialog = showRoster;
+  }
+  function showOffers() {
+    modal(
+      'Handelsangebote',
+      net.state.offers
+        .map((o) => {
+          const mine = o.from === game.active;
+          const { give, take, amount: quantity, receive } = o.cmd;
+          const giveText = quantity + ' ' + W.goods[give],
+            takeText = receive + ' ' + W.goods[take];
+          return stack(
+            row(
+              'Handel mit ' + name(game.players[mine ? o.to : o.from]),
+              'Du gibst ' +
+                (mine ? giveText : takeText) +
+                ' und erhältst ' +
+                (mine ? takeText : giveText) +
+                '.',
+            ) +
+              (mine ? '' : btn('online-accept', 'Annehmen', o.id, 'primary')) +
+              btn('online-decline', mine ? 'Zurückziehen' : 'Ablehnen', o.id),
+          );
+        })
+        .join('') || muted('Keine offenen Angebote.'),
+    );
+    refreshDialog = showOffers;
+  }
+  function confirmReplacement(options, label) {
+    const latest = Online.latest();
+    if (!latest || latest.outdated || latest.room?.game?.win || latest.code === options.join)
+      return openRoom(options);
+    modal(
+      'Onlinepartie wechseln',
+      `<p>Dein gespeicherter Zugang zu Raum ${esc(latest.code)} wird ersetzt.${latest.room ? ' Als Host verlierst du damit auch den gespeicherten Spielstand.' : ''}</p>
+      ${btn('online-replace', label, esc(JSON.stringify(options)), 'primary')}${btn('close', 'Abbrechen')}`,
+    );
+  }
+  function onlineClick(act, key) {
+    switch (act) {
+      case 'online-create': {
+        const input = app.querySelector('#target');
+        if (!input.reportValidity()) break;
+        confirmReplacement({ target: input.valueAsNumber }, 'Neuen Raum eröffnen');
+        break;
+      }
+      case 'online-replace':
+        openRoom(JSON.parse(key));
+        break;
+      case 'online-join': {
+        const input = app.querySelector('#join-code');
+        if (!input.reportValidity()) break;
+        const resume = Online.latest();
+        if (resume?.code === input.value && !resume.room) openRoom({ resume });
+        else confirmReplacement({ join: input.value }, 'Raum beitreten');
+        break;
+      }
+      case 'online-resume': {
+        const resume = Online.latest();
+        if (resume && !resume.outdated) openRoom({ resume });
+        break;
+      }
+      case 'online-back':
+        setup();
+        break;
+      case 'online-ready': {
+        const input = app.querySelector('#online-name');
+        if (!input.reportValidity()) break;
+        if (!input.value.trim() || /[<>"]/.test(input.value)) {
+          notice('Wähle einen Namen ohne spitze Klammern oder doppelte Anführungszeichen.');
+          break;
+        }
+        sendOnline({ kind: 'ready', ...roomDraft, ready: !net.state.roster[net.state.id].ready });
+        break;
+      }
+      case 'online-remove':
+        sendOnline({ kind: 'remove', id: Number(key) });
+        break;
+      case 'online-start':
+        sendOnline({ kind: 'start' });
+        break;
+      case 'online-roster':
+        showRoster();
+        break;
+      case 'online-offers':
+        showOffers();
+        break;
+      case 'online-accept':
+      case 'online-decline':
+        sendOnline({ kind: 'answer', offer: key, accept: act === 'online-accept' });
+        break;
+    }
+  }
   function start() {
+    oldSave = false;
     game = W.create(
       seats.slice(0, count).map((s, i) => ({ ...s, name: s.name.trim() || 'Spieler ' + (i + 1) })),
       board,
@@ -155,10 +490,22 @@
     save();
     render();
   }
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && net) {
+      const resume = Online.latest();
+      if (resume && !resume.outdated) openRoom({ resume });
+      else setup();
+    }
+  });
   app.addEventListener('input', (e) => {
     const d = e.target.dataset;
     if (e.target.id === 'solo-bonuses') soloBonuses = e.target.checked;
     if (e.target.id === 'target') targetInput = e.target.value;
+    if (roomDraft && e.target.id === 'online-name') roomDraft.name = e.target.value;
+    if (roomDraft && e.target.id === 'online-race') {
+      roomDraft.race = Number(e.target.value);
+      app.querySelector('#online-race-info').innerHTML = raceInfo(W.races[roomDraft.race]);
+    }
     if (d.seat !== undefined) seats[d.seat].name = e.target.value;
     if (d.race !== undefined) {
       seats[d.race].race = Number(e.target.value);
@@ -180,7 +527,14 @@
     const el = e.target.closest('[data-do]');
     if (!el || el.disabled) return;
     const { do: act, key } = el.dataset;
+    if (blocked(act)) return;
+    if (act.startsWith('online-')) return onlineClick(act, key);
     switch (act) {
+      case 'local':
+      case 'online':
+        onlineMenu = act === 'online';
+        setup();
+        break;
       case 'fullscreen':
         (document.fullscreenElement
           ? document.exitFullscreen()
@@ -212,7 +566,7 @@
         start();
         break;
       case 'resume':
-        game = saved;
+        game = W.restore(saved);
         render();
         break;
       case 'close':
@@ -227,7 +581,8 @@
   });
   try {
     const data = JSON.parse(localStorage.getItem(saveKey));
-    if (data?.players && [61, 91].includes(data.cells?.length)) saved = W.restore(data);
+    if (data && data.version !== W.version) oldSave = true;
+    else if (data?.players && !data.online) saved = W.restore(data);
   } catch {
     /* Private browsing can disable storage. */
   }
@@ -244,9 +599,9 @@
     btn(
       'cmd',
       body,
-      esc(JSON.stringify(cmd)),
+      esc(JSON.stringify(net ? { ...cmd, intent: Room.intent(game, cmd) } : cmd)),
       cls,
-      disabled || player().used.includes(W.actionType(game, cmd)),
+      disabled || blocked(cmd.type) || player().used.includes(W.actionType(game, cmd)),
     );
   const stack = (html) => `<div class="stack">${html}</div>`;
   const row = (heading, detail, action = '') =>
@@ -324,9 +679,12 @@
   }
   function status(p) {
     const race = W.races[p.race];
-    const action = p.used.find((type) => actionNames[type]);
+    const action = p.used
+      .map((type) => actionNames[type])
+      .filter(Boolean)
+      .join(' · ');
     return `<div class="ap">Aktionen <span>${[1, 2].map((n) => `<i class="${p.ap >= n ? 'on' : ''}"></i>`).join('')}</span><b>${p.ap} / 2</b></div>
-      ${action ? `<p class="used">Genutzt · ${actionNames[action]}</p>` : ''}
+      ${action ? `<p class="used">Genutzt · ${action}</p>` : ''}
       ${btn(
         'profile',
         `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${p.xp} EP</small></span>
@@ -337,8 +695,8 @@
       <div class="supply ${W.shortage(p) ? 'short' : ''}">${item('food')}Unterhalt ${W.supply(p)} · Vorrat ${p.bag.food}</div>
       ${foodWarning(p)}${effects(p) ? muted(effects(p)) : ''}`;
   }
-  function render() {
-    dialog.close();
+  function render(keepDialog = false) {
+    if (!keepDialog) dialog.close();
     if (game.win || game.handoff) return curtain();
     document.body.className = 'play';
     const p = player(),
@@ -353,11 +711,13 @@
       ['research', 'book', 'Forschen'],
     ];
     app.innerHTML = `
-      <header class="toolbar">
+      <div class="play-header"><header class="toolbar">
         ${btn('history', `<span>Runde ${game.round}<small>${season()}</small></span><span>${dice()}</span>`, '', 'season')}
         ${stockButton(p)}
         <nav>${overviewButton}${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
       </header>
+      ${net ? '<div class="online-bar">' + onlineBar() + '</div>' : ''}
+      </div>
       <div class="field">
         <aside class="panel side">
           ${corners}
@@ -367,9 +727,11 @@
           </div>
           ${status(p)}
           ${
-            mode
-              ? instructions()
-              : `
+            net && !p.ap
+              ? endPanel(p)
+              : mode
+                ? instructions()
+                : `
             <h3>${line}Kostenlos${line}</h3>
             <div class="actions">
               ${btn('harvest', icon(used('harvest') ? 'check' : 'harvest') + (used('harvest') ? 'Geerntet' : 'Ernten'), '', '', used('harvest'))}
@@ -379,7 +741,7 @@
             <div class="actions main-actions">
               ${actions.map(([key, id, label]) => btn(key, icon(used(key) ? 'check' : id) + label, '', '', used(key) || (['move', 'attack'].includes(key) && p.effects.roots))).join('')}
             </div>
-            ${btn('pass', icon('pass') + 'Runde passen', '', 'pass')}
+            ${btn('pass', icon('pass') + (net ? 'Runde beenden' : 'Runde passen'), '', 'pass')}
           `
           }
         </aside>
@@ -421,6 +783,8 @@
   function submit(cmd, confirmed = false) {
     let message;
     try {
+      if (net && cmd.intent !== Room.intent(game, cmd))
+        throw new Error('Das Ziel hat sich geändert. Bitte wähle es erneut.');
       if (!confirmed) {
         const risks = W.foodRisks(game, cmd);
         if (risks.length) {
@@ -432,6 +796,10 @@
           );
           return;
         }
+      }
+      if (net) {
+        sendOnline({ kind: 'act', cmd });
+        return;
       }
       message = W.act(game, cmd);
     } catch (error) {
@@ -532,6 +900,7 @@
   function overview() {
     modal('Spielerübersicht', realmTable(W.scores(game)));
     dialog.classList.add('overview');
+    refreshDialog = overview;
   }
   function configure(p) {
     const selected = p.view?.columns ?? defaultColumns;
@@ -559,13 +928,6 @@
       const description = W.spells[spell.key][spell.index][2];
       return `<span title="${esc(description)}">${spellLine(spell)}</span>`;
     });
-    // Previous saves know the effects, but not who cast them.
-    const unknown = Object.entries(p.effects).filter(
-      ([effect, value]) => value && !p.activeSpells.some((s) => s.effect === effect),
-    );
-    if (unknown.length) {
-      lines.push(effects({ effects: Object.fromEntries(unknown) }) + ' · Quelle unbekannt');
-    }
     return lines.join('<br>') || 'Keine';
   }
   function miniLog(p) {
@@ -1136,7 +1498,7 @@
         .map(([k, label]) => `<option value="${k}" ${k === initial ? 'selected' : ''}>${label}</option>`)
         .join('');
     const players = game.players
-      .filter((o) => o !== p)
+      .filter((o) => o !== p && (!net || o.ap > 0))
       .map((o) => `<option value="${o.id}">${name(o)}</option>`)
       .join('');
     const markets = W.buildingCounts(game, p).market;
@@ -1230,7 +1592,7 @@
         .join('');
       button.disabled = false;
       button.onclick = () => {
-        if (market) return submit(cmd);
+        if (market || net) return submit(cmd);
         modal(
           'Handelsangebot',
           `<p>${name(other)}, nimmst du das Angebot von ${name(p)} an?</p>` +
@@ -1251,7 +1613,7 @@
     const goal = game?.target ?? Number(targetInput);
     if (!Number.isSafeInteger(goal) || goal < 1)
       return 'Wähle vor dem Start ein positives, ganzzahliges Ruhmziel.';
-    const seats = game?.players.length ?? count;
+    const seats = game?.players.length ?? (onlineMenu ? 2 : count);
     const earliest = `Sieg frühestens am Ende von Runde ${W.firstVictory}.`;
     if (seats === 1) {
       const bonuses =
@@ -1271,8 +1633,15 @@
       ${chapter(
         'Runden und Hotseat',
         `
-        <p>Jeder führt pro Runde zwei unterschiedliche Aktionen nacheinander aus. Jede kostet 1 Aktionspunkt (AP). Im Mehrspielermodus wechselt der Zug dann zum nächsten Spieler. Straßenbau, Dorfgründung, Ausbau und Gebäude sind eigene Aktionen. Jeder Kampf zählt als Angriff, auch über die Karte. Im Solomodus beginnst du nach der Rundenübersicht direkt deinen nächsten Zug. Passen beendet alle eigenen Aktionen dieser Runde.</p>
+        <p>Jeder kann pro Runde zwei unterschiedliche Aktionen nacheinander ausführen. Jede kostet 1 Aktionspunkt (AP). Im Hotseat wechselt der Zug dann zum nächsten Spieler. Straßenbau, Dorfgründung, Ausbau und Gebäude sind eigene Aktionen. Jeder Kampf zählt als Angriff, auch über die Karte. Im Solomodus beginnst du nach der Rundenübersicht direkt deinen nächsten Zug. Passen beendet alle eigenen Aktionen dieser Runde.</p>
         <p>Haben alle gepasst oder keine AP mehr, folgen Unterhalt und Siegprüfung. Die Reihenfolge bleibt gleich. Die neue Runde beginnt mit der Produktion. Der Spielstand wird nach jeder Aktion lokal gespeichert, sofern der Browser es erlaubt.</p>`,
+      )}
+      ${chapter(
+        'Online spielen',
+        `<p>Der Host eröffnet einen Raum und teilt den vierstelligen Code. Jeder wählt sein Volk und klickt auf „Bereit“. Der Host startet, sobald alle bereit und verbunden sind. Es spielen 2 bis 6 Personen.</p>
+         <p>Alle ziehen gleichzeitig. Der Host würfelt und prüft Aktionen in der Reihenfolge ihres Eintreffens. Ist beispielsweise eine Straße schon belegt, behältst du Holz und Aktionspunkt. Handelsangebote kannst du in der Leiste oben annehmen oder ablehnen.</p>
+         <p>Nach deiner zweiten Aktion kannst du eine offene Ernte noch nachholen oder darauf verzichten. Sobald alle fertig sind, beginnt die nächste Runde. Über den Raumcode siehst du, wer noch zieht. Auch während du wartest, bleiben Karte und Chronik zugänglich.</p>
+         <p>Der Host speichert den Stand und muss zum Spielen verbunden bleiben. Bei Verbindungsverlust versucht das Spiel, euch wieder zu verbinden. Nach dem Schließen nutzt jeder im selben Browser „Wieder einsteigen“. Alle müssen dieselbe Spielversion verwenden. Ältere Spielstände lassen sich auch lokal nicht fortsetzen.</p>`,
       )}
       ${chapter(
         'Rohstoffe und Handel',
@@ -1392,6 +1761,7 @@
         break;
       case 'history':
         modal('Chronik', stack(game.history.map((h) => row('Runde ' + h.round, esc(h.text))).join('')));
+        refreshDialog = () => handle('history');
         break;
       case 'overview':
         overview();
@@ -1404,12 +1774,15 @@
         break;
       case 'profile':
         profile(game.players[+key]);
+        refreshDialog = () => handle('profile', key);
         break;
       case 'cell':
         cell(+key);
+        if (net && !p.ap) refreshDialog = () => handle('cell', key);
         break;
       case 'town':
         town(key);
+        if (net && !p.ap) refreshDialog = () => handle('town', key);
         break;
       case 'build':
         build();
@@ -1466,7 +1839,7 @@
           'Runde passen',
           `<p>Du verzichtest auf ${p.ap === 1 ? 'deinen letzten Aktionspunkt' : 'deine ' + p.ap + ' verbleibenden Aktionspunkte'} in dieser Runde.</p>
         ${storageWarningText(p)}
-        ${used('harvest') ? '' : muted('Du kannst vor dem Passen noch kostenlos ernten.')}
+        ${used('harvest') ? '' : muted('Du kannst vor dem Passen noch kostenlos ernten.') + (net ? btn('harvest', 'Jetzt ernten') : '')}
         ${command({ type: 'pass' }, 'Jetzt passen')}${btn('close', 'Weiterspielen')}`,
         );
         break;

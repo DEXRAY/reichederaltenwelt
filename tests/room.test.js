@@ -1,0 +1,206 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const W = require('../game.js');
+const Room = require('../room.js');
+
+const version = W.version,
+  session = '9'.repeat(32);
+const guest = 'a'.repeat(32),
+  third = 'b'.repeat(32);
+const start = { kind: 'start' };
+const ready = (name, race) => ({ kind: 'ready', name, race, ready: true });
+const act = (type, options = {}) => ({ kind: 'act', cmd: { type, ...options } });
+const packet = (room, token, body) => ({
+  version,
+  session,
+  seq: room.members.find((m) => m.token === token).receipt.seq + 1,
+  round: room.game?.round,
+  ...body,
+});
+const join = (room, token) => Room.join(room, { version, session, token });
+function request(room, token, body, connected = new Set([guest])) {
+  Room.dispatch(room, token, packet(room, token, body), connected);
+  return room.members.find((m) => m.token === token).receipt;
+}
+function play(room, token, body) {
+  const result = request(room, token, body);
+  assert.ifError(result.error);
+  return result;
+}
+function game() {
+  const room = Room.create('0032', session, 27);
+  join(room, guest);
+  play(room, null, ready('Host', 0));
+  play(room, guest, ready('Gast', 3));
+  play(room, null, start);
+  return room;
+}
+
+test('host starts only with 2–6 connected, ready players and each controls their own choice', () => {
+  const room = Room.create('0032', session, 27);
+  play(room, null, ready('Host', 0));
+  assert.match(request(room, null, start).error, /zwei Spieler/);
+  assert.equal(join(room, guest), 1);
+  assert.match(request(room, null, start).error, /bereit/);
+  assert.ok(request(room, guest, ready('<Gast>', 0)).error);
+  assert.ok(request(room, guest, ready('Gast', 99)).error);
+  play(room, guest, { ...ready('Gast', 4), id: 0 });
+  assert.match(request(room, guest, start).error, /Host/);
+  assert.match(request(room, null, start, new Set()).error, /verbunden/);
+  assert.ok(request(room, null, { kind: 'remove', id: 1 }).error);
+  join(room, third);
+  play(room, null, { kind: 'remove', id: 2 });
+  play(room, null, start);
+  assert.equal(room.game.target, 27);
+  assert.deepEqual(
+    room.game.players.map((p) => [p.name, p.race]),
+    [
+      ['Host', 0],
+      ['Gast', 4],
+    ],
+  );
+  assert.ok(room.game.online);
+  assert.equal(join(room, guest), 1);
+  assert.throws(() => join(room, third), /läuft schon/);
+  assert.throws(() => join(room, null));
+  const seats = Room.create('9999', session, 24);
+  for (let i = 1; i <= 5; i++) join(seats, String(i).repeat(32));
+  assert.throws(() => join(seats, guest), /voll/);
+  assert.throws(() => Room.create('123', session, 24));
+});
+
+test('wrong version, session or seat never joins or changes the room, credentials stay private', () => {
+  const room = game();
+  const before = structuredClone(room);
+  const old = { ...packet(room, guest, act('pass')), token: guest, version: '1.5' };
+  assert.throws(() => Room.join(room, old), /Spielversion/);
+  assert.throws(() => Room.dispatch(room, guest, old), /Spielversion/);
+  assert.throws(() => Room.dispatch(room, guest, { ...old, version, session: 'other' }));
+  assert.throws(() => Room.dispatch(room, third, { ...old, version }));
+  assert.deepEqual(room, before);
+  const snapshot = Room.snapshot(room, guest, new Set());
+  assert.equal(snapshot.id, 1);
+  assert.equal(snapshot.roster[1].connected, false);
+  assert.ok(!JSON.stringify(snapshot).includes(guest));
+  assert.equal(snapshot.roster[0].receipt, undefined);
+});
+
+test('first valid road wins, the later builder keeps wood and AP and may build elsewhere', () => {
+  const room = game(),
+    g = room.game;
+  const edge = W.roads(g, g.players[0])[0];
+  const end = g.roads[edge].ends.find((k) => !g.vertices[k].town);
+  g.roads[g.vertices[end].roads.find((k) => k !== edge)].owner = 1;
+  assert.ok(g.players.every((p) => W.roads(g, p).includes(edge)));
+  const before = structuredClone(g.players[0]);
+  const body = act('road', { edges: [edge] });
+  play(room, guest, { ...body, player: 0 });
+  const refused = request(room, null, body);
+  assert.match(refused.error, /schon eine Straße/);
+  assert.equal(room.game.roads[edge].owner, 1);
+  assert.deepEqual(room.game.players[0], before);
+  play(room, null, act('road', { edges: [W.roads(room.game, before)[0]] }));
+  assert.ok(room.game.players.every((p) => p.ap === 1 && p.bag.wood === 3));
+});
+
+test('both can alternate actions, finish with or without a late harvest and advance together only once', () => {
+  const room = game();
+  play(room, guest, act('research', { key: 'war' }));
+  play(room, null, act('research', { key: 'war' }));
+  for (const token of [null, guest]) play(room, token, act('recruit', { counts: [1, 0, 0, 0, 0] }));
+  assert.ok(room.game.players.every((p) => p.ap === 0 && !p.done));
+  assert.match(
+    request(
+      room,
+      guest,
+      act('move', { index: 1, intent: Room.intent({ ...room.game, active: 1 }, { type: 'move', index: 1 }) }),
+    ).error,
+    /Aktionspunkte/,
+  );
+  play(room, guest, act('harvest', { key: 'wood' }));
+  assert.equal(room.game.players[1].bag.wood, 5);
+  assert.equal(room.game.players[1].done, true);
+  assert.match(request(room, guest, act('pass')).error, /beendet/);
+  assert.equal(room.game.round, 1);
+  let rolls = 0;
+  const final = packet(room, null, act('pass'));
+  Room.dispatch(room, null, final, new Set(), () => {
+    rolls++;
+    return 0;
+  });
+  assert.deepEqual(room.game.rolls, [2, 2, 2]);
+  assert.equal(rolls, 6);
+  assert.equal(room.game.round, 2);
+  assert.equal(room.game.handoff, null);
+  assert.ok(room.game.players.every((p) => p.ap === 2 && !p.done));
+  const resumed = JSON.parse(JSON.stringify(room));
+  assert.equal(
+    Room.dispatch(resumed, null, final, new Set(), () => assert.fail()),
+    false,
+  );
+  assert.match(request(resumed, guest, { ...act('pass'), round: 1 }).error, /vorbei/);
+  assert.equal(resumed.game.players[1].ap, 2);
+  play(resumed, null, act('harvest', { key: 'food' }));
+  const next = structuredClone(resumed);
+  assert.equal(Room.dispatch(resumed, null, final, new Set()), false);
+  assert.deepEqual(resumed, next);
+});
+
+test('early harvest ends a turn with the second action, victory waits for all players', () => {
+  const room = game();
+  room.game.round = 10;
+  room.game.target = 2;
+  room.game.players[0].honors.Auftrag = 3;
+  play(room, null, act('harvest', { key: 'food' }));
+  play(room, null, act('research', { key: 'war' }));
+  play(room, null, act('recruit', { counts: [1, 0, 0, 0, 0] }));
+  assert.equal(room.game.players[0].done, true);
+  assert.equal(room.game.win, null);
+  play(room, guest, act('pass'));
+  assert.equal(room.game.win.id, 0);
+  assert.match(request(room, guest, act('pass')).error, /beendet/);
+});
+
+test('stale destination cannot turn a move into a fight, confirmed combat is rolled only once by the host', () => {
+  const room = game();
+  const g = room.game,
+    [host, other] = g.players;
+  const index = g.vertices[host.home].cells.find((i) => i !== host.pos);
+  const move = { type: 'move', index };
+  const old = Room.intent(g, move);
+  other.pos = index;
+  assert.match(request(room, null, act('move', { index, intent: old })).error, /geändert/);
+  assert.equal(room.game.players[0].ap, 2);
+  let rolls = 0;
+  const battle = packet(room, null, act('move', { index, intent: Room.intent(g, move), won: true, roll: 6 }));
+  const dice = () => {
+    rolls++;
+    return 0;
+  };
+  Room.dispatch(room, null, battle, new Set([guest]), dice);
+  assert.equal(room.members[0].receipt.attack, true);
+  assert.equal(rolls, 3);
+  const restored = JSON.parse(JSON.stringify(room));
+  const before = structuredClone(restored);
+  Room.dispatch(restored, null, battle, new Set([guest]), dice);
+  assert.equal(rolls, 3);
+  assert.deepEqual(restored, before);
+});
+
+test('only the recipient can accept a trade, and stocks are checked again at acceptance', () => {
+  const room = game();
+  const offer = act('trade', { partner: '0', give: 'gold', amount: 2, take: 'wood', receive: 1 });
+  play(room, guest, offer);
+  assert.equal(room.game.players[1].bag.gold, 2);
+  const answer = { kind: 'answer', accept: true, offer: room.offers[0].id };
+  assert.ok(request(room, guest, answer).error);
+  play(room, guest, act('research', { key: 'war' }));
+  assert.ok(request(room, null, answer).error);
+  assert.equal(room.game.players[0].bag.wood, 4);
+  play(room, null, { ...answer, accept: false });
+  play(room, guest, act('trade', { partner: '0', give: 'food', amount: 2, take: 'wood', receive: 1 }));
+  play(room, null, { ...answer, offer: room.offers[0].id });
+  assert.equal(room.game.players[0].bag.wood, 3);
+  assert.equal(room.game.players[1].bag.wood, 5);
+  assert.equal(room.offers.length, 0);
+});
