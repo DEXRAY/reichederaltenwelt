@@ -264,7 +264,11 @@ def settlements(page):
     load_state(page, g)
     key = corners[-1]
     click(page, "build")
+    assert "Mindestens zwei Straßen Abstand" in page.locator("dialog").inner_text()
     click(page, "village")
+    assert not page.locator(f'.map [data-do=pick][data-key="{corners[1]}"]').count()
+    assert "zwei Straßen" in page.locator(".map .blocked-site").first.get_attribute("aria-label")
+    assert page.locator(f'.map [data-do=pick][data-key="{corners[2]}"]').count() == 1
     page.locator(f'.map [data-do=pick][data-key="{key}"]').click()
     assert "Bereits erschlossen" in page.locator("dialog").inner_text()
     command(page, "village")
@@ -669,7 +673,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.7 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.8 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

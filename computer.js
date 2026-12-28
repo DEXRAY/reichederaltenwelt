@@ -17,7 +17,6 @@ const Computer = ((W) => {
   };
   const dist = (a, b) =>
     Math.max(Math.abs(a.y - b.y) / 3, (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) / 3) / 2);
-  const towards = (g, k, e) => g.roads[e].ends.find((x) => x !== k);
   // Extend from any built settlement, favoring a legal site two edges away.
   function extension(g, p, weights) {
     const v = g.vertices,
@@ -39,14 +38,15 @@ const Computer = ((W) => {
     for (const e of roads) {
       for (const mid of g.roads[e].ends) {
         if (v[mid].town || v[mid].roads.some((t) => g.roads[t].owner === p.id)) continue;
+        // Evaluate both the immediate site and the continuation with the same spacing rule as a build.
+        if (!W.villageProblem(g, mid)) {
+          choices.push([e, 30 + score(mid)]);
+          continue;
+        }
         for (const f of v[mid].roads) {
           if (f === e || g.roads[f].owner !== undefined) continue;
-          const k = towards(g, mid, f);
-          if (v[k].town || v[k].roads.some((t) => v[towards(g, k, t)].town)) continue;
-          choices.push([
-            e,
-            v[mid].roads.some((t) => v[towards(g, mid, t)].town) ? score(k) : 30 + score(mid),
-          ]);
+          const k = g.roads[f].ends.find((end) => end !== mid);
+          if (!W.villageProblem(g, k)) choices.push([e, score(k)]);
         }
       }
     }

@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.7';
+  const version = '1.8';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const reignLength = (count) => (count === 2 ? 3 : 2);
@@ -782,15 +782,30 @@ const World = (() => {
       (e) => g.roads[e].owner === undefined && g.roads[e].ends.some(connected),
     );
   }
-  function sites(g, p) {
-    return Object.keys(g.vertices).filter((k) => {
-      const v = g.vertices[k];
-      return (
-        !v.town &&
-        v.roads.some((e) => g.roads[e].owner === p.id) &&
-        !v.roads.some((e) => g.roads[e].ends.some((end) => g.vertices[end].town))
-      );
+  // The distance counts every map edge, including unbuilt edges and other realms' roads.
+  function neighbors(g, key) {
+    return g.vertices[key].roads.map((edge) => {
+      const [a, b] = g.roads[edge].ends;
+      return a === key ? b : a;
     });
+  }
+  // Planning a road may look ahead to unconnected sites. A real foundation always needs a road.
+  function villageProblem(g, key, p) {
+    if (typeof key !== 'string' || !Object.hasOwn(g.vertices, key)) return 'Ungültiger Bauplatz.';
+    const vertex = g.vertices[key];
+    if (vertex.town) return 'Dieser Bauplatz ist bereits besetzt.';
+    if (p && !vertex.roads.some((edge) => g.roads[edge].owner === p.id))
+      return 'Hier fehlt der Anschluss an dein Straßennetz.';
+    const adjacent = neighbors(g, key);
+    if (adjacent.some((k) => g.vertices[k].town))
+      return 'Zu nah an einer Siedlung. Halte mindestens zwei Straßen Abstand.';
+    // Three towns on the spokes of a Y are pairwise two edges apart but share the same junction.
+    if (adjacent.some((mid) => neighbors(g, mid).filter((k) => g.vertices[k].town).length >= 2))
+      return 'An dieser Kreuzung stehen bereits zwei Siedlungen. Wähle einen anderen Bauplatz.';
+    return '';
+  }
+  function sites(g, p) {
+    return Object.keys(g.vertices).filter((key) => !villageProblem(g, key, p));
   }
   const speed = (p) => 2 + Number(p.race === 1) + p.effects.speed + (p.tech.magic >= 2 ? 2 : 0);
   function actionType(g, cmd) {
@@ -1353,12 +1368,14 @@ const World = (() => {
         message = 'Eine Straße gebaut.';
         break;
       }
-      case 'village':
-        check(sites(g, p).includes(key), 'Dorfgründung an dieser Stelle nicht mehr möglich.');
+      case 'village': {
+        const problem = villageProblem(g, key, p);
+        check(!problem, problem);
         pay(p, villageCost(g, p));
         g.vertices[key].town = { owner: p.id, level: 1, build: [] };
         message = 'Dorf gegründet.';
         break;
+      }
       case 'upgrade':
         check(town?.owner === p.id && town.level < 3);
         pay(p, costs[town.level + 1]);
@@ -1513,6 +1530,7 @@ const World = (() => {
     rankMinimum,
     racialGlory,
     sites,
+    villageProblem,
     speed,
     reach,
     siegeReady,

@@ -959,7 +959,7 @@ test('a saved turn remembers used actions and rejects mismatched or missing vers
   const loaded = W.restore(JSON.parse(JSON.stringify(g)));
   assert.equal(loaded.players[0].ap, 1);
   assert.throws(() => play(loaded, { type: 'research', key: 'war' }), /bereits/);
-  for (const version of [undefined, 2, '1.6', '1.8']) {
+  for (const version of [undefined, 2, '1.7', '1.9']) {
     const old = { ...g, version };
     assert.throws(() => W.restore(old), /Spielversion/);
     assert.throws(() => play(old, { type: 'pass' }), /Spielversion/);
@@ -1069,6 +1069,49 @@ test('warehouse limits apply per resource after upkeep, before the next producti
   assert.deepEqual(W.capacity(g, p), { goods: 10, mana: 11 });
   for (let i = 0; i < 4; i++) settlement(g, p, 3);
   assert.deepEqual(W.capacity(g, p), { goods: 16, mana: 11 });
+});
+
+test('all settlements block adjacent corners even across an unbuilt edge, but two edges suffice', () => {
+  for (const owner of [0, 1]) {
+    for (const level of [1, 2, 3]) {
+      const g = game(),
+        p = g.players[0];
+      const [occupied, near, far] = g.cells.find((c) => c.type === 'dragon').points;
+      g.vertices[occupied].town = { owner, level, build: [] };
+      // Both endpoints are connected to our road. The edge to the existing town is empty.
+      g.roads[[near, far].sort().join('/')].owner = p.id;
+      const before = structuredClone(g);
+      assert.ok(!W.sites(g, p).includes(near));
+      const blocked = { type: 'village', key: near };
+      assert.throws(() => W.foodRisks(g, blocked), /zwei Straßen/);
+      assert.throws(() => W.act(g, blocked), /zwei Straßen/);
+      assert.deepEqual(g, before);
+      assert.ok(W.sites(g, p).includes(far));
+      play(g, { type: 'village', key: far });
+      assert.equal(g.vertices[far].town.owner, p.id);
+    }
+  }
+});
+
+test('the third arm of a junction stays clear, even between different realms and across empty edges', () => {
+  for (const owner of [0, 1]) {
+    const g = game(owner + 1),
+      p = g.players[0];
+    const road = g.vertices[p.home].roads[0];
+    const junction = g.roads[road].ends.find((k) => k !== p.home);
+    const [other, third] = g.vertices[junction].roads
+      .filter((e) => e !== road)
+      .map((e) => g.roads[e].ends.find((k) => k !== junction));
+    // Approach the third site from outside, without building any of the three spokes.
+    const approach = g.vertices[third].roads.find((e) => !g.roads[e].ends.includes(junction));
+    g.roads[approach].owner = p.id;
+    assert.ok(W.sites(g, p).includes(third));
+    g.vertices[other].town = { owner, level: 3, build: [] };
+    const before = structuredClone(g);
+    assert.ok(!W.sites(g, p).includes(third));
+    assert.throws(() => W.act(g, { type: 'village', key: third }), /Kreuzung/);
+    assert.deepEqual(g, before);
+  }
 });
 
 test('new villages cost additional gold and ore as the realm grows', () => {

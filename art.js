@@ -376,10 +376,15 @@ const Art = (() => {
       .map(([k, v]) => {
         const [x, y] = pos(v),
           town = v.town;
-        if (!town)
-          return mode === 'village' && targets.includes(k)
-            ? interactive('pick', k, 'Dorf gründen', marker(x, y))
-            : '';
+        if (!town) {
+          if (mode !== 'village') return '';
+          if (targets.includes(k)) return interactive('pick', k, 'Dorf gründen', marker(x, y));
+          if (!v.roads.some((edge) => g.roads[edge].owner === p.id)) return '';
+          const reason = World.villageProblem(g, k, p);
+          return `<g class="blocked-site" transform="translate(${x} ${y})" role="img" aria-label="${reason}">
+            <title>${reason}</title><circle r="12" fill="#4a2020" stroke="#f8a495" stroke-width="2.5"/>
+            <path d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#ffd9c6" stroke-width="3.5" stroke-linecap="round"/></g>`;
+        }
         const body = settlement(town, x, y, game);
         if (mode === 'siege' && targets.includes(k))
           return interactive(

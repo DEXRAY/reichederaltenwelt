@@ -89,6 +89,34 @@ test('computer trades require consent and cannot spend reserved food', () => {
   assert.equal(g.players[1].bag.gold, 5);
 });
 
+test('each difficulty expands beyond its first junction instead of clustering three towns there', () => {
+  for (const level of Object.keys(W.difficulties)) {
+    const g = local(bot(level, 1)),
+      p = g.players[1];
+    const first = g.vertices[p.home].roads[0];
+    const mid = g.roads[first].ends.find((k) => k !== p.home);
+    const forks = g.vertices[mid].roads.filter((e) => e !== first);
+    for (const edge of [first, ...forks]) g.roads[edge].owner = p.id;
+    const second = g.roads[forks[0]].ends.find((k) => k !== mid);
+    g.vertices[second].town = { owner: p.id, level: 1, build: [] };
+    assert.equal(W.sites(g, p).length, 0);
+    const expansion = Computer.extension(g, p, Computer.preferred);
+    assert.equal(expansion.type, 'road');
+    const random = rng(43);
+    for (let i = 0; i < 20 && !g.win; i++) {
+      W.act(g, { type: 'pass' }, random);
+      Computer.localTurns(g, random);
+      g.handoff = null;
+      for (const [key, v] of Object.entries(g.vertices)) {
+        const adjacent = v.roads.map((e) => g.roads[e].ends.find((k) => k !== key));
+        const count = adjacent.filter((k) => g.vertices[k].town).length;
+        assert.ok(v.town ? count === 0 : count <= 2);
+      }
+    }
+    assert.ok(W.towns(g, p).length >= 3);
+  }
+});
+
 test('a computer can win a complete game using ordinary actions through the round barrier', () => {
   const g = local(bot('hard', 0), bot('medium', 2), bot('easy', 4));
   const random = rng(620);

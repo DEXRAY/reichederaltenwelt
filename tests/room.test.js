@@ -103,6 +103,24 @@ test('first valid road wins, the later builder keeps wood and AP and may build e
   assert.ok(room.game.players.every((p) => p.ap === 1 && p.bag.wood === 3));
 });
 
+test('simultaneous neighboring village orders keep only the first build and charge only the winner', () => {
+  const room = game(),
+    g = room.game;
+  const [a, first, second, b] = g.cells.find((c) => c.type === 'dragon').points;
+  g.roads[[a, first].sort().join('/')].owner = 1;
+  g.roads[[second, b].sort().join('/')].owner = 0;
+  assert.ok(W.sites(g, g.players[1]).includes(first));
+  assert.ok(W.sites(g, g.players[0]).includes(second));
+  const order = act('village', { key: second });
+  play(room, guest, act('village', { key: first }));
+  const before = structuredClone(room.game);
+  assert.match(request(room, null, order).error, /zwei Straßen/);
+  assert.deepEqual(room.game, before);
+  assert.equal(room.game.vertices[first].town.owner, 1);
+  assert.equal(room.game.players[0].ap, 2);
+  assert.ok(!W.sites(room.game, room.game.players[0]).includes(second));
+});
+
 test('both can alternate actions, finish with or without a late harvest and advance together only once', () => {
   const room = game();
   play(room, guest, act('research', { key: 'war' }));

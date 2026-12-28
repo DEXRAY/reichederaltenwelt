@@ -930,7 +930,7 @@
       road: ['Straße bauen', 'Wähle eine goldene Kante. Eine Straße kostet 1 Holz und 1 Aktion.'],
       village: [
         'Dorf gründen',
-        'Wähle einen goldenen Eckpunkt am eigenen Straßennetz. Zwischen Dörfern muss ein Eckpunkt frei bleiben.',
+        'Wähle ein goldenes Plus an deinem Straßennetz. Rote Kreuze markieren gesperrte Plätze. Halte mindestens zwei Straßen Abstand zu jeder Siedlung.',
       ],
       siege: ['Belagern', 'Wähle eine markierte Hauptstadt.'],
     }[mode];
@@ -1312,7 +1312,9 @@
           ) +
             row(
               'Dorf',
-              cost(villagePrice) + (canSettle ? '' : '<br>Baue erst zwei Straßen zu einem freien Platz.'),
+              cost(villagePrice) +
+                '<br>Mindestens zwei Straßen Abstand. Höchstens zwei Siedlungen um dieselbe Kreuzung.' +
+                (canSettle ? '' : '<br>Kein freier Bauplatz an deinem Straßennetz.'),
               btn('village', 'Gründen', '', '', used('village') || !canSettle || !W.enough(p, villagePrice)),
             ),
         ) +
@@ -1745,7 +1747,8 @@
       ${chapter(
         'Bauen und Forschen',
         `
-        <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. Am eigenen Netz darfst du ein Dorf gründen, wenn mindestens ein Eckpunkt Abstand zur nächsten Siedlung bleibt. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
+        <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. Ein neues Dorf muss an dein Straßennetz angeschlossen sein. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
+        <p>Zwischen zwei Siedlungen muss mindestens ein Eckpunkt frei bleiben. Das sind zwei Straßenlängen, auch wenn dort noch keine Straße gebaut wurde. Das gilt für Dörfer, Städte, Metropolen und Hauptstädte aller Reiche. An einer Y-Kreuzung dürfen nur zwei der drei benachbarten Eckpunkte besiedelt sein.</p>
         <p>Siedlungen haben 2 Bauplätze je Stufe. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Grenzt das passende Feld an, liefert das Gebäude 1 Einheit. Im Dorf in geraden Runden, ab Stadt in jeder Runde. Eine Schmiede erlaubt die Ausbildung von Rittern auch ohne angrenzendes Gebirge. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
         <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Die freie Ernte und der Handel helfen bei Engpässen. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
       )}
