@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const W = World;
-  const { icon, crest, item } = Art;
+  const { icon, item } = Art;
   const app = document.querySelector('#app'),
     dialog = document.querySelector('#dialog');
   const saveKey = 'reiche-der-alten-welt-1';
@@ -10,6 +10,8 @@
   const seats = Array.from({ length: 6 }, (_, i) => ({
     name: 'Spieler ' + (i + 1),
     race: i % W.races.length,
+    color: i,
+    emblem: i,
   }));
   let count = 2,
     targetInput = String(W.target),
@@ -92,19 +94,47 @@
     }
   }
   const resourceName = (key) => (key === 'mana' ? 'Mana' : W.goods[key] || W.schools[key] + 'mana');
+  const term = (label, svg) =>
+    `<span class="term" role="img" aria-label="${label}" title="${label}" tabindex="0">${svg}</span>`;
+  const resourceIcon = (k) => term(resourceName(k), item(k));
+  const terms = {
+    ...Object.fromEntries(Object.keys(W.resources).map((k) => [resourceName(k), resourceIcon(k)])),
+    Mana: resourceIcon('mana'),
+    Ruhm: term('Ruhm', icon('crown')),
+    Bewegung: term('Bewegung', icon('move')),
+    Kampfkraft: term(
+      'Kampfkraft',
+      '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 2l-1 6-10 10-5-5L16 3zM4 10l10 10-2 2-4-4-5 5-2-2 5-5-4-4z"/></svg>',
+    ),
+    ...Object.fromEntries(
+      ['house', 'city', 'keep'].map((sprite, i) => {
+        const label = W.tier[i + 1];
+        return [
+          label,
+          term(
+            label,
+            `<svg class="place-icon" viewBox="-36 -33 72 56"><use href="#${sprite}" transform="${i === 2 ? 'translate(0 16) scale(.83)' : 'scale(1.3)'}"/></svg>`,
+          ),
+        ];
+      }),
+    ),
+  };
+  // Only game-authored descriptions, never player names or HTML.
+  const symbols = (text) =>
+    text.replace(/[a-zäöüß]+/gi, (word) => (Object.hasOwn(terms, word) ? terms[word] : word));
   const manaNote = (p) =>
     W.affinities(p)
-      .map((k, i) => `<span class="mana-share">${item(k)} ${W.schools[k]} ${W.manaShares[i]} %</span>`)
+      .map((k, i) => `<span class="mana-share">${resourceIcon(k)} ${W.manaShares[i]} %</span>`)
       .join(' · ');
   const bonusLine = (race) =>
     Object.entries(W.startBonus(race))
-      .map(([k, n]) => `<span>${item(k)} +${n} ${resourceName(k)}</span>`)
+      .map(([k, n]) => `<span>+${n} ${resourceIcon(k)}</span>`)
       .join(' ');
   const raceInfo = (race) =>
-    `<span class="race-start">Start ${bonusLine(race)}</span>${race.bonus}<br>Zauberschulen · ${W.schoolsFor(
+    `<span class="race-start">Start ${bonusLine(race)}</span>${symbols(race.bonus)}<br>Zauberschulen · ${W.schoolsFor(
       race.mana,
     )
-      .map((k) => W.schools[k])
+      .map((k) => term(W.schools[k], item(k)))
       .join(' · ')}`;
   const release = document.createElement('time');
   release.className = 'release';
@@ -178,7 +208,7 @@
             .map(
               (s, i) => `
             <div class="seat">
-              ${crest(i)}
+              ${btn('heraldry', Art.crest(s.color, s.emblem), i, 'shield-picker', false, 'Farbe und Wappen · Spieler ' + (i + 1))}
               <label class="name-field"><input aria-label="Name Spieler ${i + 1}" maxlength="18" data-seat="${i}" value="${name(s)}" placeholder="Spieler ${i + 1}" autocomplete="off">${icon('edit')}</label>
               <label class="select-field"><select aria-label="Volk Spieler ${i + 1}" data-race="${i}" aria-describedby="race-${i}">
                 ${W.races.map((r, j) => `<option value="${j}" ${s.race === j ? 'selected' : ''}>${r.name}</option>`).join('')}
@@ -279,6 +309,41 @@
     const bar = app.querySelector('.online-bar');
     if (bar) bar.innerHTML = onlineBar();
   }
+  const crest = (id) => {
+    const seat = game?.players[id] ?? net?.state?.roster?.[id] ?? seats[id];
+    return Art.crest(seat.color, seat.emblem);
+  };
+  const colorNames = ['Rot', 'Blau', 'Grün', 'Violett', 'Orange', 'Türkis'];
+  const motifNames = ['Löwe', 'Adler', 'Lilie', 'Stern', 'Widder', 'Sonne'];
+  function heraldry(seat, id) {
+    const choices = (field, names) =>
+      names
+        .map((label, i) => {
+          const locked =
+            field === 'color' && net?.state.roster.some((m, j) => j !== id && m.ready && m.color === i);
+          const shield = field === 'color' ? Art.crest(i, seat.emblem) : Art.crest(seat.color, i);
+          return `<button type="button" data-choice="${field}" value="${i}" aria-pressed="${seat[field] === i}" title="${label}" aria-label="${label}" ${locked ? 'disabled' : ''}>${shield}</button>`;
+        })
+        .join('');
+    return `<section class="heraldry"><strong>Spielerfarbe</strong><div>${choices('color', colorNames)}</div>
+      <strong>Schildmotiv</strong><div>${choices('emblem', motifNames)}</div></section>`;
+  }
+  function bindHeraldry() {
+    dialog.querySelector('.heraldry').onclick = (e) => {
+      const choice = e.target.closest('[data-choice]');
+      if (!choice || choice.disabled) return;
+      const root = choice.closest('.heraldry');
+      for (const b of choice.parentElement.children) b.setAttribute('aria-pressed', String(b === choice));
+      const { color, emblem } = readHeraldry();
+      for (const b of root.querySelectorAll('button'))
+        b.innerHTML = b.dataset.choice === 'color' ? Art.crest(+b.value, emblem) : Art.crest(color, +b.value);
+    };
+  }
+  function readHeraldry() {
+    return Object.fromEntries(
+      [...dialog.querySelectorAll('.heraldry [aria-pressed=true]')].map((b) => [b.dataset.choice, +b.value]),
+    );
+  }
   function computerDialog(key) {
     const { roster } = net.state;
     const member = key === '' ? null : roster[Number(key)];
@@ -291,11 +356,13 @@
         <label>Volk<select id="computer-race">${W.races
           .map((r, j) => `<option value="${j}" ${j === race ? 'selected' : ''}>${r.name}</option>`)
           .join('')}</select></label>
+        ${heraldry(member ?? { color: Art.colors.findIndex((_, c) => !roster.some((m) => m.color === c)), emblem: roster.length }, member ? Number(key) : -1)}
         <small id="computer-bonus">${raceInfo(W.races[race])}</small>
         ${btn('online-computer-save', member ? 'Änderungen übernehmen' : 'Computer hinzufügen', key, 'primary')}
         ${member ? btn('online-remove', 'Computer entfernen', key) : ''}
       </div>`,
     );
+    bindHeraldry();
     dialog.querySelector('#computer-race').onchange = (e) => {
       dialog.querySelector('#computer-bonus').innerHTML = raceInfo(W.races[Number(e.target.value)]);
     };
@@ -312,7 +379,9 @@
     }
     const { roster, id, code, target } = state;
     const me = roster[id];
-    if (!roomDraft || me.ready) roomDraft = { name: me.name, race: me.race };
+    if (!roomDraft || me.ready)
+      roomDraft = { name: me.name, race: me.race, color: me.color, emblem: me.emblem };
+    if (roster.some((m, j) => j !== id && m.ready && roomDraft.color === m.color)) roomDraft.color = me.color;
     const ready = roster.filter((m) => m.ready && m.connected).length;
     const busy = !!net.data.pending || net.stopped;
     const locked = me.ready || busy;
@@ -320,12 +389,12 @@
     const pos = document.activeElement?.selectionStart;
     app.innerHTML = `<div class="room-wrap">
       <header class="room-title">
-        <div><h2>Onlinepartie</h2><small>${target} Ruhm zum Sieg · Version ${W.version}</small></div>
+        <div><h2>Onlinepartie</h2><small>${target} ${terms.Ruhm} zum Sieg · Version ${W.version}</small></div>
         <div class="room-code">Raumcode <strong>${code}</strong></div>
       </header>
       <div class="room-columns">
         <section class="panel setup-box room-profile">${corners}
-          <h2>${crest(id)} Dein Reich</h2>
+          <h2>${btn('heraldry', Art.crest(roomDraft.color, roomDraft.emblem), id, 'shield-picker', locked, 'Farbe und Wappen')} Dein Reich</h2>
           <label>Dein Name<input id="online-name" maxlength="18" required autocomplete="off" value="${esc(roomDraft.name)}" ${locked ? 'disabled' : ''}></label>
           <label>Dein Volk<select id="online-race" ${locked ? 'disabled' : ''}>${W.races
             .map(
@@ -555,7 +624,13 @@
         const computer = dialog.querySelector('#computer-level').value;
         const race = Number(dialog.querySelector('#computer-race').value);
         dialog.close();
-        sendOnline({ kind: 'computer', id: key === '' ? null : Number(key), computer, race });
+        sendOnline({
+          kind: 'computer',
+          id: key === '' ? null : Number(key),
+          computer,
+          race,
+          ...readHeraldry(),
+        });
         break;
       }
       case 'online-remove':
@@ -641,6 +716,32 @@
     if (blocked(act)) return;
     if (act.startsWith('online-')) return onlineClick(act, key);
     switch (act) {
+      case 'heraldry': {
+        const seat = net ? roomDraft : seats[+key];
+        modal(
+          'Farbe und Wappen',
+          heraldry(seat, +key) +
+            muted(net ? 'Bereite Spieler behalten ihre Farbe.' : 'Schon vergebene Farben werden getauscht.') +
+            btn('apply-shield', 'Übernehmen', key, 'primary'),
+        );
+        bindHeraldry();
+        break;
+      }
+      case 'apply-shield': {
+        const choice = readHeraldry();
+        dialog.close();
+        if (net) {
+          Object.assign(roomDraft, choice);
+          roomScreen();
+        } else {
+          const seat = seats[+key];
+          const other = seats.find((s) => s.color === choice.color);
+          other.color = seat.color;
+          Object.assign(seat, choice);
+          setup();
+        }
+        break;
+      }
       case 'local':
       case 'online':
         onlineMenu = act === 'online';
@@ -704,7 +805,7 @@
 
   const season = () => ['Frühling', 'Sommer', 'Herbst', 'Winter'][(game.round - 1) % 4];
   const amount = (key, n, excess) =>
-    `<span class="amount${excess ? ' excess' : ''}" title="${W.resources[key] || 'Mana'}${excess ? ' · ' + excess + ' über dem Lagerlimit nach Versorgung' : ''}" aria-label="${n} ${resourceName(key)}">${item(key)}${n}</span>`;
+    `<span class="amount${excess ? ' excess' : ''}" title="${resourceName(key)}${excess ? ' · ' + excess + ' über dem Lagerlimit nach Versorgung' : ''}" aria-label="${n} ${resourceName(key)}">${item(key)}${n}</span>`;
   const cost = (items, bag = player().bag) =>
     Object.entries(items)
       .filter(([, n]) => n)
@@ -729,7 +830,7 @@
   function stockButton(p) {
     const cap = W.capacity(game, p);
     const excess = W.surplus(game, p);
-    const stocks = Object.keys(W.resources).map((key) => {
+    const stocks = [...Object.keys(W.goods), ...W.affinities(p)].map((key) => {
       const limit = key in W.goods ? cap.goods : cap.mana;
       return `<span class="stock-value">${amount(key, p.bag[key], excess[key])}<small>/${limit}</small></span>`;
     });
@@ -803,7 +904,7 @@
       ${btn(
         'profile',
         `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${p.xp} EP</small></span>
-      <span class="stat" title="Kampfkraft">${icon('swords')}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${p.effects.roots ? 0 : W.speed(p)}</span>`,
+      <span class="stat" title="Kampfkraft">${terms.Kampfkraft}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${p.effects.roots ? 0 : W.speed(p)}</span>`,
         p.id,
         'profile',
       )}
@@ -824,7 +925,9 @@
       (bonus.length
         ? muted(
             'Startvorrat zusätzlich · ' +
-              bonus.map((k) => amount(k, '+1') + ' ' + resourceName(k)).join(' · '),
+              [...new Set(bonus)]
+                .map((k) => amount(k, '+' + bonus.filter((t) => t === k).length))
+                .join(' · '),
           )
         : '') +
       (tiles.some((c) => c.roll) ? '' : muted('Hier gibt es keine Produktion.'))
@@ -859,7 +962,7 @@
               )
             : draftSite
               ? `${openingFields(draftSite)}<p>Wähle ein goldenes Plus für die kostenlose Straße am Dorf.</p>${btn('reselect', icon('back') + 'Anderer Standort')}`
-              : `<p>Wähle einen goldenen Eckpunkt. ${second ? 'Dein zweites Dorf darf unabhängig liegen. Jede angrenzende Produktionsart bringt dir einmalig 1 Einheit.' : 'Hier startet dein Held. Du erhältst je 1 Grundrohstoff und 4 Volksmana. Beide Dörfer zusammen brauchen mindestens ein Produktionsfeld.'}</p>`
+              : `<p>Wähle einen goldenen Eckpunkt. ${second ? 'Dein zweites Dorf darf unabhängig liegen. Jedes angrenzende Produktionsfeld bringt dir einmalig 1 Einheit.' : 'Hier startet dein Held. Du erhältst je 1 Grundrohstoff und 2 Volksmana und je 1 Mana der beiden Nachbarfarben. Beide Dörfer zusammen brauchen mindestens ein Produktionsfeld.'}</p>`
         }
         ${!draftSite ? muted('Jeder setzt zweimal ein Dorf mit Straße. Im zweiten Durchgang kehrt sich die Reihenfolge um. Beide Gründungen sind kostenlos.') : ''}
         ${btn('zoom', enlarged ? 'Ganze Karte' : 'Karte vergrößern')}
@@ -1053,9 +1156,9 @@
   }
   // Both the compact panel and the full comparison use the same live values.
   const columns = [
-    ['score', 'Ruhmpunkte', 'Ruhm', (p, t, score) => score.total],
+    ['score', 'Ruhmpunkte', terms.Ruhm, (p, t, score) => score.total],
     ['level', 'Heldenstufe', 'Stufe', W.level],
-    ['power', 'Armeestärke', 'Stärke', W.strength],
+    ['power', 'Armeestärke', terms.Kampfkraft, W.strength],
     ['army', 'Truppen', 'Heer', W.size],
     ['foodCost', 'Unterhalt in Nahrung', 'Unterhalt', W.supply],
     ['roads', 'Straßen', 'Straßen', (p) => W.roadCount(game, p)],
@@ -1066,7 +1169,7 @@
     ...['Dörfer', 'Städte', 'Metropolen'].map((title, i) => [
       'tier' + i,
       title,
-      title,
+      terms[W.tier[i + 1]],
       (p, t) => t.filter((x) => x.level === i + 1).length,
     ]),
     ...Object.keys(W.resources).map((k) => [k, resourceName(k), item(k), (p) => p.bag[k]]),
@@ -1188,7 +1291,7 @@
             .map(([k, n]) => k + ' +' + n)
             .join(' · ');
           return row(
-            `<span class="stat">${crest(p.id)}${name(p)} · ${score.total} Ruhm</span>`,
+            `<span class="stat">${crest(p.id)}${name(p)} · ${score.total} ${terms.Ruhm}</span>`,
             details +
               ' · Längste Straße ' +
               W.longestRoad(game, p) +
@@ -1206,7 +1309,7 @@
       `
       <h3>${r.hero} · ${r.role}${computerLabel(p)}</h3>
       <p>Stufe ${W.level(p)} · ${p.xp} EP · ${p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
-      ${muted(r.name + ' · ' + r.bonus)}<p class="race-start">Startbonus ${bonusLine(r)}</p>
+      ${muted(r.name + ' · ' + symbols(r.bonus))}<p class="race-start">Startbonus ${bonusLine(r)}</p>
       ${stack(
         row('Armee · ' + W.size(p) + ' Einh. · Stärke ' + W.strength(p), W.armyText(p.army, p)) +
           row(
@@ -1276,7 +1379,7 @@
         if (!site || game.players.some((o) => o !== p && o.pos === i)) return '';
         const needs = W.expeditionNeeds(p.army, site.rank, game.round);
         return row(
-          (site.theme ? Art.monster(site.theme) : '') + site.title + ' · +' + site.fame + ' Ruhm',
+          (site.theme ? Art.monster(site.theme) : '') + site.title + ' · +' + site.fame + ' ' + terms.Ruhm,
           needs.length ? 'Erforderlich · ' + needs.join(' · ') : targetInfo(site),
           btn('cell', needs.length ? 'Details' : 'Angreifen', i),
         );
@@ -1363,7 +1466,7 @@
     const can = W.reach(game, p).includes(id);
     const needs = site && (!other || other === p) ? W.expeditionNeeds(p.army, site.rank, game.round) : [];
     const details = site
-      ? `<p class="gold">Beute · ${site.fame} Ruhm · ${site.xp} EP · ${site.gold} Gold</p>` +
+      ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp} EP · ${site.gold} ${terms.Gold}</p>` +
         muted('Nur bei Sieg betrittst du das Feld. Dein Held bleibt beweglich.')
       : c.roll
         ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${c.type === 'mana' ? muted(manaNote(p)) : ''}`
@@ -1402,7 +1505,7 @@
     const guards = site?.theme && !can ? row(site.kind, roster(site)) : '';
     modal(title, details + guards + body + (sites ? stack(sites) : ''), !!site || !!other);
   }
-  const townTitle = (t) => W.tier[t.level] + (t.capital ? ' · Hauptstadt' : '');
+  const townTitle = (t) => terms[W.tier[t.level]] + (t.capital ? ' · Hauptstadt' : '');
   function townRow(k) {
     const t = game.vertices[k].town;
     const fields = game.vertices[k].cells.map((i) => W.terrain[game.cells[i].type]).join(' · ');
@@ -1432,7 +1535,7 @@
             btn('road', 'Planen', '', '', used('road') || !p.bag.wood || !W.roads(game, p).length),
           ) +
             row(
-              'Dorf',
+              terms.Dorf,
               cost(villagePrice) +
                 '<br>Mindestens zwei Straßen Abstand. Höchstens zwei Siedlungen um dieselbe Kreuzung.' +
                 (canSettle ? '' : '<br>Kein freier Bauplatz an deinem Straßennetz.'),
@@ -1463,7 +1566,8 @@
     const plan = mine && W.towerPlan(game, p, key);
     const towerRow = plan
       ? row(
-          towerName(plan.level) + (plan.level === 3 && W.maxTower(game, p) < 3 ? ' · +2 Ruhm' : ' · Ausbau'),
+          towerName(plan.level) +
+            (plan.level === 3 && W.maxTower(game, p) < 3 ? ' · +2 ' + terms.Ruhm : ' · Ausbau'),
           cost(plan.cost) +
             (plan.missing.length
               ? '<br>Benötigt · ' + plan.missing.join(', ')
@@ -1492,7 +1596,7 @@
             stack(
               (next <= 3
                 ? row(
-                    W.tier[next] + ' · +1 Ruhm',
+                    terms[W.tier[next]] + ' · +1 ' + terms.Ruhm,
                     cost(W.costs[next]) + (problem ? '<br>' + problem : ''),
                     command(
                       { type: 'upgrade', key },
@@ -1537,13 +1641,13 @@
               ? 'in geraden Runden, ab Stadt jede Runde'
               : 'jede Runde';
         const yieldText = product
-          ? `+1 ${resourceName(product)} ${frequency}${id === 'forge' ? ' mit angrenzendem Gebirge' : ''}. `
+          ? `+1 ${resourceIcon(product)} ${symbols(frequency)}${id === 'forge' ? ' mit angrenzendem Gebirge' : ''}. `
           : '';
         return row(
           name +
             (counts[id] ? ` <span class="gold">· ${counts[id]} im Reich</span>` : '') +
             ` <span class="row-cost">${cost(price)}</span>`,
-          problem || yieldText + detail,
+          problem || yieldText + symbols(detail),
           command(
             { type: 'building', key, item: id },
             'Bauen',
@@ -1632,12 +1736,12 @@
         const path = W.tech[key]
           .map(
             ([title, desc], i) =>
-              `<p class="${i === n ? 'gold' : ''}">${i < n ? '✓' : i + 1 + '.'} ${title} · ${desc}</p>`,
+              `<p class="${i === n ? 'gold' : ''}">${i < n ? '✓' : i + 1 + '.'} ${title} · ${symbols(desc)}</p>`,
           )
           .join('');
         return row(
           label + ' · ' + n + '/3',
-          path + (n < 3 ? cost(W.price(p, key)) : 'Abgeschlossen · +3 Ruhm'),
+          path + (n < 3 ? cost(W.price(p, key)) : 'Abgeschlossen · +3 ' + terms.Ruhm),
           command({ type: 'research', key }, 'Forschen', n === 3 || !W.enough(p, W.price(p, key)), ''),
         );
       })
@@ -1659,13 +1763,13 @@
         const c = W.spellCost(p, key, index);
         const required = W.spellTower(p, key, index);
         if (!Number.isFinite(required))
-          return row(title, 'Nur für Völker mit ' + resourceName(key) + ' als Volksmana.');
+          return row(title, 'Nur für Völker mit ' + resourceIcon(key) + ' als Volksmana.');
         const disabled = tower < required || !W.enough(p, c) || (target && game.players.length === 1);
         return row(
           title + ' ' + cost(c),
           (required
             ? `<span class="${tower < required ? 'short' : 'gold'}">${towerName(required)}</span> · `
-            : '') + text,
+            : '') + symbols(text),
           target
             ? btn('aim', 'Ziel', key + index, '', disabled)
             : command({ type: 'spell', key, index }, 'Wirken', disabled, ''),
@@ -1685,7 +1789,9 @@
         stack(list) +
         (tower < 3
           ? muted(
-              'Turm I im Gebäudemenü bauen. In der Siedlungsverwaltung ausbauen. Stufe II benötigt eine Stadt und zwei eigene Siedlungen, III eine Metropole und drei. Der erste Turm III bringt 2 Ruhm.',
+              symbols(
+                'Turm I im Gebäudemenü bauen. In der Siedlungsverwaltung ausbauen. Stufe II benötigt eine Stadt und zwei eigene Siedlungen, III eine Metropole und drei. Der erste Turm III bringt 2 Ruhm.',
+              ),
             ) + btn('build', 'Zu den Siedlungen')
           : ''),
     );
@@ -1876,7 +1982,7 @@
       ${chapter(
         'Rohstoffe und Handel',
         `
-        <p>Jeder beginnt mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 4 Volksmana. Das zweite Dorf liefert einmalig je 1 Einheit pro angrenzendem Produktionsfeldtyp. Zwei Wälder liefern dabei zusammen 1 Holz. Manaquellen liefern 1 zufälliges Mana. Mindestens eines deiner beiden Dörfer muss an ein Produktionsfeld grenzen. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld 1, 2 oder 3 Einheiten der angezeigten Sorte. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
+        <p>Jeder beginnt mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Volksmana und je 1 Mana der beiden Nachbarfarben. Das zweite Dorf liefert einmalig je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder liefern dabei zusammen 2 Holz. Manaquellen liefern 1 zufälliges Mana. Mindestens eines deiner beiden Dörfer muss an ein Produktionsfeld grenzen. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld 1, 2 oder 3 Einheiten der angezeigten Sorte. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
         <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe, plus 1 bei einem passenden Wurf. Beendest du deinen Zug ohne Ernte, wird vor dem Unterhalt die erschlossene Sorte mit dem kleinsten Vorrat geerntet. Bei Gleichstand hat Nahrung Vorrang, dann der höhere Ertrag. Mana zählt als Summe der drei nutzbaren Farben. Das Minilog der Folgerunde zeigt diese Ernte getrennt von den neuen Zugängen.</p>
         <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 4 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 3 gegen 1. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst die Sorten für jedes Paar frei wählen. Wähle den Umfang und bestätige den gesamten Tausch.</p>
         <p>Mit Mitspielern vereinbart ihr eigene Mengen. Der Handelspartner muss zustimmen.</p>
@@ -1900,7 +2006,7 @@
         `
         ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 1 Gold und 2 ' + resourceName(r.mana))).join('')}
         <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
-        <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 60 % Volksmana und zu je 20 % eine der Nachbarfarben. Das gilt auch bei Ernte und Bewegung.</p>
+        <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Ernte und Bewegung.</p>
         <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
         <p>Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten nur in den markierten Ruinen.</p>
         ${Object.entries(W.monsterThemes)
@@ -2141,7 +2247,7 @@
           modal(
             'Dorf gründen',
             stack(fields) +
-              muted('Derzeit ausbaubar bis ' + W.tier[W.maxTier(game, p, key)]) +
+              muted('Derzeit ausbaubar bis ' + terms[W.tier[W.maxTier(game, p, key)]]) +
               muted(
                 bonus.extra
                   ? 'Pionierbonus · +1 Holz und 1 Ertrag eines zufälligen neuen Feldes'

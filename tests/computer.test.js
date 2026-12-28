@@ -22,7 +22,8 @@ test('a human starts, and computer seats have the same army, resources, costs an
     for (const key of ['ap', 'army', 'tech', 'honors', 'effects']) assert.deepEqual(cpu[key], human[key]);
     for (const p of [human, cpu]) {
       const second = W.towns(g, p).find((k) => k !== p.home);
-      for (const key in W.goods) assert.equal(p.bag[key], 1 + Number(W.startTypes(g, second).includes(key)));
+      for (const key in W.goods)
+        assert.equal(p.bag[key], 1 + W.startTypes(g, second).filter((t) => t === key).length);
     }
     assert.deepEqual(W.recruitment(g, cpu), W.recruitment(g, human));
     const before = structuredClone(g);

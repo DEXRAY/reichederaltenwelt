@@ -65,18 +65,19 @@ test('one to six seats place free pairs in a snake, reload, and start with the r
       assert.equal(g.roads[pair.edge].ends.includes(pair.key), true);
       if (isCapital) assert.equal(g.homes[id], pair.key);
       else {
-        const types = new Set(
-          g.vertices[pair.key].cells
-            .map((i) => g.cells[i])
-            .filter((c) => c.roll)
-            .map((c) => c.type),
-        );
+        const types = g.vertices[pair.key].cells
+          .map((i) => g.cells[i])
+          .filter((c) => c.roll)
+          .map((c) => c.type);
         for (const k of types) if (k in W.goods) bags[id][k]++;
-        const mana = Object.keys(W.schools).filter((k) => p.bag[k] > bags[id][k]);
-        assert.equal(mana.length, Number(types.has('mana')));
+        const mana = Object.keys(W.schools);
+        assert.equal(
+          mana.reduce((n, k) => n + p.bag[k] - bags[id][k], 0),
+          types.filter((k) => k === 'mana').length,
+        );
         for (const k of mana) {
-          assert.ok(W.affinities(p).includes(k));
-          bags[id][k]++;
+          if (p.bag[k] !== bags[id][k]) assert.ok(W.affinities(p).includes(k));
+          bags[id][k] = p.bag[k];
         }
       }
       g = W.restore(JSON.parse(JSON.stringify(g)));
@@ -253,16 +254,16 @@ test('mana is rolled per unit on movement, harvest and production without a gene
   const before = structuredClone(g);
   W.foodRisks(g, cmd);
   assert.deepEqual(g, before);
-  const draws = [0.59, 0.6, 0.8];
+  const draws = [0.499, 0.5, 0.75];
   W.act(g, cmd, () => draws.shift());
   assert.deepEqual(
     W.affinities(p).map((k) => p.bag[k]),
-    [5, 1, 1],
+    [3, 2, 2],
   );
   const dest = g.cells[g.cells[p.pos].near[0]];
   Object.assign(dest, { type: 'mana', roll: 8, rank: null });
   W.act(g, { type: 'move', index: dest.id }, () => 0.95);
-  assert.equal(p.bag.blue, 3);
+  assert.equal(p.bag.blue, 4);
   const rolls = [0, 0, 0, 0, 0, 0, ...Array(9).fill(0.7)];
   W.act(g, { type: 'pass' }, () => rolls.shift());
   assert.equal(p.income.green, 9);

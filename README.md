@@ -4,6 +4,10 @@
 
 Öffne **[Reiche der Alten Welt](https://dexray.github.io/reichederaltenwelt/)** oder die Datei **[index.html](index.html)** in einem aktuellen Browser. Solo und Hotseat funktionieren offline, ohne Installation oder Konto. Wenn dein Browser lokale Dateien blockiert, starte im Projektordner `python3 -m http.server 3000 --bind 127.0.0.1` und öffne `http://127.0.0.1:3000`.
 
+### Spielerfarbe und Wappen
+
+Klickt vor dem Start auf den Schild neben dem Spielernamen. Wählt eine der sechs Farben und ein Motiv. Lokal tauschen zwei Plätze bei Bedarf ihre Farben. Online reserviert **Bereit** die Farbe. Der Host wählt die Wappen der Computer beim Hinzufügen oder Bearbeiten. Straßen, Siedlungen und Helden übernehmen die Spielerfarbe. Haltet den Mauszeiger über ein Symbol, um seine Bedeutung zu lesen.
+
 ### Lokal spielen
 
 1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
@@ -60,15 +64,15 @@ Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt
 
 ### Völker und Startvorräte
 
-Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 4 Mana der Volksfarbe. Alle anderen Manafarben starten bei 0. Das zweite Startdorf gibt zusätzlich je 1 Einheit pro angrenzender Produktionsart. Zwei Wälder und eine Manaquelle bringen zusammen 1 Holz und 1 zufälliges Mana aus dem eigenen Manakreis. Mindestens eines der beiden Startdörfer muss ein Produktionsfeld erschließen. In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen.
+Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksfarbe und je 1 Mana der beiden benachbarten Farben. Die obere Leiste zeigt nur diese drei nutzbaren Farben. Das zweite Startdorf gibt zusätzlich je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder und eine Manaquelle bringen zusammen 2 Holz und 1 zufälliges Mana aus dem eigenen Manakreis. Mindestens eines der beiden Startdörfer muss ein Produktionsfeld erschließen. In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen.
 
 | Volk | Startbonus | Fähigkeit | Zusätzlicher Ruhm |
 | --- | --- | --- | --- |
-| Menschen | 4 Lichtmana | +10 Kampfkraft | +1 für die zweite, dritte und vierte Stadt oder Metropole |
-| Elfen | 4 Naturmana | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 4, 5 und 6 erschlossenen Feldarten mit Produktion |
-| Zwerge | 4 Arkanmana | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
-| Orks | 4 Feuermana | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung | +1 für jede erstmals besiegte Ruinenstufe |
-| Schattenelfen | 4 Schattenmana | Schattenzauber kosten 1 Mana weniger, mindestens 1 | +1 je Stufe des höchsten Magierturms |
+| Menschen | 2 Licht, 1 Natur, 1 Arkan | +10 Kampfkraft | +1 für die zweite, dritte und vierte Stadt oder Metropole |
+| Elfen | 2 Natur, 1 Feuer, 1 Licht | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 4, 5 und 6 erschlossenen Feldarten mit Produktion |
+| Zwerge | 2 Arkan, 1 Licht, 1 Schatten | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
+| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung | +1 für jede erstmals besiegte Ruinenstufe |
+| Schattenelfen | 2 Schatten, 1 Arkan, 1 Feuer | Schattenzauber kosten 1 Mana weniger, mindestens 1 | +1 je Stufe des höchsten Magierturms |
 
 ### Wirtschaft und Gebäude
 
@@ -84,7 +88,7 @@ Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 4 Mana der Volksf
 
 ### Magie
 
-Der Manakreis verbindet Licht (weiß), Arkan (blau), Schatten (violett), Feuer (rot) und Natur (grün) wieder mit Licht. Jedes Volk beherrscht seine eigene Schule und die beiden direkten Nachbarn. Menschen können also Licht, Arkan und Natur wirken. Manaquellen verteilen jede Einheit einzeln mit 60 % auf die Volksfarbe und je 20 % auf die beiden Nachbarfarben. Das gilt bei Produktion, Ernte, Pionierbonus und Bewegung. Der Turm und das regelmäßige Volksmana liefern direkt die eigene Farbe.
+Der Manakreis verbindet Licht (weiß), Arkan (blau), Schatten (violett), Feuer (rot) und Natur (grün) wieder mit Licht. Jedes Volk beherrscht seine eigene Schule und die beiden direkten Nachbarn. Menschen können also Licht, Arkan und Natur wirken. Manaquellen verteilen jede Einheit einzeln mit 50 % auf die Volksfarbe und je 25 % auf die beiden Nachbarfarben. Das gilt bei Produktion, Ernte, Pionierbonus und Bewegung. Der Turm und das regelmäßige Volksmana liefern direkt die eigene Farbe.
 
 | Zauberstufe | Eigene Schule | Nachbarschule |
 | --- | --- | --- |

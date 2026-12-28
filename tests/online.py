@@ -136,6 +136,10 @@ def online(new_page):
     expect(old.locator(".connecting")).to_contain_text("Andere Spielversion", timeout=15000)
     old.close()
     join(guest, code)
+    click(guest,"heraldry")
+    guest.locator('[data-choice=color][value="0"]').click()
+    guest.locator('[data-choice=emblem][value="4"]').click()
+    click(guest,"apply-shield")
     ready(guest, "Johana", 3)
     expect(host.locator(".room-seats")).to_contain_text("1 von 2 bereit")
     assert host.locator("[data-do=online-start]").is_disabled()
@@ -145,6 +149,7 @@ def online(new_page):
     expect(guest.locator(".identity")).to_contain_text("Orks")
     expect(host.locator(".identity")).to_contain_text("Menschen")
     assert host_game(host)["target"] == 29
+    assert [(p["color"],p["emblem"]) for p in host_game(host)["players"]] == [(1,0),(0,4)]
 
     # Fund a later trade and research regardless of the random start fields.
     host.reload()

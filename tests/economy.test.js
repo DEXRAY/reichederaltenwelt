@@ -28,7 +28,7 @@ function setFields(g, p, types) {
 const low = () => 0;
 const pass = { type: 'pass' };
 
-test('the second village pays once per adjacent type and draws exactly one mana color', () => {
+test('the second village pays once per adjacent field and draws exactly one mana color', () => {
   const g = create(),
     p = g.players[0];
   const first = W.startSites(g)[0];
@@ -44,8 +44,8 @@ test('the second village pays once per adjacent type and draws exactly one mana 
     return 0.9;
   });
   assert.equal(draws, 1);
-  const bonus = { wood: 1, [W.affinities(p)[2]]: 1 };
-  assert.deepEqual(p.bag, { ...before, wood: 2, [W.affinities(p)[2]]: 1 });
+  const bonus = { wood: 2, [W.affinities(p)[2]]: 1 };
+  assert.deepEqual(p.bag, { ...before, wood: 3, [W.affinities(p)[2]]: 2 });
   assert.deepEqual(p.gains.at(-1), { source: 'Zweites Startdorf', items: bonus });
 });
 

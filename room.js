@@ -9,9 +9,26 @@ const Room = ((W, AI) => {
   }
   const connectedSeat = (m, links) => m.token === null || !!m.computer || links.has(m.token);
   const humanSeat = (room, token) => room.members.findIndex((m) => !m.computer && m.token === token);
+  function freeColor(members) {
+    return [0, 1, 2, 3, 4, 5].find((c) => !members.some((m) => m.color === c));
+  }
+  function appearance(room, member, request) {
+    const color = request.color ?? member.color;
+    const emblem = request.emblem ?? member.emblem;
+    requireValid(
+      [color, emblem].every((i) => Number.isInteger(i) && i >= 0 && i < 6),
+      'Ungültiges Wappen.',
+    );
+    const other = room.members.find((m) => m !== member && m.color === color);
+    requireValid(!other?.ready, 'Diese Farbe ist schon vergeben. Bitte wähle eine andere.');
+    if (other) other.color = member.color;
+    Object.assign(member, { color, emblem });
+  }
   function seat(token, id) {
     return {
       token,
+      color: id,
+      emblem: id,
       name: 'Spieler ' + (id + 1),
       race: id % W.races.length,
       ready: false,
@@ -44,7 +61,7 @@ const Room = ((W, AI) => {
     requireValid(!room.game, 'Diese Partie läuft schon. Nutze den Wiedereinstieg im ursprünglichen Browser.');
     requireValid(room.members.length < 6, 'Der Raum ist voll.');
     const id = room.members.length;
-    room.members.push(seat(token, id));
+    room.members.push({ ...seat(token, id), color: freeColor(room.members) });
     room.revision++;
     return id;
   }
@@ -64,6 +81,8 @@ const Room = ((W, AI) => {
       roster: room.members.map((m) => ({
         name: m.name,
         race: m.race,
+        color: m.color,
+        emblem: m.emblem,
         ready: m.ready,
         computer: m.computer,
         connected: connectedSeat(m, connected),
@@ -82,6 +101,7 @@ const Room = ((W, AI) => {
           'Bitte einen Namen mit höchstens 18 Zeichen ohne spitze Klammern oder Anführungszeichen wählen.',
         );
         requireValid(Number.isInteger(race) && W.races[race] && typeof ready === 'boolean');
+        appearance(room, me, request);
         Object.assign(me, { name: name.trim(), race, ready });
         break;
       }
@@ -97,10 +117,20 @@ const Room = ((W, AI) => {
           requireValid(room.members.length < 6, 'Der Raum ist voll.');
           let number = 1;
           while (room.members.some((m) => m.name === 'Computer ' + number)) number++;
-          room.members.push({ name: 'Computer ' + number, computer, race, ready: true });
+          const member = {
+            name: 'Computer ' + number,
+            computer,
+            race,
+            ready: true,
+            color: freeColor(room.members),
+            emblem: room.members.length,
+          };
+          appearance(room, member, request);
+          room.members.push(member);
         } else {
           const member = room.members[slot];
           requireValid(Number.isInteger(slot) && member?.computer, 'Ungültiger Computerplatz.');
+          appearance(room, member, request);
           Object.assign(member, { computer, race });
         }
         break;

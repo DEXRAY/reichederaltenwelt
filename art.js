@@ -51,11 +51,11 @@ const Art = (() => {
     'M0-15l13 7-2 9-3-5-5 7v9h-6V3l-5-7-3 5-2-9z',
     'M0-16l3 7 8-3-3 8 7 4-7 3 3 8-8-3-3 7-3-7-8 3 3-8-7-3 7-4-3-8 8 3z',
   ];
-  function crest(i) {
+  function crest(i, emblem = i) {
     return `<svg class="crest" viewBox="-25 -27 50 56" aria-hidden="true" style="color:${colors[i]}">
     <path d="M-22-20Q-11-20 0-25Q11-20 22-20L20 3Q19 16 0 26Q-19 16-20 3Z" fill="currentColor" stroke="url(#metal)" stroke-width="3"/>
     <path d="M0-22Q10-18 20-18L18 3Q16 15 0 23" fill="#260d19" opacity=".23"/>
-    <path d="${emblems[i]}" fill-rule="evenodd" fill="#fff2c3" stroke="#744127" stroke-width=".6"/></svg>`;
+    <path d="${emblems[emblem]}" fill-rule="evenodd" fill="#fff2c3" stroke="#744127" stroke-width=".6"/></svg>`;
   }
   const gems = {
     mana: '#88faf5',
@@ -264,8 +264,7 @@ const Art = (() => {
   }
   // The building shows settlement size. Only the flag marks a capital.
   const settlementSprites = [null, use('house', -3, 0, 0.9), use('city'), use('keep', -3, 9.5, 0.6)];
-  function settlement(town, x, y) {
-    const color = colors[town.control ?? town.owner];
+  function settlement(town, x, y, color) {
     return `<g transform="translate(${x} ${y})" style="color:${color}">
       ${settlementSprites[town.level]}
       ${town.capital ? use('capital-flag') : ''}
@@ -277,6 +276,7 @@ const Art = (() => {
     </g>`;
   }
   function board(g, mode = '', draft = null) {
+    const colorOf = (id) => colors[g.players?.[id]?.color ?? id];
     const game = !!g.players,
       p = game && g.players[g.active];
     const moves = game && !g.setup ? World.reach(g, p) : [];
@@ -343,7 +343,7 @@ const Art = (() => {
         const path = 'M' + r.ends.map((end) => pos(g.vertices[end]).join(' ')).join('L');
         const line = (w, col) =>
           `<path d="${path}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
-        if (r.owner !== undefined) return line(10, '#361e1c') + line(6, colors[r.owner]);
+        if (r.owner !== undefined) return line(10, '#361e1c') + line(6, colorOf(r.owner));
         if (!targets.includes(k)) return '';
         const [a, b] = r.ends.map((end) => pos(g.vertices[end]));
         if (mode === 'startRoad') {
@@ -385,7 +385,7 @@ const Art = (() => {
             );
           }
           if (draft === k)
-            return `<g transform="translate(${x} ${y})" style="color:${colors[p.id]}"><circle r="19" fill="#ffed6c" stroke="#fff4c2" stroke-width="2"/>${use('house', 0, 2, 0.75)}</g>`;
+            return `<g transform="translate(${x} ${y})" style="color:${colorOf(p.id)}"><circle r="19" fill="#ffed6c" stroke="#fff4c2" stroke-width="2"/>${use('house', 0, 2, 0.75)}</g>`;
           if (mode !== 'village') return '';
           if (targets.includes(k)) return interactive('pick', k, 'Dorf gründen', marker(x, y));
           if (!v.roads.some((edge) => g.roads[edge].owner === p.id)) return '';
@@ -394,7 +394,7 @@ const Art = (() => {
             <title>${reason}</title><circle r="12" fill="#4a2020" stroke="#f8a495" stroke-width="2.5"/>
             <path d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#ffd9c6" stroke-width="3.5" stroke-linecap="round"/></g>`;
         }
-        const body = settlement(town, x, y);
+        const body = settlement(town, x, y, colorOf(town.control ?? town.owner));
         const label = World.tier[town.level] + (town.capital ? ' · Hauptstadt' : '');
         if (mode === 'siege' && targets.includes(k))
           return interactive(
@@ -414,7 +414,7 @@ const Art = (() => {
               const cell = g.cells[o.pos];
               const [x, y] = pos(cell);
               const raised = raisedLabel(cell);
-              return `<g transform="translate(${x} ${y - (raised ? 18 : 10)}) scale(${raised ? 0.76 : 1})" style="color:${colors[o.id]}" pointer-events="none">
+              return `<g transform="translate(${x} ${y - (raised ? 18 : 10)}) scale(${raised ? 0.76 : 1})" style="color:${colorOf(o.id)}" pointer-events="none">
         ${o === p ? '<circle r="25" stroke="#fff491" stroke-width="3" fill="#61371d" stroke-dasharray="8 3"/>' : ''}${use('hero')}</g>`;
             })
             .join('')

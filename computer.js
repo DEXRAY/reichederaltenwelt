@@ -89,7 +89,7 @@ const Computer = ((W) => {
         }),
       );
     const key = maxBy(sites, (k) => {
-      const diversity = W.startTypes(g, k).length;
+      const diversity = new Set(W.startTypes(g, k)).size;
       const space = p.home ? Math.min(5, dist(g.vertices[p.home], g.vertices[k])) : 0;
       return value(k) + diversity * (p.home ? 2 : 1) + space + random() * (easy ? 12 : hard ? 0.25 : 4);
     });

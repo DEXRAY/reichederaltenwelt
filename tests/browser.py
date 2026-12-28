@@ -50,18 +50,25 @@ def begin(page, keys):
 def market(frame):
     race = frame.locator('[data-race="0"]')
     race.select_option(label="Schattenelfen")
-    assert "+4 Schattenmana" in frame.locator("#race-0").inner_text()
+    assert "+2" in frame.locator("#race-0").inner_text()
+    assert frame.locator('#race-0 [title="Schattenmana"]').count() == 1
     assert "Schattenzauber" in frame.locator("#race-0").inner_text()
     race.select_option(label="Menschen")
-    assert "+10 Kampfkraft" in frame.locator("#race-0").inner_text()
+    for label in ["Kampfkraft","Licht","Natur","Arkan","Ruhm","Stadt","Metropole"]:
+        assert frame.locator(f'#race-0 [title="{label}"]').count()
+    click(frame,"heraldry")
+    frame.locator('[data-choice=color][value="1"]').click()
+    frame.locator('[data-choice=emblem][value="5"]').click()
+    click(frame,"apply-shield")
     begin(frame, ["-5,-5","5,5","5,-5","-5,5"])
     amounts = frame.locator(".stock .amount")
-    assert frame.locator(".stock-value small").all_text_contents() == ["/9"] * 5 + ["/5"] * 5
+    assert frame.locator(".stock-value small").all_text_contents() == ["/9"] * 5 + ["/5"] * 3
     before = list(map(int, amounts.all_text_contents()))
-    assert all(1 <= n <= 2 for n in before[:5]) and 4 <= sum(before[5:]) <= 5
+    assert all(1 <= n <= 4 for n in before[:5]) and 4 <= sum(before[5:]) <= 7
     assert 9 <= sum(before) <= 12
+    assert [el.get_attribute("title") for el in amounts.all()[5:]] == ["Lichtmana","Naturmana","Arkanmana"]
     click(frame, "trade")
-    assert frame.locator("#deal button").is_disabled()
+    assert frame.locator("#deal button").is_disabled() == (before[0]<4)
     click(frame, "close")
 
 
@@ -83,6 +90,7 @@ def exchange(frame):
 
 
 def turns(page):
+    assert [(p["color"],p["emblem"]) for p in state(page)["players"]] == [(1,5),(0,1)]
     # Give both players known harvest types for the subsequent economic tests.
     g = state(page)
     for player in g["players"]:
@@ -200,7 +208,7 @@ def economy(page):
     assert "gegen Kampfmagier" not in militia.inner_text()
     assert "undefined" not in page.locator("dialog").inner_text()
     page.locator('[data-unit="4"]').select_option("2")
-    assert page.locator('.recruitment footer [title="Schatten"]').inner_text() == "4"
+    assert page.locator('.recruitment footer [title="Schattenmana"]').inner_text() == "4"
     command(page, "recruit")
     recruited = state(page)["players"][0]
     assert recruited["army"][4] == 2
@@ -260,11 +268,12 @@ def magic(page):
     vertices = [v for v in g["vertices"].values() if not v.get("town")]
     load_state(page, g)
     click(page, "stock")
-    assert page.locator(".stock-value small").all_text_contents() == ["/11"] * 5 + ["/9"] * 5
+    assert page.locator(".stock-value small").all_text_contents() == ["/11"] * 5 + ["/9"] * 3
     assert "je Manafarbe 9" in page.locator("dialog").inner_text()
     assert "verfällt" in page.locator("dialog").inner_text()
     click(page, "close")
     click(page, "spell")
+    assert [x.inner_text().strip() for x in page.locator("dialog .mana-share").all()] == ["50 %","25 %","25 %"]
     assert page.locator('dialog [data-do=spell][data-key=dark]').is_disabled()
     assert page.locator('dialog [data-do=spell][data-key=red]').is_disabled()
     page.locator('dialog [data-do=spell][data-key=green]').click()
@@ -283,7 +292,7 @@ def magic(page):
     home.click()
     tower.click()
     assert state(page)["vertices"][p["home"]]["town"]["tower"] == 3
-    assert page.locator(".stock-value small").all_text_contents() == ["/12"] * 5 + ["/11"] * 5
+    assert page.locator(".stock-value small").all_text_contents() == ["/12"] * 5 + ["/11"] * 3
     click(page, "spell")
     spell.locator("button").click()
     assert state(page)["players"][0]["honors"]["Göttliches Licht"] == 2
@@ -464,7 +473,7 @@ def solo(page):
     place(page, "5,5")
     assert page.locator(".score").inner_text() == "2/2"
     g = state(page)
-    g["players"][0]["bag"].update(wood=3,stone=3,food=4)
+    g["players"][0]["bag"].update(wood=3,stone=3,food=5)  # Upgrade and three turns of upkeep without food fields.
     load_state(page,g)
     click(page, "pass")
     command(page, "pass")
@@ -765,7 +774,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.11 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.12 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

@@ -266,7 +266,15 @@ test('only the host manages computer seats in the lobby, up to six seats in tota
   assert.ok(request(room, guest, { kind: 'remove', id: 2 }).error);
   assert.ok(request(room, guest, { ...add, id: 2 }).error);
   const seat = Room.snapshot(room, guest, new Set([guest])).roster[2];
-  assert.deepEqual(seat, { name: 'Computer 1', race: 0, computer: 'hard', ready: true, connected: true });
+  assert.deepEqual(seat, {
+    color: 2,
+    emblem: 2,
+    name: 'Computer 1',
+    race: 0,
+    computer: 'hard',
+    ready: true,
+    connected: true,
+  });
   assert.throws(() => Room.snapshot(room, undefined, new Set([guest])));
   play(room, null, { kind: 'remove', id: 2 });
   for (let i = 0; i < 4; i++) play(room, null, add);
@@ -384,10 +392,31 @@ test('the host alone allocates random mana and retransmission never rolls it twi
     return 0.85;
   });
   assert.equal(draws, 1);
-  assert.equal(room.game.players[1].bag.green, 1);
+  assert.equal(room.game.players[1].bag.green, 2);
   assert.equal(
     Room.dispatch(room, guest, req, new Set(), () => assert.fail()),
     false,
   );
-  assert.equal(room.game.players[1].bag.green, 1);
+  assert.equal(room.game.players[1].bag.green, 2);
+});
+
+test('ready colors are exclusive across people, bots and rejoining seats', () => {
+  const room = Room.create('1254', session, 24);
+  join(room, guest);
+  play(room, guest, { ...ready('Gast', 2), color: 0, emblem: 5 });
+  assert.equal(room.members[0].color, 1);
+  assert.match(request(room, null, { ...ready('Host', 0), color: 0 }).error, /vergeben/);
+  assert.match(request(room, null, { ...ready('Host', 0), emblem: 6 }).error, /Wappen/);
+  play(room, null, { kind: 'computer', race: 1, computer: 'easy', color: 5, emblem: 0 });
+  play(room, null, ready('Host', 0));
+  assert.equal(join(room, guest), 1);
+  play(room, null, start);
+  assert.deepEqual(
+    room.game.players.map((p) => [p.color, p.emblem]),
+    [
+      [1, 0],
+      [0, 5],
+      [5, 0],
+    ],
+  );
 });

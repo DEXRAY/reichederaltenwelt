@@ -42,7 +42,7 @@ function settlement(g, p, level = 1, build = []) {
   return v.town;
 }
 
-test('the base stock is one of every good and four affinity mana for all five peoples', () => {
+test('the base stock is one of every good and two affinity mana and one per neighboring color for all five peoples', () => {
   const g = W.create(
     W.races.map((r, race) => ({ race, name: r.name })),
     W.map(5, low),
@@ -53,7 +53,8 @@ test('the base stock is one of every good and four affinity mana for all five pe
   assert.deepEqual(g.rolls, []);
   for (const p of g.players) {
     for (const k in W.goods) assert.equal(p.bag[k], 1);
-    for (const k in W.schools) assert.equal(p.bag[k], k === W.races[p.race].mana ? 4 : 0);
+    for (const k in W.schools)
+      assert.equal(p.bag[k], k === W.races[p.race].mana ? 2 : Number(W.affinities(p).includes(k)));
   }
   g.setup = null;
   const shadow = g.players[4];
@@ -64,7 +65,7 @@ test('the base stock is one of every good and four affinity mana for all five pe
   assert.equal(W.spellCost(shadow, 'dark', 0).dark, 1);
   g.active = shadow.id;
   play(g, { type: 'spell', key: 'dark', index: 0, enemy: 0 });
-  assert.equal(shadow.bag.dark, 3);
+  assert.equal(shadow.bag.dark, 1);
 });
 
 test('two different actions per turn, then pass the seat, including at the round boundary', () => {
@@ -156,7 +157,7 @@ test('only connected tiles yield harvests, including mana, and research rewards 
     assert.equal(W.harvests(g, p)[key].total, key === 'food' ? 2 : 3);
   }
   play(g, { type: 'harvest', key: 'mana' });
-  assert.equal(p.bag.white, 8);
+  assert.equal(p.bag.white, 6);
   pass(g);
   const rolls = [0, 0.5, 0, 0.5, 0, 0, 0, 0, 0, 0];
   play(g, { type: 'pass' }, () => rolls.shift());
@@ -357,9 +358,10 @@ test('recruitment unlocks by type and tier and charges the chosen batch atomical
   assert.throws(() => recruit(4, 3), /Maximal/);
   assert.throws(() => recruit(3, 2), /Maximal/);
   assert.deepEqual(g, available);
+  p.bag.white = 4;
   recruit(4, 2);
   assert.equal(p.army[4], 2);
-  assert.deepEqual([p.bag.gold, p.bag.white, p.bag.red, p.bag.blue], [1, 0, 0, 0]);
+  assert.deepEqual([p.bag.gold, p.bag.white, p.bag.red, p.bag.blue], [1, 0, 0, 1]);
   assert.throws(() => recruit(1, 1), /bereits/);
 });
 
@@ -383,7 +385,7 @@ test('mixed recruitment pays the combined cost once and grants the Orc bonus onc
   assert.equal(W.shortage(risk), 2);
   play(g, cmd);
   assert.deepEqual(p.army, risk.army);
-  assert.deepEqual(p.bag, { ...before.players[0].bag, food: 2, ore: 0, wood: 3, gold: 0, red: 0, blue: 0 });
+  assert.deepEqual(p.bag, { ...before.players[0].bag, food: 2, ore: 0, wood: 3, gold: 0, red: 0 });
   assert.equal(p.ap, 1);
   assert.deepEqual(p.used, ['recruit']);
   assert.match(
@@ -463,7 +465,7 @@ test('magic accumulates across rounds and barriers block hostile spells without 
   assert.equal(b.bag.red, 2);
   pass(g);
   pass(g);
-  assert.equal(a.bag.white, 6);
+  assert.equal(a.bag.white, 4);
   assert.ok(!a.effects.barrier);
   play(g, { type: 'spell', key: 'red', index: 0, enemy: 0 });
   assert.equal(a.army[0], 1);

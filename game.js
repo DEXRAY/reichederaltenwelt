@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.11';
+  const version = '1.12';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const reignLength = (count) => (count === 2 ? 3 : 2);
@@ -153,7 +153,7 @@ const World = (() => {
     green: 0,
     dark: 0,
   };
-  const startBonus = (race) => ({ [race.mana]: 4 });
+  const startBonus = (race) => Object.fromEntries(schoolsFor(race.mana).map((k, i) => [k, i ? 1 : 2]));
   const manaCircle = ['white', 'blue', 'dark', 'red', 'green'];
   const affinities = (p) => schoolsFor(races[p.race].mana);
   function schoolsFor(own) {
@@ -167,7 +167,7 @@ const World = (() => {
     if (affinity < 0 || !Number.isInteger(rank) || (affinity > 0 && rank === 3)) return Infinity;
     return affinity === 0 ? rank : rank + 1;
   }
-  const manaShares = [60, 20, 20];
+  const manaShares = [50, 25, 25];
   function fieldCredit(p, source, type, n, random) {
     if (type !== 'mana') return credit(p, source, type, n);
     const colors = affinities(p);
@@ -474,7 +474,9 @@ const World = (() => {
       history: [],
       handoff: null,
       win: null,
-      players: config.map(({ name, race, computer }, id) => ({
+      players: config.map(({ name, race, computer, color, emblem }, id) => ({
+        color: color ?? id,
+        emblem: emblem ?? id,
         ...turnDefaults(),
         id,
         name,
@@ -867,7 +869,7 @@ const World = (() => {
     return g.vertices[key].roads.filter((e) => roadClear(g, e, g.players[g.active]));
   }
   function startTypes(g, key) {
-    return [...new Set(g.vertices[key].cells.filter((i) => g.cells[i].roll).map((i) => g.cells[i].type))];
+    return g.vertices[key].cells.filter((i) => g.cells[i].roll).map((i) => g.cells[i].type);
   }
   function startProblem(g, key) {
     const p = g.players[g.active];
