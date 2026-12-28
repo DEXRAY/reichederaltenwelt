@@ -2467,3 +2467,34 @@ dialog.overview {
 .hero-panel button {padding:.35em .6em}
 .hero-panel .row:hover,.hero-panel .row:focus-within {border-color:var(--gold)}
 .map [data-target].highlight {fill:#ff742b66;stroke:#ff592f;stroke-width:7;filter:drop-shadow(0 0 5px #ffe997)}
+
+.row.build-entry {
+  display: block;
+}
+.build-heading, .build-actions, .construction .upgrade-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35em;
+}
+.slots {
+  font-size: .96em;
+}
+.build-entry > small {
+  color: var(--muted);
+}
+.construction small:not(.upgrade-info) {
+  display: block;
+  margin-top: .35em;
+}
+.build-actions {
+  margin-top: .5em;
+}
+.build-actions button {
+  flex: 1;
+}
+.construction .upgrade-info {
+  margin-top: .35em;
+  color: inherit;
+}

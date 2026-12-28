@@ -1168,7 +1168,7 @@
       road: ['Straße bauen', 'Wähle eine goldene Kante. Eine Straße kostet 1 Holz und 1 Aktion.'],
       village: [
         'Dorf gründen',
-        'Wähle ein goldenes Plus an deinem Straßennetz. Rote Kreuze markieren gesperrte Plätze. Halte mindestens zwei Straßen Abstand zu jeder Siedlung.',
+        'Wähle ein goldenes Plus an deinem Straßennetz. Rote Kreuze markieren gesperrte Plätze. Halte mindestens zwei Straßen Abstand zu jeder Siedlung. Pro Kreuzung sind höchstens zwei Siedlungen erlaubt.',
       ],
       siege: ['Belagern', 'Wähle eine markierte Hauptstadt.'],
     }[mode];
@@ -1551,17 +1551,49 @@
     const fields = game.vertices[k].cells.map((i) => W.terrain[game.cells[i].type]).join(' · ');
     return row(
       townTitle(t) + (W.towerLevel(t) ? ' · ' + towerName(W.towerLevel(t)) : ''),
-      name(game.players[t.owner]) +
-        ' · ' +
-        t.build.length +
-        ' von ' +
-        t.level * 2 +
-        ' Bauplätzen<br>' +
-        fields,
+      name(game.players[t.owner]) + ' · ' + slots(t) + '<br>' + fields,
       btn('town', t.owner === game.active ? 'Verwalten' : 'Details', k),
     );
   }
-  function build() {
+  function slots(t) {
+    const total = 2 * t.level;
+    const free = total - t.build.length;
+    return `<strong class="slots ${free ? 'gold' : 'muted'}">${free} von ${total} Bauplätzen frei</strong>`;
+  }
+  function townFields(v) {
+    return v.cells
+      .map((id) => game.cells[id])
+      .map((c) => W.terrain[c.type] + (c.roll ? ' (' + c.roll + ')' : ''))
+      .join(' · ');
+  }
+  function construction(key) {
+    const p = player();
+    const t = game.vertices[key].town;
+    const next = t.level + 1;
+    const price = W.costs[next];
+    const reason =
+      price &&
+      (used('upgrade') ? 'Ausbau in diesem Zug bereits genutzt.' : W.upgradeProblem(game, p, key, next));
+    const upgrade = price
+      ? command({ type: 'upgrade', key }, 'Ausbauen', !!reason || !W.enough(p, price), '')
+      : '';
+    return `<div class="construction">
+      ${price ? `<small class="upgrade-info"><span>Ausbau zu ${terms[W.tier[next]]} · +2 Bauplätze · +1 ${terms.Ruhm}</span><span>${cost(price)}</span></small>` : ''}
+      ${reason ? `<small class="short">${reason}</small>` : ''}
+      <div class="build-actions">${upgrade}${btn('building', 'Gebäude', key)}</div>
+    </div>`;
+  }
+  function buildEntry(key) {
+    const v = game.vertices[key],
+      t = v.town;
+    return `<section class="row build-entry">
+      <div class="build-heading"><strong>${townTitle(t)}</strong>${slots(t)}</div>
+      <small>${townFields(v)}</small>
+      ${t.build.length ? `<small>${buildingNames(t)}</small>` : ''}
+      ${construction(key)}
+    </section>`;
+  }
+  function build(returnKey) {
     const p = player();
     const canSettle = W.sites(game, p).length;
     const villagePrice = W.villageCost(game, p);
@@ -1572,14 +1604,16 @@
           row(
             terms.Dorf,
             cost(villagePrice) +
-              '<br>Mindestens zwei Straßen Abstand. Höchstens zwei Siedlungen um dieselbe Kreuzung.' +
+              '<br>Mindestens zwei Straßen Abstand.' +
               (canSettle ? '' : '<br>Kein freier Bauplatz an deinem Straßennetz.'),
             btn('village', 'Gründen', '', '', used('village') || !canSettle || !W.enough(p, villagePrice)),
           ),
         ) +
         '<h3>Ausbau und Gebäude</h3>' +
-        stack(W.towns(game, p).map(townRow).join('')),
+        `<div class="stack build-list">${W.towns(game, p).map(buildEntry).join('')}</div>`,
+      true,
     );
+    if (returnKey) dialog.querySelector(`[data-do="building"][data-key="${returnKey}"]`)?.focus();
   }
   function buildingNames(town) {
     const ids = town.build;
@@ -1591,15 +1625,10 @@
       })
       .join(', ');
   }
-  function town(key) {
-    const p = player(),
-      v = game.vertices[key],
-      t = v.town;
-    const next = t.level + 1;
-    const problem = next <= 3 && W.upgradeProblem(game, p, key, next);
-    const mine = t.owner === p.id;
-    const plan = mine && W.towerPlan(game, p, key);
-    const towerRow = plan
+  function towerUpgrade(key) {
+    const p = player();
+    const plan = W.towerPlan(game, p, key);
+    return plan
       ? row(
           towerName(plan.level) +
             (plan.level === 3 && W.maxTower(game, p) < 3 ? ' · +2 ' + terms.Ruhm : ' · Ausbau'),
@@ -1615,46 +1644,27 @@
           ),
         )
       : '';
-    const fields = v.cells
-      .map((id) => game.cells[id])
-      .map((c) => W.terrain[c.type] + (c.roll ? ' (' + c.roll + ')' : ''))
-      .join(' · ');
+  }
+  function town(key) {
+    const p = player(),
+      v = game.vertices[key],
+      t = v.town;
+    const mine = t.owner === p.id;
     modal(
       townTitle(t),
       `
       <p>${name(game.players[t.owner])}${t.capital && t.control !== t.owner ? ' · Besetzt von ' + name(game.players[t.control]) : ''}</p>
-      ${muted(fields)}
-      ${muted('Gebäude · ' + (buildingNames(t) || 'Keine') + ' (' + t.build.length + '/' + 2 * t.level + ')')}
-      ${
-        mine
-          ? balance(W.goods) +
-            stack(
-              (next <= 3
-                ? row(
-                    terms[W.tier[next]] + ' · +1 ' + terms.Ruhm,
-                    cost(W.costs[next]) + (problem ? '<br>' + problem : ''),
-                    command(
-                      { type: 'upgrade', key },
-                      'Ausbauen',
-                      !!problem || !W.enough(p, W.costs[next]),
-                      '',
-                    ),
-                  )
-                : '') +
-                towerRow +
-                row(
-                  'Gebäude',
-                  t.build.length === 2 * t.level ? 'Kein freier Bauplatz' : 'Bauplatz verfügbar',
-                  btn('building', 'Auswählen', key, '', false),
-                ),
-            )
-          : ''
-      }
+      ${muted(townFields(v))}
+      ${slots(t)}
+      ${muted('Gebäude · ' + (buildingNames(t) || 'Keine'))}
+      ${mine ? balance(W.goods) + construction(key) + towerUpgrade(key) : ''}
       ${W.sieges(game, p).includes(key) ? battle(p, game.players[t.control], key) : ''}
       ${mine ? btn('build', icon('back') + 'Bauübersicht') : ''}`,
     );
   }
   function building(key) {
+    const fromBuild = dialog.querySelector('.build-list');
+    const tower = towerUpgrade(key);
     const p = player();
     const counts = W.buildingCounts(game, p);
     const town = game.vertices[key].town;
@@ -1701,15 +1711,17 @@
       .join('');
     modal(
       'Gebäude',
-      balance(W.goods) +
-        muted(
-          `${free} von ${town.level * 2} Bauplätzen frei. Je ein Gebäude pro Rohstoff und ein Magierturm je Siedlung.`,
-        ) +
-        (list ? stack(list) : muted('Hier ist derzeit kein Bau möglich.')) +
+      (fromBuild
+        ? btn('build', icon('back') + 'Bauübersicht', key)
+        : btn('town', icon('back') + 'Zur Siedlung', key)) +
+        balance(W.goods) +
+        `<div class="build-heading"><strong>${townTitle(town)}</strong>${slots(town)}</div>` +
+        muted(townFields(game.vertices[key])) +
+        muted('Je ein Gebäude pro Rohstoff und ein Magierturm je Siedlung.') +
+        (list || tower ? stack(tower + list) : muted('Hier ist derzeit kein Bau möglich.')) +
         (locked.length
           ? `<table class="locked-buildings"><caption>Derzeit nicht baubar</caption><thead><tr><th>Gebäude</th><th>Kosten</th><th>Grund</th></tr></thead><tbody>${locked.join('')}</tbody></table>`
-          : '') +
-        btn('town', icon('back') + 'Zur Siedlung', key),
+          : ''),
       true,
     );
   }
@@ -2180,7 +2192,7 @@
         if (net && !p.ap) refreshDialog = () => handle('town', key);
         break;
       case 'build':
-        build();
+        build(key);
         break;
       case 'building':
         building(key);

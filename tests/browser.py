@@ -183,9 +183,15 @@ def economy(page):
     assert page.locator("dialog h3").inner_text() == "Schatten · Magierturm II"
     click(page, "close")
     click(page, "build")
-    page.locator(f'dialog [data-do=town][data-key="{p["home"]}"]').click()
-    assert "Magierturm II" in page.locator("dialog").inner_text()
-    click(page, "building")
+    home = page.locator('.build-entry').filter(has=page.locator(f'[data-do=building][data-key="{p["home"]}"]'))
+    assert "Magierturm II" in home.inner_text()
+    assert home.locator(".slots").inner_text() == "3 von 6 Bauplätzen frei"
+    assert not home.locator('[data-key*=upgrade]').count()
+    home.locator('[data-do=building]').click()
+    assert page.locator("#modal-heading").inner_text() == "Gebäude"
+    page.locator('dialog [data-do=build]').click()
+    assert home.locator('[data-do=building]').evaluate("e => document.activeElement === e")
+    home.locator('[data-do=building]').click()
     assert "Bereits in dieser Siedlung" in page.locator(".locked-buildings").inner_text()
     assert "Schmiede" not in page.locator("dialog .stack").inner_text()
     assert "Stall" in page.locator(".locked-buildings").inner_text()
@@ -316,13 +322,50 @@ def magic(page):
     assert tower.is_disabled() and "3 eigene Siedlungen" in page.locator("dialog").inner_text()
     vertices[1]["town"] = dict(level=1, owner=p["id"], build=[])
     load_state(page, g)
-    home.click()
+    click(page, "build")
+    entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{p["home"]}"]'))
+    assert entry.locator(".slots").inner_text() == "0 von 6 Bauplätzen frei"
+    entry.locator('[data-do=building]').click()
     tower.click()
     assert state(page)["vertices"][p["home"]]["town"]["tower"] == 3
     assert page.locator(".stock-value small").all_text_contents() == ["/10"] * 5 + ["/11"] * 3
     click(page, "spell")
     spell.locator("button").click()
     assert state(page)["players"][0]["honors"]["Göttliches Licht"] == 2
+    load_state(page, original)
+
+
+def build_menu(page):
+    original = state(page)
+    g = state(page)
+    p = g["players"][0]
+    key = p["home"]
+    p.update(ap=2, used=[])
+    p["bag"].update(wood=3, stone=4, gold=2)
+    g["vertices"][key]["town"].update(level=2, build=["barracks", "market"])
+    viewport = page.viewport_size
+    page.set_viewport_size({"width": 320, "height": 680})
+    load_state(page, g)
+    click(page, "build")
+    entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
+    assert entry.locator(".slots").inner_text() == "2 von 4 Bauplätzen frei"
+    assert page.locator("dialog .contents").evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert entry.locator(".upgrade-info .short").inner_text() == "3"
+    upgrade = entry.locator('[data-key*=upgrade]')
+    assert upgrade.is_disabled()
+    p["bag"]["gold"] = 3
+    load_state(page, g)
+    click(page, "build")
+    upgrade.click()
+    after = state(page)
+    assert after["vertices"][key]["town"]["level"] == 3
+    assert after["players"][0]["ap"] == 1
+    assert all(after["players"][0]["bag"][k] == 0 for k in ("wood", "stone", "gold"))
+    click(page, "build")
+    assert entry.locator(".slots").inner_text() == "4 von 6 Bauplätzen frei"
+    assert not upgrade.count()
+    assert page.locator(".build-list [data-key*=upgrade]:enabled").count() == 0
+    page.set_viewport_size(viewport)
     load_state(page, original)
 
 
@@ -378,8 +421,11 @@ def settlements(page):
             badge = town.locator("circle").first.bounding_box()
             assert house["x"] + house["width"] / 2 < badge["x"]
             assert house["y"] + house["height"] / 3 < badge["y"]
-            town.click()
-            command(page, "upgrade")
+            click(page, "build")
+            entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
+            assert entry.locator(".slots").inner_text() == "2 von 2 Bauplätzen frei"
+            entry.locator('[data-key*=upgrade]').click()
+            assert state(page)["vertices"][key]["town"]["level"] == 2
             click(page, "ready")
     page.mouse.click(roll["x"] + roll["width"] / 2, roll["y"] + roll["height"] / 2)
     assert "Produktion bei 12" in page.locator("dialog").inner_text()
@@ -804,7 +850,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.14 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.15 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
@@ -813,6 +859,7 @@ def main():
         market_three(page)
         mixed_recruitment_and_movement(page)
         magic(page)
+        build_menu(page)
         settlements(page)
         ruins(page)
         siege(page)
