@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.9';
+  const version = '1.10';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const reignLength = (count) => (count === 2 ? 3 : 2);
@@ -99,7 +99,6 @@ const World = (() => {
       hero: 'Alrik',
       role: 'Krieger',
       mana: 'white',
-      resource: 'gold',
       power: 10,
       bonus: '+10 Kampfkraft. +1 Ruhm für die 2., 3. und 4. Stadt oder Metropole.',
     },
@@ -109,7 +108,6 @@ const World = (() => {
       hero: 'Liora',
       role: 'Druidin',
       mana: 'green',
-      resource: 'wood',
       power: 0,
       bonus:
         '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 5 und 6 erschlossenen Feldarten.',
@@ -120,7 +118,6 @@ const World = (() => {
       hero: 'Borin',
       role: 'Runenmeister',
       mana: 'blue',
-      resource: 'ore',
       power: 10,
       bonus:
         '+10 Kampfkraft. Gebirge kosten 1 Schritt. Mit Gebirge +1 Erz in geraden Runden. +1 Ruhm je Forschungsabschluss.',
@@ -131,7 +128,6 @@ const World = (() => {
       hero: 'Urga',
       role: 'Schamanin',
       mana: 'red',
-      resource: 'food',
       power: 10,
       bonus: '+10 Kampfkraft und +1 Miliz je Rekrutierung. +1 Ruhm je erstmals besiegter Ruinenstufe.',
     },
@@ -141,24 +137,23 @@ const World = (() => {
       hero: 'Nerys',
       role: 'Schattenweberin',
       mana: 'dark',
-      resource: 'stone',
       power: 0,
       bonus: 'Schattenzauber kosten 1 Mana weniger, mindestens 1. +1 Ruhm je Stufe des höchsten Magierturms.',
     },
   ];
   const startingStock = {
-    wood: 4,
-    stone: 3,
-    food: 5,
-    ore: 2,
-    gold: 2,
+    wood: 1,
+    stone: 1,
+    food: 1,
+    ore: 1,
+    gold: 1,
     red: 0,
     blue: 0,
     white: 0,
     green: 0,
     dark: 0,
   };
-  const startBonus = (race) => ({ [race.mana]: 4, [race.resource]: 1 });
+  const startBonus = (race) => ({ [race.mana]: 4 });
   const manaCircle = ['white', 'blue', 'dark', 'red', 'green'];
   const affinities = (p) => schoolsFor(races[p.race].mana);
   function schoolsFor(own) {
@@ -687,6 +682,9 @@ const World = (() => {
     g.events = [];
     for (const p of g.players) {
       Object.assign(p, turnDefaults());
+      // Keep the previous receipt visible even when waiting for other online players.
+      p.autoReceipt = p.pendingHarvest ?? null;
+      delete p.pendingHarvest;
       const fields = productiveFields(g, p);
       const has = (type) => [...fields.keys()].some((i) => g.cells[i].type === type);
       if (g.round % 2 === 0) {
@@ -781,14 +779,63 @@ const World = (() => {
     }
     return yields;
   }
+  // Mana is a single harvest choice. Compare the total in the three usable colors.
+  function autoChoice(g, p) {
+    const options = harvests(g, p);
+    const stock = (k) => (k === 'mana' ? sum(affinities(p).map((color) => p.bag[color])) : p.bag[k]);
+    return Object.keys(options).sort(
+      (a, b) =>
+        stock(a) - stock(b) ||
+        Number(b === 'food') - Number(a === 'food') ||
+        options[b].total - options[a].total,
+    )[0];
+  }
+  function harvest(g, p, key, random) {
+    const available = harvests(g, p);
+    check(Object.hasOwn(available, key), 'Dieser Rohstoff ist noch nicht erschlossen.');
+    const { levels, hits, research, total } = available[key];
+    const before = p.bag[key];
+    fieldCredit(p, 'Ernte · ' + terrain[key], key, levels, random);
+    fieldCredit(p, 'Ernte · Würfelbonus', key, hits, random);
+    fieldCredit(p, key === 'mana' ? 'Manaspeicher' : 'Forstwirtschaft', key, research, random);
+    return key === 'mana'
+      ? 'Ernte · +' + total + ' Mana. Aufteilung im Minilog.'
+      : `Ernte · ${resources[key]} ${before} → ${p.bag[key]} (+${total})`;
+  }
+  function autoHarvest(g, p, random) {
+    if (p.used.includes('harvest')) return;
+    const key = autoChoice(g, p);
+    if (!key) return;
+    const before = { ...p.bag };
+    const message = harvest(g, p, key, random);
+    p.used.unshift('harvest');
+    // Keep an informational receipt across the next production, without re-crediting it.
+    const items = {};
+    for (const k in resources) if (p.bag[k] > before[k]) items[k] = p.bag[k] - before[k];
+    p.pendingHarvest = { round: g.round, items };
+    log(g, p.name + ' – Automatische ' + message);
+  }
+  function foreignRoad(g, key, p) {
+    return g.vertices[key].roads.some((e) => g.roads[e].owner !== undefined && g.roads[e].owner !== p.id);
+  }
+  // Check both ends, including the end we are building towards. Also used for free start roads.
+  function roadClear(g, edge, p) {
+    const road = g.roads[edge];
+    return (
+      Object.hasOwn(g.roads, edge) &&
+      road.owner === undefined &&
+      road.ends.every((k) => {
+        const town = g.vertices[k].town;
+        return (!town || town.owner === p.id) && !foreignRoad(g, k, p);
+      })
+    );
+  }
   function roads(g, p) {
     const connected = (k) => {
       const v = g.vertices[k];
       return v.town ? v.town.owner === p.id : v.roads.some((e) => g.roads[e].owner === p.id);
     };
-    return Object.keys(g.roads).filter(
-      (e) => g.roads[e].owner === undefined && g.roads[e].ends.some(connected),
-    );
+    return Object.keys(g.roads).filter((e) => g.roads[e].ends.some(connected) && roadClear(g, e, p));
   }
   // The distance counts every map edge, including unbuilt edges and other realms' roads.
   function neighbors(g, key) {
@@ -798,11 +845,12 @@ const World = (() => {
     });
   }
   // Planning a road may look ahead to unconnected sites. A real foundation always needs a road.
-  function villageProblem(g, key, p) {
+  function villageProblem(g, key, p, needsRoad = true) {
     if (typeof key !== 'string' || !Object.hasOwn(g.vertices, key)) return 'Ungültiger Bauplatz.';
     const vertex = g.vertices[key];
     if (vertex.town) return 'Dieser Bauplatz ist bereits besetzt.';
-    if (p && !vertex.roads.some((edge) => g.roads[edge].owner === p.id))
+    if (p && foreignRoad(g, key, p)) return 'Eine fremde Straße blockiert diesen Bauplatz.';
+    if (p && needsRoad && !vertex.roads.some((edge) => g.roads[edge].owner === p.id))
       return 'Hier fehlt der Anschluss an dein Straßennetz.';
     const adjacent = neighbors(g, key);
     if (adjacent.some((k) => g.vertices[k].town))
@@ -816,16 +864,27 @@ const World = (() => {
     return Object.keys(g.vertices).filter((key) => !villageProblem(g, key, p));
   }
   function startRoads(g, key) {
-    return g.vertices[key].roads.filter((e) => g.roads[e].owner === undefined);
+    return g.vertices[key].roads.filter((e) => roadClear(g, e, g.players[g.active]));
+  }
+  function startTypes(g, key) {
+    return [...new Set(g.vertices[key].cells.filter((i) => g.cells[i].roll).map((i) => g.cells[i].type))];
+  }
+  function startProblem(g, key) {
+    const p = g.players[g.active];
+    const problem = villageProblem(g, key, p, false);
+    if (problem) return problem;
+    if (p.home && !startTypes(g, p.home).length && !startTypes(g, key).length)
+      return 'Mindestens eines deiner Startdörfer braucht ein Feld für die Ernte.';
+    return '';
   }
   function startSites(g) {
-    return Object.keys(g.vertices).filter((k) => !villageProblem(g, k) && startRoads(g, k).length);
+    return Object.keys(g.vertices).filter((k) => !startProblem(g, k) && startRoads(g, k).length);
   }
   // Confirm the pair atomically so a reload can never leave a free village without its road.
-  function place(g, { type, key, edge }) {
+  function place(g, { type, key, edge }, random) {
     const { order, step } = g.setup;
     check(type === 'place' && g.active === order[step], 'Zuerst werden die Startdörfer gesetzt.');
-    const problem = villageProblem(g, key);
+    const problem = startProblem(g, key);
     check(!problem, problem);
     check(startRoads(g, key).includes(edge), 'Wähle eine freie Straße direkt am Startdorf.');
     const p = g.players[g.active],
@@ -836,6 +895,9 @@ const World = (() => {
       town.control = p.id;
       p.home = g.homes[p.id] = key;
       retreat(g, p);
+    } else {
+      for (const type of startTypes(g, key)) fieldCredit(p, 'Zweites Startdorf', type, 1, random);
+      p.income = { ...p.bag };
     }
     g.vertices[key].town = town;
     g.roads[edge].owner = p.id;
@@ -862,11 +924,11 @@ const World = (() => {
     // The minimum for two developed settlements is the sum of their levels minus one.
     for (const [k, d] of nearby(g, key, level + 1)) {
       const t = g.vertices[k].town;
-      if (k === key || t?.owner !== p.id || t.level < 2) continue;
+      if (k === key || !t || t.level < 2) continue;
       const minimum = level + t.level - 1;
       if (d < minimum)
         return (
-          'Zur eigenen ' +
+          (t.owner === p.id ? 'Zur eigenen ' : 'Zur fremden ') +
           tier[t.level] +
           ' sind es ' +
           d +
@@ -1029,6 +1091,7 @@ const World = (() => {
     if (actor.ap > 0) return;
     // In simultaneous rounds the last free harvest is an explicit choice.
     if (g.online && !actor.used.includes('pass') && !actor.used.includes('harvest')) return;
+    autoHarvest(g, actor, random);
     actor.done = true;
     if (g.players.every((p) => p.done)) {
       const hunger = [];
@@ -1354,11 +1417,36 @@ const World = (() => {
     }
     return terrain[c.type] + ' erreicht.';
   }
+  function computerTrade(g, buyer, other, { give, take, amount, receive }) {
+    const refuse = (reason) => other.name + ' lehnt ab. ' + reason;
+    const occupied = g.vertices[other.home]?.town?.control === buyer.id;
+    const nearbyArmy =
+      size(buyer) > 0 &&
+      (towns(g, other).some((k) => g.vertices[k].cells.includes(buyer.pos)) ||
+        g.cells[buyer.pos]?.near.includes(other.pos) ||
+        reach(g, buyer).includes(other.pos));
+    check(!occupied && !nearbyArmy, refuse('Deine Armee bedroht das Reich unmittelbar.'));
+    // Compare both sides with the same five pre-trade stocks, excluding mana.
+    const bag = other.bag;
+    const stock = Object.keys(goods).map((k) => bag[k]);
+    const average = sum(stock) / stock.length;
+    const useful = Math.min(amount, capacity(g, other).goods - bag[give]);
+    check(useful > receive, refuse('Das Reich muss mehr einlagern können, als es abgibt.'));
+    check(bag[take] > average, refuse('Kein Überschuss an ' + goods[take] + '.'));
+    check(bag[give] < average, refuse('Kein Bedarf an ' + goods[give] + '.'));
+    const remaining = bag[take] - receive;
+    check(take !== 'food' || remaining >= supply(other), refuse('Die Armee braucht diese Nahrung.'));
+    check(
+      remaining >= average * 0.8,
+      refuse('Der verbleibende Vorrat an ' + goods[take] + ' wäre zu klein.'),
+    );
+  }
   // Check the entire offer against the original stocks before moving any goods.
   function quoteTrade(g, p, cmd) {
     const market = cmd.partner === 'market';
     const other = market ? null : g.players.find((o) => String(o.id) === String(cmd.partner));
     check(market || (other && other !== p), 'Ungültiger Handelspartner.');
+    check(market || !p.computer, 'Computer eröffnen keinen Handel mit anderen Reichen.');
     const offered = {},
       requested = {};
     function pair(give, take, amount, receive) {
@@ -1399,15 +1487,7 @@ const World = (() => {
     for (const [k, n] of Object.entries(offered)) {
       check(p.bag[k] >= n, 'Dir fehlen ' + (n - p.bag[k]) + ' ' + goods[k] + '.');
     }
-    if (other?.computer) {
-      // Evaluate consent here so previews, local play and the online host agree.
-      const { give, take, amount, receive } = cmd;
-      const reserve = take === 'food' ? supply(other) : 0;
-      const available = other.bag[take] - reserve;
-      const useful = Math.min(amount, capacity(g, other).goods - other.bag[give]);
-      const fair = useful >= receive && (useful > receive || other.bag[give] < available);
-      check(available >= receive && fair, other.name + ' lehnt ab. Biete mehr oder eine knappere Ware an.');
-    }
+    if (other?.computer) computerTrade(g, p, other, cmd);
     return { other, offered, requested };
   }
   function trade(g, p, cmd) {
@@ -1445,24 +1525,9 @@ const World = (() => {
     const action = actionType(g, cmd);
     check(!p.used.includes(action), 'Diese Aktion hast du in diesem Zug bereits genutzt.');
     switch (type) {
-      case 'harvest': {
-        const available = harvests(g, p);
-        check(Object.hasOwn(available, key), 'Dieser Rohstoff ist noch nicht erschlossen.');
-        const before = p.bag[key];
-        const { total: n, levels, hits, research } = available[key];
-        if (key === 'mana') {
-          fieldCredit(p, 'Ernte · Manaquelle', key, levels, random);
-          fieldCredit(p, 'Ernte · Würfelbonus', key, hits, random);
-          fieldCredit(p, 'Manaspeicher', key, research, random);
-          message = 'Ernte · +' + n + ' Mana. Aufteilung im Minilog.';
-          break;
-        }
-        credit(p, 'Ernte · ' + terrain[key], key, levels);
-        credit(p, 'Ernte · Würfelbonus', key, hits);
-        credit(p, key in goods ? 'Forstwirtschaft' : 'Manaspeicher', key, research);
-        message = `Ernte · ${resources[key]} ${before} → ${p.bag[key]} (+${n})`;
+      case 'harvest':
+        message = harvest(g, p, key, random);
         break;
-      }
       case 'trade':
         message = trade(g, p, cmd);
         break;
@@ -1471,6 +1536,10 @@ const World = (() => {
         check(
           g.roads[cmd.edges[0]]?.owner === undefined,
           'Hier wurde schon eine Straße gebaut. Wähle eine andere Kante.',
+        );
+        check(
+          roadClear(g, cmd.edges[0], p),
+          'Fremde Straße oder Siedlung am Eckpunkt. Hier ist kein Anschluss mehr möglich.',
         );
         check(roads(g, p).includes(cmd.edges[0]), 'Wähle genau eine angeschlossene Straße.');
         pay(p, { wood: 1 });
@@ -1577,7 +1646,7 @@ const World = (() => {
   function act(g, cmd, random = Math.random) {
     if (g.setup) {
       check(g.version === version && !g.win, 'Andere Spielversion oder Partie beendet.');
-      return place(g, cmd);
+      return place(g, cmd, random);
     }
     const message = execute(g, cmd, random);
     finishTurn(g, message, random);
@@ -1591,6 +1660,8 @@ const World = (() => {
     if (actionType(g, cmd) === 'attack') return active.ap === 1 && shortage(active) ? [active] : [];
     const preview = structuredClone(g);
     execute(preview, cmd, () => 0);
+    const actor = preview.players[g.active];
+    if (!actor.ap && (!g.online || cmd.type === 'pass')) autoHarvest(preview, actor, () => 0);
     return preview.players.filter(
       (p) =>
         shortage(p) > 0 &&
@@ -1659,8 +1730,11 @@ const World = (() => {
     quoteTrade,
     enough,
     harvests,
+    autoChoice,
     productiveFields,
     roads,
+    roadClear,
+    startTypes,
     roadCount,
     rankMinimum,
     racialGlory,

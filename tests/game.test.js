@@ -20,6 +20,13 @@ function game(count = 2, target, soloBonuses) {
     W.act(g, { type: 'place', key, edge }, low);
     delete g.roads[edge].owner;
   }
+  // These mid-game scenarios need enough stock to pay for several actions.
+  for (const p of g.players)
+    Object.assign(
+      p.bag,
+      { wood: 4, stone: 3, food: 5, ore: 2, gold: 2 },
+      [{ gold: 3 }, { wood: 5 }, { ore: 3 }, { food: 6 }, { stone: 4 }][p.race],
+    );
   g.setup = null;
   g.active = 0;
   return g;
@@ -35,21 +42,20 @@ function settlement(g, p, level = 1, build = []) {
   return v.town;
 }
 
-test('each people starts with four affinity mana, no foreign mana and one extra good', () => {
-  const g = game(5);
+test('the base stock is one of every good and four affinity mana for all five peoples', () => {
+  const g = W.create(
+    W.races.map((r, race) => ({ race, name: r.name })),
+    W.map(5, low),
+    24,
+    false,
+    low,
+  );
   assert.deepEqual(g.rolls, []);
-  const base = { wood: 4, stone: 3, food: 5, ore: 2, gold: 2, red: 0, blue: 0, white: 0, green: 0, dark: 0 };
-  const bonuses = [
-    ['white', 'gold'],
-    ['green', 'wood'],
-    ['blue', 'ore'],
-    ['red', 'food'],
-    ['dark', 'stone'],
-  ];
-  g.players.forEach((p, i) => {
-    const [mana, key] = bonuses[i];
-    assert.deepEqual(p.bag, { ...base, [mana]: 4, [key]: base[key] + 1 });
-  });
+  for (const p of g.players) {
+    for (const k in W.goods) assert.equal(p.bag[k], 1);
+    for (const k in W.schools) assert.equal(p.bag[k], k === W.races[p.race].mana ? 4 : 0);
+  }
+  g.setup = null;
   const shadow = g.players[4];
   assert.equal(W.races[shadow.race].name, 'Schattenelfen');
   assert.equal(W.spellCost(shadow, 'dark', 1).dark, 2);
@@ -185,10 +191,13 @@ test('market uses the real rate, peer exchanges are atomic, either is free once 
     assert.throws(() => play(g, { ...deal, ...override }));
   assert.deepEqual(g, before);
   play(g, deal);
-  assert.deepEqual(a.gains.slice(-2), [
-    { source: 'Markt', items: { gold: 1 } },
-    { source: 'Handel · Spieler 2', items: { food: 3 } },
-  ]);
+  assert.deepEqual(
+    a.gains.filter((row) => row.source === 'Markt' || row.source.startsWith('Handel')),
+    [
+      { source: 'Markt', items: { gold: 1 } },
+      { source: 'Handel · Spieler 2', items: { food: 3 } },
+    ],
+  );
   assert.deepEqual(b.gains.at(-1), { source: 'Handel · Spieler 1', items: { gold: 2 } });
   assert.deepEqual([a.bag.gold, a.bag.food, b.bag.gold, b.bag.food], [2, 8, 4, 2]);
   assert.equal(b.ap, 2);
@@ -277,6 +286,7 @@ test('production buildings need a local biome, pay on even rounds and cannot be 
   build('mill');
   assert.throws(() => build('farm'), /bereits/);
   assert.equal(p.bag.wood, 2);
+  play(g, { type: 'harvest', key: 'food' });
   pass(g);
   assert.equal(p.bag.wood, 3);
   assert.throws(() => build('mill'), /vorhanden/);
@@ -881,6 +891,7 @@ test('elite costs double in supply, logistics saves a third and missing food cos
   p.tech.war = 2;
   assert.equal(W.supply(p), 2);
   p.bag.food = 0;
+  play(g, { type: 'harvest', key: 'wood' });
   pass(g);
   pass(g);
   assert.deepEqual(p.army, [1, 0, 0, 1, 1]);
@@ -936,7 +947,7 @@ test('food warning predicts recruitment and trade losses without executing the c
   assert.deepEqual(before, g);
   play(g, recruit);
   assert.equal(W.shortage(p), 1);
-  assert.equal(W.foodRisks(g, { type: 'pass' }).length, 1);
+  assert.equal(W.foodRisks(g, { type: 'pass' }).length, 0);
   play(g, { type: 'harvest', key: 'food' });
   assert.equal(W.shortage(p), 0);
   const trade = { type: 'trade', partner: 1, give: 'gold', take: 'food', amount: 1, receive: b.bag.food };
@@ -949,7 +960,7 @@ test('a saved turn remembers used actions and rejects mismatched or missing vers
   const loaded = W.restore(JSON.parse(JSON.stringify(g)));
   assert.equal(loaded.players[0].ap, 1);
   assert.throws(() => play(loaded, { type: 'research', key: 'war' }), /bereits/);
-  for (const version of [undefined, 2, '1.8', '2.0']) {
+  for (const version of [undefined, 2, '1.9', '2.0']) {
     const old = { ...g, version };
     assert.throws(() => W.restore(old), /Spielversion/);
     assert.throws(() => play(old, { type: 'pass' }), /Spielversion/);

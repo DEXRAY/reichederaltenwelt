@@ -146,6 +146,15 @@ def online(new_page):
     expect(host.locator(".identity")).to_contain_text("Menschen")
     assert host_game(host)["target"] == 29
 
+    # Fund a later trade and research regardless of the random start fields.
+    host.reload()
+    host.evaluate("""() => {
+        const data = JSON.parse(localStorage['reiche-online'])
+        for (const p of data.room.game.players) Object.assign(p.bag,{wood:4,food:5,gold:3})
+        localStorage.setItem('reiche-online', JSON.stringify(data))
+    }""")
+    click(host, "online-resume")
+    expect(host.locator(".open-turns")).to_have_text("Noch am Zug · Alrik, Johana", timeout=25000)
     # Both act in the same round. Opening a dialog cannot pause the other player.
     click(host, "research")
     click(guest, "trade")
@@ -213,23 +222,26 @@ def online(new_page):
 
 
 def contested_road(host, guest):
-    # Set up adjoining roads in a saved room. Both players preview the same free edge.
+    # Different free edges to the same junction. Only the first may be built.
     click(host, "pass")
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 3")
+    expect(guest.locator(".prior-harvest")).to_contain_text("Automatische Ernte · Runde 2")
     host.reload()
-    edge = host.evaluate("""() => {
+    edges = host.evaluate("""() => {
         const data = JSON.parse(localStorage['reiche-online'])
-        const board = data.room.game
-        const edge = World.roads(board, board.players[0])[0]
-        const end = board.roads[edge].ends.find(k => !board.vertices[k].town)
-        board.roads[board.vertices[end].roads.find(k => k !== edge)].owner = 1
+        const g = data.room.game
+        const [a,b,mid,c,d] = g.cells.find(t=>t.points.every(k=>!g.vertices[k].town &&
+            g.vertices[k].roads.every(e=>g.roads[e].owner===undefined))).points
+        const edge = (x,y)=>[x,y].sort().join('/')
+        g.roads[edge(a,b)].owner = 0
+        g.roads[edge(c,d)].owner = 1
         localStorage.setItem('reiche-online', JSON.stringify(data))
-        return edge
+        return [edge(b,mid),edge(mid,c)]
     }""")
     click(host, "online-resume")
     expect(host.locator(".open-turns")).to_have_text("Noch am Zug · Alrik, Johana", timeout=25000)
-    for page in [host, guest]:
+    for page, edge in zip([host, guest], edges):
         click(page, "build")
         click(page, "road")
         page.locator(f'[data-do=pick][data-key="{edge}"]').click()
@@ -237,9 +249,9 @@ def contested_road(host, guest):
     command(guest, "road")
     expect(guest.locator(".ap")).to_contain_text("1 / 2")
     command(host, "road")
-    expect(host.locator("dialog")).to_contain_text("schon eine Straße")
+    expect(host.locator("dialog")).to_contain_text("Fremde Straße")
     game = host_game(host)
-    assert game["roads"][edge]["owner"] == 1
+    assert game["roads"][edges[1]]["owner"] == 1 and "owner" not in game["roads"][edges[0]]
     assert game["players"][0] == before
 
 

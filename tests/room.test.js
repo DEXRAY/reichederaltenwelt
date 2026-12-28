@@ -42,6 +42,7 @@ function game() {
   play(room, guest, ready('Gast', 3));
   play(room, null, start);
   found(room);
+  for (const p of room.game.players) Object.assign(p.bag, { wood: 4, food: 5, gold: 2 });
   return room;
 }
 
@@ -95,20 +96,23 @@ test('wrong version, session or seat never joins or changes the room, credential
   assert.equal(snapshot.roster[0].receipt, undefined);
 });
 
-test('first valid road wins, the later builder keeps wood and AP and may build elsewhere', () => {
+test('two roads heading for one junction conflict and the later player keeps wood and AP', () => {
   const room = game(),
     g = room.game;
-  const edge = W.roads(g, g.players[0])[0];
-  const end = g.roads[edge].ends.find((k) => !g.vertices[k].town);
-  g.roads[g.vertices[end].roads.find((k) => k !== edge)].owner = 1;
-  assert.ok(g.players.every((p) => W.roads(g, p).includes(edge)));
+  const [a, b, mid, c, d] = g.cells.find((t) => t.type === 'dragon').points;
+  const edge = (x, y) => [x, y].sort().join('/');
+  g.roads[edge(a, b)].owner = 0;
+  g.roads[edge(c, d)].owner = 1;
+  const first = edge(mid, c),
+    late = edge(b, mid);
+  assert.ok(W.roads(g, g.players[0]).includes(late));
+  assert.ok(W.roads(g, g.players[1]).includes(first));
   const before = structuredClone(g.players[0]);
-  const body = act('road', { edges: [edge] });
-  play(room, guest, { ...body, player: 0 });
-  const refused = request(room, null, body);
-  assert.match(refused.error, /schon eine Straße/);
-  assert.equal(room.game.roads[edge].owner, 1);
+  play(room, guest, { ...act('road', { edges: [first] }), player: 0 });
+  assert.match(request(room, null, act('road', { edges: [late] })).error, /Fremde Straße/);
+  assert.equal(room.game.roads[first].owner, 1);
   assert.deepEqual(room.game.players[0], before);
+  assert.ok(!W.roads(room.game, before).includes(late));
   play(room, null, act('road', { edges: [W.roads(room.game, before)[0]] }));
   assert.ok(room.game.players.every((p) => p.ap === 1 && p.bag.wood === 3));
 });
@@ -131,7 +135,7 @@ test('simultaneous neighboring village orders keep only the first build and char
   assert.ok(!W.sites(room.game, room.game.players[0]).includes(second));
 });
 
-test('both can alternate actions, finish with or without a late harvest and advance together only once', () => {
+test('both can alternate actions, finish with manual or automatic late harvest and advance only once', () => {
   const room = game();
   play(room, guest, act('research', { key: 'war' }));
   play(room, null, act('research', { key: 'war' }));
@@ -159,6 +163,8 @@ test('both can alternate actions, finish with or without a late harvest and adva
   });
   assert.deepEqual(room.game.rolls, [2, 2, 2]);
   assert.equal(rolls, 6);
+  assert.equal(room.game.players[0].autoReceipt.round, 1);
+  assert.equal(room.game.players[1].autoReceipt, null);
   assert.equal(room.game.round, 2);
   assert.equal(room.game.handoff, null);
   assert.ok(room.game.players.every((p) => p.ap === 2 && !p.done));
@@ -173,6 +179,19 @@ test('both can alternate actions, finish with or without a late harvest and adva
   const next = structuredClone(resumed);
   assert.equal(Room.dispatch(resumed, null, final, new Set()), false);
   assert.deepEqual(resumed, next);
+});
+
+test('the previous auto harvest remains visible while waiting, including after reconnect', () => {
+  let room = game();
+  play(room, guest, act('pass'));
+  play(room, null, act('pass'));
+  const previous = room.game.players[1].autoReceipt;
+  assert.equal(previous.round, 1);
+  play(room, guest, act('pass'));
+  room = JSON.parse(JSON.stringify(room));
+  assert.deepEqual(room.game.players[1].autoReceipt, previous);
+  play(room, null, act('pass'));
+  assert.equal(room.game.players[1].autoReceipt.round, 2);
 });
 
 test('early harvest ends a turn with the second action, victory waits for all players', () => {
@@ -303,6 +322,8 @@ test('host can play with only a computer and its trade decisions do not leave pe
   play(room, null, ready('Host', 0));
   play(room, null, start);
   found(room);
+  room.game.players[0].bag.gold = 3;
+  Object.assign(room.game.players[1].bag, { wood: 2, stone: 2, food: 6, ore: 2, gold: 2 });
   const offer = act('trade', { partner: '1', give: 'gold', amount: 1, take: 'food', receive: 2 });
   assert.match(request(room, null, offer).error, /lehnt ab/);
   offer.cmd.amount = 3;
@@ -345,6 +366,7 @@ test('founding is serial, survives a host reload, and becomes simultaneous only 
   assert.equal(room.game.active, 1);
   play(room, guest, choice('0,10'));
   assert.equal(room.game.setup, null);
+  for (const p of room.game.players) p.bag.gold = 2;
   for (const token of [guest, null]) play(room, token, act('research', { key: 'war' }));
   assert.ok(room.game.players.every((p) => p.ap === 1 && W.roadCount(room.game, p) === 2));
 });

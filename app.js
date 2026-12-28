@@ -373,13 +373,23 @@
       ${offers.length ? btn('online-offers', 'Handel (' + offers.length + ')', '', 'trade-alert') : ''}
       <span role="status">${esc(connectionText())}</span>`;
   }
+  function autoHint(p) {
+    const key = W.autoChoice(game, p);
+    return key
+      ? 'Beim Beenden erntest du automatisch ' +
+          resourceName(key) +
+          ' (+' +
+          W.harvests(game, p)[key].total +
+          ').'
+      : '';
+  }
   function endPanel(p) {
     if (!p.done)
       return `<div class="end-panel"><h3>Kostenlose Ernte</h3>
-        <p>Beide Aktionen sind verbraucht. Du kannst jetzt noch ernten.</p>
+        <p>Beide Aktionen sind verbraucht. ${autoHint(p)}</p>
         ${btn('harvest', icon('harvest') + 'Jetzt ernten', '', 'primary')}
         ${storageWarningText(p)}
-        ${command({ type: 'pass' }, 'Ohne Ernte beenden', false, '')}</div>`;
+        ${command({ type: 'pass' }, 'Automatisch ernten und beenden', false, '')}</div>`;
     return `<div class="end-panel"><h3>${icon('check')} Runde beendet</h3>
       <p>Noch am Zug · ${game.players
         .filter((o) => !o.done)
@@ -802,6 +812,7 @@
   }
   function openingFields(key) {
     const tiles = game.vertices[key].cells.map((i) => game.cells[i]);
+    const bonus = player().home ? W.startTypes(game, key) : [];
     const fields = tiles
       .map(
         (c) =>
@@ -810,6 +821,12 @@
       .join('');
     return (
       `<div class="start-fields">${fields}</div>` +
+      (bonus.length
+        ? muted(
+            'Startvorrat zusätzlich · ' +
+              bonus.map((k) => amount(k, '+1') + ' ' + resourceName(k)).join(' · '),
+          )
+        : '') +
       (tiles.some((c) => c.roll) ? '' : muted('Hier gibt es keine Produktion.'))
     );
   }
@@ -842,7 +859,7 @@
               )
             : draftSite
               ? `${openingFields(draftSite)}<p>Wähle ein goldenes Plus für die kostenlose Straße am Dorf.</p>${btn('reselect', icon('back') + 'Anderer Standort')}`
-              : `<p>Wähle einen goldenen Eckpunkt. ${second ? 'Dein zweites Dorf darf unabhängig von deiner Hauptstadt liegen.' : 'An der Hauptstadt startet dein Held. Achte auf Rohstoffe und Würfelzahlen.'}</p>`
+              : `<p>Wähle einen goldenen Eckpunkt. ${second ? 'Dein zweites Dorf darf unabhängig liegen. Jede angrenzende Produktionsart bringt dir einmalig 1 Einheit.' : 'Hier startet dein Held. Du erhältst je 1 Grundrohstoff und 4 Volksmana. Beide Dörfer zusammen brauchen mindestens ein Produktionsfeld.'}</p>`
         }
         ${!draftSite ? muted('Jeder setzt zweimal ein Dorf mit Straße. Im zweiten Durchgang kehrt sich die Reihenfolge um. Beide Gründungen sind kostenlos.') : ''}
         ${btn('zoom', enlarged ? 'Ganze Karte' : 'Karte vergrößern')}
@@ -1122,8 +1139,12 @@
         return amounts ? `<li><span>${esc(source)}</span><b>${amounts}</b></li>` : '';
       })
       .join('');
+    const previous =
+      p.autoReceipt?.round === game.round - 1
+        ? `<li class="prior-harvest"><span>Automatische Ernte · Runde ${p.autoReceipt.round}</span><b>${gains(p.autoReceipt.items)}</b></li>`
+        : '';
     return `<div class="receipts"><strong>Zugänge</strong> ${gains(totals) || 'Keine'}
-      <ul>${rows}</ul></div>
+      <ul>${previous}${rows}</ul></div>
       <div class="forces"><strong>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'}</strong> · Unterhalt ${amount('food', W.supply(p))}
         <p>${W.armyText(p.army, p)}</p>
         <strong>Aktive Zauber</strong> ${activeMagic(p)}
@@ -1224,7 +1245,7 @@
       `<div class="inventory"><div><h3>Rohstoffe</h3>${list(W.goods)}</div><div><h3>Mana</h3>${list(W.schools)}</div></div>
       ${row('Lager nach dem Unterhalt', `Je Rohstoff ${cap.goods} · je Manafarbe ${cap.mana}. Siedlungen vergrößern das Warenlager, der höchste Magierturm den Manaspeicher.`)}
       ${storageWarningText(p)}
-      ${row(game.rolls.length ? 'Produktion in Runde ' + game.round : 'Startbonus · ' + W.races[p.race].name, cost(p.income, p.income))}
+      ${row(game.rolls.length ? 'Produktion in Runde ' + game.round : 'Startvorrat mit zweitem Dorf', cost(p.income, p.income))}
       ${Object.keys(fromBuildings).length ? row('Gebäudeerträge für die nächste Runde', cost(fromBuildings, fromBuildings)) : ''}
       ${muted('Unterhalt am Rundenende · ' + W.supply(p) + ' Nahrung')}${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}`,
     );
@@ -1407,7 +1428,7 @@
         stack(
           row(
             'Straße',
-            `1 Kante · ${cost({ wood: 1 })} · 1 AP`,
+            `1 Kante · ${cost({ wood: 1 })} · 1 AP<br>Fremde Straßen sperren beide Eckpunkte.`,
             btn('road', 'Planen', '', '', used('road') || !p.bag.wood || !W.roads(game, p).length),
           ) +
             row(
@@ -1842,21 +1863,21 @@
       ${chapter(
         'Computerspieler',
         `<p>Im Hotseat wählst du ab dem zweiten Platz unter „Spielertyp“ zwischen Mensch und Computer. Online fügt der Host Computer im Raum hinzu. Volk und Spielstärke können vor dem Start für jeden Computer einzeln festgelegt werden.</p>
-         <p>Leicht probiert unterschiedliche Aktionen aus. Mittel setzt Prioritäten für Ausbau, Forschung und Kämpfe. Schwer plant auch Marktgeschäfte und Feldzüge und reagiert gezielt auf Rivalen. Alle spielen mit denselben Kosten, Aktionspunkten und Würfelchancen. Computer prüfen Handelsangebote selbst und schützen ihre Nahrungsvorräte.</p>
+         <p>Leicht probiert unterschiedliche Aktionen aus. Mittel setzt Prioritäten für Ausbau, Forschung und Kämpfe. Schwer plant auch Marktgeschäfte und Feldzüge und reagiert gezielt auf Rivalen. Alle spielen mit denselben Kosten, Aktionspunkten und Würfelchancen. Computer eröffnen keine Handelsgespräche. Sie tauschen nur Überschüsse gegen knappe Waren, verlangen einen Mengenvorteil und schützen die Versorgung ihrer Armee. Bedrohst du sie unmittelbar, verweigern sie den Handel.</p>
          <p>Im Hotseat ziehen Computer automatisch vor der nächsten Übergabe. Online führt der Host die Computerzüge aus. Ihre Aktionen stehen in der Chronik.</p>`,
       )}
       ${chapter(
         'Online spielen',
         `<p>Der Host eröffnet einen Raum und teilt den vierstelligen Code. Jeder wählt sein Volk und klickt auf „Bereit“. Der Host startet, sobald alle bereit und verbunden sind. Es spielen 2 bis 6 Personen.</p>
          <p>Alle ziehen gleichzeitig. Der Host würfelt und prüft Aktionen in der Reihenfolge ihres Eintreffens. Ist beispielsweise eine Straße schon belegt, behältst du Holz und Aktionspunkt. Handelsangebote kannst du in der Leiste oben annehmen oder ablehnen.</p>
-         <p>Nach deiner zweiten Aktion kannst du eine offene Ernte noch nachholen oder darauf verzichten. Sobald alle fertig sind, beginnt die nächste Runde. Über den Raumcode siehst du, wer noch zieht. Auch während du wartest, bleiben Karte und Chronik zugänglich.</p>
+         <p>Nach deiner zweiten Aktion kannst du selbst ernten oder die automatische Ernte bestätigen. Sobald alle fertig sind, beginnt die nächste Runde. Über den Raumcode siehst du, wer noch zieht. Auch während du wartest, bleiben Karte und Chronik zugänglich.</p>
          <p>Der Host speichert den Stand und muss zum Spielen verbunden bleiben. Bei Verbindungsverlust versucht das Spiel, euch wieder zu verbinden. Nach dem Schließen nutzt jeder im selben Browser „Wieder einsteigen“. Alle müssen dieselbe Spielversion verwenden. Ältere Spielstände lassen sich auch lokal nicht fortsetzen.</p>`,
       )}
       ${chapter(
         'Rohstoffe und Handel',
         `
-        <p>Jeder beginnt mit 4 Holz, 3 Stein, 5 Nahrung, 2 Erz und 2 Gold. Dein Volk gibt dir 1 zusätzliche Ware und 4 Mana der eigenen Farbe. Alle anderen Farben beginnen bei null. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld 1, 2 oder 3 Einheiten der angezeigten Sorte. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
-        <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe, plus 1 bei einem passenden Wurf.</p>
+        <p>Jeder beginnt mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 4 Volksmana. Das zweite Dorf liefert einmalig je 1 Einheit pro angrenzendem Produktionsfeldtyp. Zwei Wälder liefern dabei zusammen 1 Holz. Manaquellen liefern 1 zufälliges Mana. Mindestens eines deiner beiden Dörfer muss an ein Produktionsfeld grenzen. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld 1, 2 oder 3 Einheiten der angezeigten Sorte. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
+        <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe, plus 1 bei einem passenden Wurf. Beendest du deinen Zug ohne Ernte, wird vor dem Unterhalt die erschlossene Sorte mit dem kleinsten Vorrat geerntet. Bei Gleichstand hat Nahrung Vorrang, dann der höhere Ertrag. Mana zählt als Summe der drei nutzbaren Farben. Das Minilog der Folgerunde zeigt diese Ernte getrennt von den neuen Zugängen.</p>
         <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 4 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 3 gegen 1. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst die Sorten für jedes Paar frei wählen. Wähle den Umfang und bestätige den gesamten Tausch.</p>
         <p>Mit Mitspielern vereinbart ihr eigene Mengen. Der Handelspartner muss zustimmen.</p>
         <p>Nach der Versorgung verfällt alles über dem Lagerlimit. Je Rohstoff passen 7 plus die Summe deiner Siedlungsstufen ins Lager (maximal 16), je Manafarbe 5 plus 2 pro Stufe deines höchsten Magierturms. Bis zum Rundenende kannst du Überschüsse noch nutzen.</p>
@@ -1867,9 +1888,9 @@
       ${chapter(
         'Bauen und Forschen',
         `
-        <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. Ein neues Dorf muss an dein Straßennetz angeschlossen sein. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
+        <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. An keinem der beiden Eckpunkte darf eine fremde Straße oder Siedlung liegen. Das gilt auch bei der Gründung. Ein neues Dorf muss an dein Straßennetz angeschlossen sein. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
         <p>Zwischen zwei Siedlungen muss mindestens ein Eckpunkt frei bleiben. Das sind zwei Straßenlängen, auch wenn dort noch keine Straße gebaut wurde. Das gilt für Dörfer, Städte, Metropolen und Hauptstädte aller Reiche. An einer Y-Kreuzung dürfen nur zwei der drei benachbarten Eckpunkte besiedelt sein.</p>
-        <p>Eigene Städte brauchen untereinander 3 Straßen Abstand, Stadt und Metropole 4, zwei Metropolen 5. Der Abstand zählt auf dem kürzesten Weg über alle Kanten. Fremde Städte verhindern keinen Ausbau.</p>
+        <p>Städte brauchen untereinander 3 Straßen Abstand, Stadt und Metropole 4, zwei Metropolen 5. Der Abstand zählt auf dem kürzesten Weg über alle Kanten. Diese Abstände gelten für alle Reiche.</p>
         <p>Ein neues Dorf an zwei bisher unerschlossenen Produktionsfeldern erhält nach der Bezahlung 1 Holz. Bei drei neuen Feldern kommt 1 Ertrag eines zufällig gewählten neuen Feldes hinzu.</p>
         <p>Siedlungen haben 2 Bauplätze je Stufe. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Grenzt das passende Feld an, liefert das Gebäude 1 Einheit. Im Dorf in geraden Runden, ab Stadt in jeder Runde. Eine Schmiede erlaubt die Ausbildung von Rittern auch ohne angrenzendes Gebirge. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
         <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Die freie Ernte und der Handel helfen bei Engpässen. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
@@ -1917,7 +1938,7 @@
         'Ruhmespunkte',
         `
         <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 5, abgeschlossener Forschungszweig 3, fremde Hauptstadt 3. Der erste Magierturm der Stufe III bringt 2 Ruhm. Mächtige Zauber und die Stärke deines Volkes bringen weiteren Ruhm. Der Volksbonus beträgt bis zu 3 Punkte.</p>
-        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} zusammenhängenden Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Für die längste Straße zählt ein durchgehender Weg. Jede Kante zählt nur einmal, an Abzweigungen wählst du den längsten Weg. Fremde Siedlungen unterbrechen ihn. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Unten kannst du die Spielerübersicht und das Minilog getrennt einklappen. Deine Spaltenauswahl gilt für deinen Platz. Das Minilog zeigt alle Zugänge der Runde vor Ausgaben, dein Heer, seinen Unterhalt und Zauber mit ihrem Urheber. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
+        <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} zusammenhängenden Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Für die längste Straße zählt ein durchgehender Weg. Jede Kante zählt nur einmal, an Abzweigungen wählst du den längsten Weg. Fremde Straßen dürfen keine gemeinsamen Eckpunkte haben. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Unten kannst du die Spielerübersicht und das Minilog getrennt einklappen. Deine Spaltenauswahl gilt für deinen Platz. Das Minilog zeigt alle Zugänge der Runde vor Ausgaben, dein Heer, seinen Unterhalt und Zauber mit ihrem Urheber. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
       )}
       ${btn('close', 'Verstanden', '', 'primary')}`,
       true,
@@ -2054,7 +2075,7 @@
           'Runde passen',
           `<p>Du verzichtest auf ${p.ap === 1 ? 'deinen letzten Aktionspunkt' : 'deine ' + p.ap + ' verbleibenden Aktionspunkte'} in dieser Runde.</p>
         ${storageWarningText(p)}
-        ${used('harvest') ? '' : muted('Du kannst vor dem Passen noch kostenlos ernten.') + (net ? btn('harvest', 'Jetzt ernten') : '')}
+        ${used('harvest') ? '' : muted(autoHint(p)) + btn('harvest', 'Selbst ernten')}
         ${command({ type: 'pass' }, 'Jetzt passen')}${btn('close', 'Weiterspielen')}`,
         );
         break;

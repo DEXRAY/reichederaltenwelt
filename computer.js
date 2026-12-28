@@ -41,14 +41,14 @@ const Computer = ((W) => {
       for (const mid of g.roads[e].ends) {
         if (v[mid].town || v[mid].roads.some((t) => g.roads[t].owner === p.id)) continue;
         // Evaluate both the immediate site and the continuation with the same spacing rule as a build.
-        if (!W.villageProblem(g, mid)) {
+        if (!W.villageProblem(g, mid, p, false)) {
           choices.push([e, 30 + score(mid)]);
           continue;
         }
         for (const f of v[mid].roads) {
-          if (f === e || g.roads[f].owner !== undefined) continue;
+          if (f === e || !W.roadClear(g, f, p)) continue;
           const k = g.roads[f].ends.find((end) => end !== mid);
-          if (!W.villageProblem(g, k)) choices.push([e, score(k)]);
+          if (!W.villageProblem(g, k, p, false)) choices.push([e, score(k)]);
         }
       }
     }
@@ -89,10 +89,9 @@ const Computer = ((W) => {
         }),
       );
     const key = maxBy(sites, (k) => {
-      const fields = g.vertices[k].cells.map((i) => g.cells[i]).filter((c) => c.roll);
-      const diversity = new Set(fields.map((c) => c.type)).size;
+      const diversity = W.startTypes(g, k).length;
       const space = p.home ? Math.min(5, dist(g.vertices[p.home], g.vertices[k])) : 0;
-      return value(k) + diversity + space + random() * (easy ? 12 : hard ? 0.25 : 4);
+      return value(k) + diversity * (p.home ? 2 : 1) + space + random() * (easy ? 12 : hard ? 0.25 : 4);
     });
     const edge = maxBy(W.startRoads(g, key), (e) => {
       const mid = g.roads[e].ends.find((x) => x !== key);
@@ -101,7 +100,9 @@ const Computer = ((W) => {
         0,
         ...g.vertices[mid].roads.map((r) => {
           const next = g.roads[r].ends.find((x) => x !== mid);
-          return next !== key && !W.villageProblem(g, next) ? value(next) : 0;
+          return next !== key && W.roadClear(g, r, p) && !W.villageProblem(g, next, p, false)
+            ? value(next)
+            : 0;
         }),
       );
     });

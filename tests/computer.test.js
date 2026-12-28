@@ -19,8 +19,11 @@ test('a human starts, and computer seats have the same army, resources, costs an
   for (const level of Object.keys(W.difficulties)) {
     const g = local(bot(level, 0));
     const [human, cpu] = g.players;
-    for (const key of ['ap', 'bag', 'army', 'tech', 'honors', 'effects'])
-      assert.deepEqual(cpu[key], human[key]);
+    for (const key of ['ap', 'army', 'tech', 'honors', 'effects']) assert.deepEqual(cpu[key], human[key]);
+    for (const p of [human, cpu]) {
+      const second = W.towns(g, p).find((k) => k !== p.home);
+      for (const key in W.goods) assert.equal(p.bag[key], 1 + Number(W.startTypes(g, second).includes(key)));
+    }
     assert.deepEqual(W.recruitment(g, cpu), W.recruitment(g, human));
     const before = structuredClone(g);
     Computer.localTurns(g);
@@ -82,6 +85,9 @@ test('decisions are read-only and the harder level identifies a favorable siege'
 
 test('computer trades require consent and cannot spend reserved food', () => {
   const g = local(bot('medium', 2));
+  g.players[0].bag.gold = 3;
+  g.players[0].army.fill(0);
+  Object.assign(g.players[1].bag, { wood: 3, stone: 3, food: 5, ore: 3, gold: 2 });
   const give = { type: 'trade', partner: '1', give: 'gold', amount: 3, take: 'food', receive: 1 };
   const before = structuredClone(g);
   assert.throws(() => W.act(g, { ...give, amount: 6, receive: 5 }), /fehlen/);

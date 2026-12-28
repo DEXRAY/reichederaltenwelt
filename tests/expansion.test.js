@@ -64,6 +64,21 @@ test('one to six seats place free pairs in a snake, reload, and start with the r
       assert.equal(g.roads[pair.edge].owner, id);
       assert.equal(g.roads[pair.edge].ends.includes(pair.key), true);
       if (isCapital) assert.equal(g.homes[id], pair.key);
+      else {
+        const types = new Set(
+          g.vertices[pair.key].cells
+            .map((i) => g.cells[i])
+            .filter((c) => c.roll)
+            .map((c) => c.type),
+        );
+        for (const k of types) if (k in W.goods) bags[id][k]++;
+        const mana = Object.keys(W.schools).filter((k) => p.bag[k] > bags[id][k]);
+        assert.equal(mana.length, Number(types.has('mana')));
+        for (const k of mana) {
+          assert.ok(W.affinities(p).includes(k));
+          bags[id][k]++;
+        }
+      }
       g = W.restore(JSON.parse(JSON.stringify(g)));
     }
     assert.equal(g.setup, null);
@@ -100,7 +115,7 @@ test('a founding order is atomic, cannot spend a turn or ignore distance or atta
   }
   W.act(g, pair);
   const mid = g.roads[pair.edge].ends.find((x) => x !== pair.key);
-  assert.throws(() => W.act(g, opening(g, mid)), /zwei Straßen/);
+  assert.throws(() => W.act(g, opening(g, mid)), /fremde Straße|zwei Straßen/);
   assert.equal(g.setup.step, 1);
   assert.equal(g.active, 0);
   assert.ok(!W.startSites(g).includes(mid));
@@ -135,7 +150,7 @@ test('road award counts one trail, including rings, never isolated roads, all br
   );
 });
 
-test('upgrading either settlement obeys 3/4/5 distances through empty edges, but rival cities do not block', () => {
+test('upgrading either settlement obeys 3/4/5 distances through empty edges, including rival cities', () => {
   for (const level of [2, 3])
     for (const existing of [2, 3])
       for (const gap of [2, 3, 4, 5]) {
@@ -156,7 +171,11 @@ test('upgrading either settlement obeys 3/4/5 distances through empty edges, but
           assert.throws(() => W.act(g, cmd), /Straßen/);
           assert.deepEqual(g, before);
           g.vertices[other].town.owner = 1;
+          assert.throws(() => W.act(g, cmd), /fremden/);
+          assert.ok(W.maxTier(g, p, key) < level);
+          continue;
         }
+        g.vertices[other].town.owner = 1;
         W.act(g, cmd);
         assert.equal(g.vertices[key].town.level, level);
       }
@@ -177,9 +196,10 @@ test('pioneer awards count new productive tiles only, pay after purchase, and us
     p.bag.wood = 1;
     assert.throws(() => W.act(g, cmd), /Vorräte/);
     p.bag.wood = 2;
+    const ore = p.bag.ore;
     W.act(g, cmd, () => 0);
     assert.equal(p.bag.wood, Number(count >= 2));
-    assert.equal(p.bag.ore, 2 + Number(count === 3));
+    assert.equal(p.bag.ore, ore + Number(count === 3));
     assert.equal(!!p.gains.find((r) => r.source === 'Pionierbonus'), count >= 2);
     assert.equal(W.pioneer(g, p, key).fresh.length, 0);
   }

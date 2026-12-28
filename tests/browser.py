@@ -51,7 +51,6 @@ def market(frame):
     race = frame.locator('[data-race="0"]')
     race.select_option(label="Schattenelfen")
     assert "+4 Schattenmana" in frame.locator("#race-0").inner_text()
-    assert "+1 Stein" in frame.locator("#race-0").inner_text()
     assert "Schattenzauber" in frame.locator("#race-0").inner_text()
     race.select_option(label="Menschen")
     assert "+10 Kampfkraft" in frame.locator("#race-0").inner_text()
@@ -59,7 +58,16 @@ def market(frame):
     amounts = frame.locator(".stock .amount")
     assert frame.locator(".stock-value small").all_text_contents() == ["/9"] * 5 + ["/5"] * 5
     before = list(map(int, amounts.all_text_contents()))
-    assert before == [4, 3, 5, 2, 3, 0, 0, 0, 4, 0]
+    assert all(1 <= n <= 2 for n in before[:5]) and 4 <= sum(before[5:]) <= 5
+    assert 9 <= sum(before) <= 12
+    click(frame, "trade")
+    assert frame.locator("#deal button").is_disabled()
+    click(frame, "close")
+
+
+def exchange(frame):
+    amounts = frame.locator(".stock .amount")
+    before = list(map(int, amounts.all_text_contents()))
     click(frame, "trade")
     frame.locator('[name="give"]').select_option("wood")
     frame.locator('[name="take"]').select_option("wood")
@@ -78,12 +86,14 @@ def turns(page):
     # Give both players known harvest types for the subsequent economic tests.
     g = state(page)
     for player in g["players"]:
+        player["bag"].update(wood=4,stone=3,food=5,ore=2,gold=3,red=0,blue=0,dark=0)
         for key, v in g["vertices"].items():
             if v.get("town",{}).get("owner") == player["id"]:
                 for i, cell in enumerate(v["cells"]):
                     g["cells"][cell].update(type=["wood","food","stone"][i] if key==player["home"] else "ore",
                                              roll=5+i,rank=None,theme=None)
     load_state(page, g)
+    exchange(page)
     wood = state(page)["players"][0]["bag"]["wood"]
     click(page, "harvest")
     preview = page.locator("dialog .row").filter(has_text="Holz").locator(".harvest-stock").inner_text()
@@ -195,7 +205,7 @@ def economy(page):
     recruited = state(page)["players"][0]
     assert recruited["army"][4] == 2
     assert [recruited["bag"][k] for k in ["gold", "red", "blue", "dark"]] == [5, 2, 2, 0]
-    assert "2 × Nachtweber" in state(page)["history"][0]["text"]
+    assert any("2 × Nachtweber" in row["text"] for row in state(page)["history"][:2])
     load_state(page, original)
 
 
@@ -436,12 +446,16 @@ def solo(page):
     assert state(page)["setup"]["step"] == 1
     place(page, "5,5")
     assert page.locator(".score").inner_text() == "2/2"
+    g = state(page)
+    g["players"][0]["bag"].update(wood=3,stone=3,food=4)
+    load_state(page,g)
     click(page, "pass")
     command(page, "pass")
     page.reload()
     click(page, "resume")
     assert "2 / 2" in page.locator(".ranking").inner_text()
     click(page, "ready")
+    assert "Automatische Ernte · Runde 1" in page.locator("#minilog-body").inner_text()
     click(page, "scores")
     assert "mindestens 2 Ruhm" in page.locator("dialog").inner_text()
     click(page, "close")
@@ -520,7 +534,7 @@ def overview(page):
     g["vertices"][second["home"]]["town"]["level"] = 3
     next(iter(g["roads"].values()))["owner"] = 0
     for i, player in enumerate(g["players"]):
-        player["bag"].update(wood=10+i, dark=i)
+        player["bag"].update(wood=10+i, dark=i, food=5)
     load_state(page, g)
     click(page, "overview")
     table = page.get_by_role("table", name="Spielerübersicht")
@@ -670,6 +684,10 @@ def computer_players(page):
     g = state(page)
     assert [p["computer"] for p in g["players"]] == [None, "easy", "medium", "hard"]
     assert g["players"][3]["race"] == 4
+    g["players"][1]["bag"].update(food=6,wood=2,stone=2,ore=2,gold=1)
+    g["players"][0]["bag"].update(gold=3,food=4)
+    g["players"][0]["army"] = [0] * len(g["players"][0]["army"])
+    load_state(page,g)
     click(page, "trade")
     page.select_option('[name=partner]', "1")
     page.select_option('[name=give]', "gold")
@@ -730,7 +748,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.9 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.10 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
