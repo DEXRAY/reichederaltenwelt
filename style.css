@@ -1190,7 +1190,11 @@ select.hire {
   text-align: center;
 }
 .recruitment .row:has(.hire:disabled) {
-  background: #06192544;
+  background: #07151e;
+  filter: grayscale(1);
+  opacity: .68;
+  border-color: #59636b;
+  box-shadow: none;
 }
 .recruitment .row:has(.hire option:checked:not([value="0"])) {
   border-color: var(--gold-line);
@@ -2441,4 +2445,17 @@ dialog.overview {
   font:500 .9rem/1.2 sans-serif;
   border-radius:.3em;
   pointer-events:none;
+}
+
+.locked-buildings { width:100%;margin:1em 0;font-size:.86em;text-align:left;border-collapse:collapse; }
+.locked-buildings caption { text-align:left;color:var(--gold);font-weight:700;margin-bottom:.4em; }
+.locked-buildings th,.locked-buildings td { padding:.35em;border-bottom:1px solid #53657085;overflow-wrap:anywhere; }
+.locked-buildings th:first-child {white-space:nowrap}
+.locked-buildings td {color:#ced9df}
+.locked-buildings .amount {white-space:nowrap}
+.exchange:has([name^=second]) {grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto auto minmax(0,1fr)}
+@media(max-width:600px){
+  .exchange:has([name^=second]) {grid-template-columns:auto auto minmax(0,1fr) auto minmax(0,1fr)}
+  .exchange:has([name^=second]) select:first-of-type {grid-column:span 2}
+  .exchange:has([name^=second]) select:last-of-type {grid-column:span 3}
 }

@@ -154,7 +154,7 @@ const Computer = ((W) => {
         plan(race === 4 || next.level === 3 ? 126 : 83, { type: 'tower', key }, next.cost);
     }
     function build(item, priority) {
-      if (counts[item]) return;
+      if (counts[item] && !(hard && item === 'market' && counts.market < 3)) return;
       const legal = owned.filter((k) => {
         const t = g.vertices[k].town;
         return t.build.length < t.level * 2 && !W.buildingProblem(g, k, item);
@@ -169,7 +169,7 @@ const Computer = ((W) => {
       if (counts.forge) build('stable', 74);
     }
     build('tower', race === 4 ? 115 : 80);
-    build('market', hard ? 86 : 62);
+    build('market', hard ? (counts.market === 2 ? 95 : 86) : 62);
     build('wall', invader && !occupied ? 164 : 49);
     build('farm', bag.food <= supply + 1 ? 128 : 73);
     build('quarry', 80);
@@ -289,6 +289,22 @@ const Computer = ((W) => {
         goods.filter((k) => k !== take),
         surplus,
       );
+      if (counts.market >= 3 && deficit(take)) {
+        // Reserve upkeep and planned costs before mixing up to three pairs.
+        const stock = Object.fromEntries(goods.map((k) => [k, surplus(k)]));
+        const exchanges = [];
+        while (exchanges.length < 3 && stock[take] < 0) {
+          const first = maxBy(goods, (k) => stock[k]);
+          if (stock[first] < 1) break;
+          stock[first]--;
+          const second = maxBy(goods, (k) => stock[k]);
+          if (stock[second] < 1) break;
+          stock[second]--;
+          stock[take]++;
+          exchanges.push({ give: first, second, take });
+        }
+        if (exchanges.length) return { type: 'trade', partner: 'market', exchanges };
+      }
       if (deficit(take) && surplus(give) >= W.rate(g, p))
         return { type: 'trade', partner: 'market', exchanges: [{ give, take }] };
     }

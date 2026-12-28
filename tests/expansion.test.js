@@ -250,6 +250,8 @@ test('mana is rolled per unit on movement, harvest and production without a gene
   const id = g.vertices[p.home].cells[0];
   Object.assign(g.cells[id], { type: 'mana', roll: 2, rank: null });
   g.vertices[p.home].town.level = 3;
+  g.rolls = [2];
+  p.tech.magic = 1;
   const cmd = { type: 'harvest', key: 'mana' };
   const before = structuredClone(g);
   W.foodRisks(g, cmd);
@@ -264,9 +266,9 @@ test('mana is rolled per unit on movement, harvest and production without a gene
   Object.assign(dest, { type: 'mana', roll: 8, rank: null });
   W.act(g, { type: 'move', index: dest.id }, () => 0.95);
   assert.equal(p.bag.blue, 4);
-  const rolls = [0, 0, 0, 0, 0, 0, ...Array(9).fill(0.7)];
+  const rolls = [0, 0, 0, 0, 0, 0, ...Array(3).fill(0.7)];
   W.act(g, { type: 'pass' }, () => rolls.shift());
-  assert.equal(p.income.green, 9);
+  assert.equal(p.income.green, 3);
   assert.equal(p.income.white, 1);
   assert.ok(!('mana' in p.bag));
   assert.equal(p.bag.red + p.bag.dark, 0);

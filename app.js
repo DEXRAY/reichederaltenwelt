@@ -1610,7 +1610,7 @@
                 row(
                   'Gebäude',
                   t.build.length === 2 * t.level ? 'Kein freier Bauplatz' : 'Bauplatz verfügbar',
-                  btn('building', 'Auswählen', key, '', used('building') || t.build.length === 2 * t.level),
+                  btn('building', 'Auswählen', key, '', false),
                 ),
             )
           : ''
@@ -1624,7 +1624,9 @@
     const counts = W.buildingCounts(game, p);
     const town = game.vertices[key].town;
     const free = 2 * town.level - town.build.length;
+    const locked = [];
     const list = Object.entries(W.buildings)
+      .filter(([id]) => W.buildingSite(game, key, id))
       .map(([id, building]) => {
         const { name, cost: price } = building;
         const product = W.product(building, p);
@@ -1634,26 +1636,31 @@
           detail = `Marktkurs 1 für ${rate}. Du kannst bis zu ${maxGive} geben und ${limit} erhalten.`;
         }
         const problem = W.buildingProblem(game, key, id);
+        const missing = Object.entries(price)
+          .filter(([k, n]) => n > p.bag[k])
+          .map(([k, n]) => amount(k, n - p.bag[k]) + ' ' + W.goods[k]);
+        const reason =
+          problem ||
+          (!free
+            ? 'Kein freier Bauplatz'
+            : used('building')
+              ? 'Bauaktion verbraucht'
+              : missing.length
+                ? 'Fehlt · ' + missing.join(' · ')
+                : '');
+        if (reason) {
+          locked.push(`<tr><th scope="row">${name}</th><td>${cost(price)}</td><td>${reason}</td></tr>`);
+          return '';
+        }
         const frequency =
-          id === 'tower'
-            ? 'in geraden Runden, ab Turmstufe II jede Runde'
-            : town.level === 1
-              ? 'in geraden Runden, ab Stadt jede Runde'
-              : 'jede Runde';
-        const yieldText = product
-          ? `+1 ${resourceIcon(product)} ${symbols(frequency)}${id === 'forge' ? ' mit angrenzendem Gebirge' : ''}. `
-          : '';
+          id === 'tower' ? 'in geraden Runden, ab Turmstufe II jede Runde' : 'in geraden Runden';
+        const yieldText = product ? `+1 ${resourceIcon(product)} ${frequency}. ` : '';
         return row(
           name +
             (counts[id] ? ` <span class="gold">· ${counts[id]} im Reich</span>` : '') +
             ` <span class="row-cost">${cost(price)}</span>`,
-          problem || yieldText + symbols(detail),
-          command(
-            { type: 'building', key, item: id },
-            'Bauen',
-            !!problem || !free || !W.enough(p, price),
-            '',
-          ),
+          yieldText + symbols(detail),
+          command({ type: 'building', key, item: id }, 'Bauen', false, ''),
         );
       })
       .join('');
@@ -1663,7 +1670,10 @@
         muted(
           `${free} von ${town.level * 2} Bauplätzen frei. Je ein Gebäude pro Rohstoff und ein Magierturm je Siedlung.`,
         ) +
-        stack(list) +
+        (list ? stack(list) : muted('Hier ist derzeit kein Bau möglich.')) +
+        (locked.length
+          ? `<table class="locked-buildings"><caption>Derzeit nicht baubar</caption><thead><tr><th>Gebäude</th><th>Kosten</th><th>Grund</th></tr></thead><tbody>${locked.join('')}</tbody></table>`
+          : '') +
         btn('town', icon('back') + 'Zur Siedlung', key),
       true,
     );
@@ -1674,9 +1684,13 @@
     const limits = W.recruitment(game, p);
     function unitRow(unit, index) {
       const { limit, missing } = limits[index];
-      const requirement = limit
-        ? `<span class="gold">Max. ${limit} · +1 je ${unit.training === 'tower' ? 'Magierturm ab Stufe II' : W.buildings[unit.training].name}</span>`
-        : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
+      const available = limit && W.enough(p, W.recruitCost(p, index));
+      const requirement =
+        !available && limit
+          ? '<span class="short">Zu wenig Vorräte</span>'
+          : limit
+            ? `<span class="gold">Max. ${limit} · +1 je ${unit.training === 'tower' ? 'Magierturm ab Stufe II' : W.buildings[unit.training].name}</span>`
+            : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
       const label = index === 4 ? W.unitName(p, index) + ' (Kampfmagier)' : unit.name;
       const counter = W.units.findIndex((u) => u.beats === index);
       const traits = [];
@@ -1688,7 +1702,7 @@
       return row(
         `${label} · ${p.army[index]} im Heer <span class="row-cost">Stärke ${unit.strength} · je ${cost(W.recruitCost(p, index))}</span>`,
         `${requirement}<br>${traits.join('<br>')}`,
-        `<select class="hire" data-unit="${index}" aria-label="Anzahl ${label}" ${limit ? '' : 'disabled'}>${options.join('')}</select>`,
+        `<select class="hire" data-unit="${index}" aria-label="Anzahl ${label}" ${available ? '' : 'disabled'}>${options.join('')}</select>`,
       );
     }
     modal(
@@ -1860,8 +1874,9 @@
         pairs.insertAdjacentHTML(
           'beforeend',
           `<div class="exchange">
-          ${rate} × <select name="give${i || ''}" aria-label="Abgabe ${i + 1}">${options(previous?.[0].value || 'wood')}</select>
-          ${icon('arrow')} 1 × <select name="take${i || ''}" aria-label="Erhalt ${i + 1}">${options(previous?.[1].value || 'gold')}</select>
+          ${rate === 2 ? '1' : rate} × <select name="give${i || ''}" aria-label="Abgabe ${i + 1}">${options(previous?.[0].value || 'wood')}</select>
+          ${rate === 2 ? `+<select name="second${i || ''}" aria-label="Zweite Ware ${i + 1}"><option value="">Wie erste</option>${options('')}</select>` : ''}
+          ${icon('arrow')} 1 × <select name="take${i || ''}" aria-label="Erhalt ${i + 1}">${options(previous?.[previous.length - 1].value || 'gold')}</select>
         </div>`,
         );
       }
@@ -1875,7 +1890,7 @@
         offer.innerHTML =
           muted(
             markets
-              ? `${markets} ${markets === 1 ? 'Marktplatz' : 'Marktplätze'} · Bis zu ${maxGive} Rohstoffe abgeben. Sorten je Paar frei wählbar.`
+              ? `${markets} ${markets === 1 ? 'Marktplatz' : 'Marktplätze'} · Bis zu ${maxGive} Rohstoffe abgeben. ${rate === 2 ? 'Beide Waren jeder Abgabe sind frei wählbar.' : 'Sorten je Paar frei wählbar.'}`
               : `Ohne Marktplatz kannst du ${rate} gleiche Rohstoffe gegen 1 anderen tauschen.`,
           ) +
           (markets
@@ -1895,8 +1910,13 @@
       if (market) {
         marketRows();
         cmd.exchanges = [...offer.querySelectorAll('.exchange')].map((pair) => {
-          const [give, take] = pair.querySelectorAll('select');
-          return { give: give.value, take: take.value };
+          const selects = pair.querySelectorAll('select');
+          const second = rate === 2 && selects[1].value;
+          return {
+            give: selects[0].value,
+            take: selects[selects.length - 1].value,
+            ...(second ? { second } : {}),
+          };
         });
       } else {
         for (const input of offer.querySelectorAll('[name]'))
@@ -1982,11 +2002,11 @@
       ${chapter(
         'Rohstoffe und Handel',
         `
-        <p>Jeder beginnt mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Volksmana und je 1 Mana der beiden Nachbarfarben. Das zweite Dorf liefert einmalig je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder liefern dabei zusammen 2 Holz. Manaquellen liefern 1 zufälliges Mana. Mindestens eines deiner beiden Dörfer muss an ein Produktionsfeld grenzen. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld 1, 2 oder 3 Einheiten der angezeigten Sorte. Pro Reich zählt nur die höchste angrenzende Siedlungsstufe. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
-        <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes Feld zählt einmal mit der höchsten angrenzenden eigenen Siedlungsstufe, plus 1 bei einem passenden Wurf. Beendest du deinen Zug ohne Ernte, wird vor dem Unterhalt die erschlossene Sorte mit dem kleinsten Vorrat geerntet. Bei Gleichstand hat Nahrung Vorrang, dann der höhere Ertrag. Mana zählt als Summe der drei nutzbaren Farben. Das Minilog der Folgerunde zeigt diese Ernte getrennt von den neuen Zugängen.</p>
-        <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 4 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 3 gegen 1. Jeder weitere Marktplatz erlaubt ein weiteres Paar. Du kannst die Sorten für jedes Paar frei wählen. Wähle den Umfang und bestätige den gesamten Tausch.</p>
+        <p>Jeder beginnt mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Volksmana und je 1 Mana der beiden Nachbarfarben. Das zweite Dorf liefert einmalig je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder liefern dabei zusammen 2 Holz. Manaquellen liefern 1 zufälliges Mana. Mindestens eines deiner beiden Dörfer muss an ein Produktionsfeld grenzen. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld und Reich 1 Einheit, unabhängig von Zahl und Größe der angrenzenden Siedlungen. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
+        <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes erschlossene Feld liefert 1 Einheit, plus 1 bei einem passenden Wurf. Beendest du deinen Zug ohne Ernte, wird vor dem Unterhalt die erschlossene Sorte mit dem kleinsten Vorrat geerntet. Bei Gleichstand hat Nahrung Vorrang, dann der höhere Ertrag. Mana zählt als Summe der drei nutzbaren Farben. Das Minilog der Folgerunde zeigt diese Ernte getrennt von den neuen Zugängen.</p>
+        <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 4 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 3 gegen 1. Mit zwei Marktplätzen sind drei Tauschpaare möglich. Mit drei Marktplätzen gibst du pro Paar zwei frei kombinierbare Waren für eine andere ab, insgesamt bis zu sechs gegen drei. Wähle den Umfang und bestätige den gesamten Tausch.</p>
         <p>Mit Mitspielern vereinbart ihr eigene Mengen. Der Handelspartner muss zustimmen.</p>
-        <p>Nach der Versorgung verfällt alles über dem Lagerlimit. Je Rohstoff passen 7 plus die Summe deiner Siedlungsstufen ins Lager (maximal 16), je Manafarbe 5 plus 2 pro Stufe deines höchsten Magierturms. Bis zum Rundenende kannst du Überschüsse noch nutzen.</p>
+        <p>Nach der Versorgung verfällt alles über dem Lagerlimit. Je Rohstoff passen 7 plus die Anzahl deiner Siedlungen ins Lager (maximal 16), je Manafarbe 5 plus 2 pro Stufe deines höchsten Magierturms. Bis zum Rundenende kannst du Überschüsse noch nutzen.</p>
         <div class="legend">${Object.entries({ ...W.goods, mana: 'Mana' })
           .map(([k, n]) => `<span>${item(k)} ${W.terrain[k]} · ${n}</span>`)
           .join('')}</div>`,
@@ -1998,7 +2018,7 @@
         <p>Zwischen zwei Siedlungen muss mindestens ein Eckpunkt frei bleiben. Das sind zwei Straßenlängen, auch wenn dort noch keine Straße gebaut wurde. Das gilt für Dörfer, Städte, Metropolen und Hauptstädte aller Reiche. An einer Y-Kreuzung dürfen nur zwei der drei benachbarten Eckpunkte besiedelt sein.</p>
         <p>Städte brauchen untereinander 3 Straßen Abstand, Stadt und Metropole 4, zwei Metropolen 5. Der Abstand zählt auf dem kürzesten Weg über alle Kanten. Diese Abstände gelten für alle Reiche.</p>
         <p>Ein neues Dorf an zwei bisher unerschlossenen Produktionsfeldern erhält nach der Bezahlung 1 Holz. Bei drei neuen Feldern kommt 1 Ertrag eines zufällig gewählten neuen Feldes hinzu.</p>
-        <p>Siedlungen haben 2 Bauplätze je Stufe. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Grenzt das passende Feld an, liefert das Gebäude 1 Einheit. Im Dorf in geraden Runden, ab Stadt in jeder Runde. Eine Schmiede erlaubt die Ausbildung von Rittern auch ohne angrenzendes Gebirge. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
+        <p>Siedlungen haben 2 Bauplätze je Stufe. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Rohstoffgebäude brauchen ein passendes Nachbarfeld und liefern in geraden Runden je 1 Einheit. Die Schmiede braucht ein Gebirge. Für den Schießplatz brauchst du eine Kaserne im Reich, für den Stall zusätzlich eine Schmiede. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
         <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Die freie Ernte und der Handel helfen bei Engpässen. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
       )}
       ${chapter(
@@ -2152,13 +2172,13 @@
         modal(
           'Ernten',
           muted(
-            'Wähle einen Rohstoff oder ein Manafeld an deinen Siedlungen. Jedes Feld zählt mit der höchsten eigenen Stufe und gibt bei passendem Wurf 1 zusätzlich.',
+            'Wähle einen Rohstoff oder ein Manafeld an deinen Siedlungen. Jedes Feld liefert 1 Einheit und bei passendem Wurf 1 zusätzlich.',
           ) +
             stack(
               Object.entries(W.harvests(game, p))
                 .map(([k, h]) => {
                   const details = [
-                    h.fields && h.fields + (h.fields === 1 ? ' Feld' : ' Felder') + ' · Ertrag ' + h.levels,
+                    h.fields && h.fields + (h.fields === 1 ? ' Feld' : ' Felder') + ' · Ertrag ' + h.fields,
                     h.hits && 'Würfel +' + h.hits,
                     h.research && 'Forschung +' + h.research,
                   ]
@@ -2239,7 +2259,7 @@
               return row(
                 item(c.type) + ' ' + W.terrain[c.type] + ' · ' + c.roll,
                 known.has(id)
-                  ? 'Bereits erschlossen · nur die höchste Siedlungsstufe zählt'
+                  ? 'Bereits erschlossen · kein doppelter Ertrag'
                   : 'Neu · +1 ' + resourceName(c.type) + ' je Treffer und bei der Ernte',
               );
             })

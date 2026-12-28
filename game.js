@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.12';
+  const version = '1.13';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const reignLength = (count) => (count === 2 ? 3 : 2);
@@ -267,11 +267,13 @@ const World = (() => {
     },
     range: {
       name: 'Schießplatz',
+      requires: ['barracks'],
       cost: { wood: 2, stone: 1 },
       detail: 'Mit Kaserne kannst du 1 Bogenschützen je Schießplatz anwerben.',
     },
     stable: {
       name: 'Stall',
+      requires: ['barracks', 'forge'],
       cost: { wood: 2, food: 2, gold: 1 },
       detail:
         'Mit zwei Siedlungen, darunter einer Stadt, Kaserne und Schmiede kannst du 1 Ritter je Stall anwerben.',
@@ -306,7 +308,7 @@ const World = (() => {
     economy: [
       ['Handelsgilden', '+1 Gold in geraden Runden mit mindestens einem Feldtreffer'],
       ['Forstwirtschaft', '+1 bei Holz- oder Steinernte'],
-      ['Bankwesen', '+1 Gold jede dritte Runde mit mindestens einer Metropole'],
+      ['Bankwesen', '+1 Gold jede dritte Runde'],
     ],
     war: [
       ['Berufssoldaten', '+30 Kampfkraft'],
@@ -533,12 +535,21 @@ const World = (() => {
   function hasTile(g, key, type) {
     return g.vertices[key].cells.some((i) => g.cells[i].type === type);
   }
+  function buildingSite(g, key, id) {
+    const { resource } = buildings[id];
+    return !resource || id === 'tower' || hasTile(g, key, resource);
+  }
   function buildingProblem(g, key, id) {
-    const v = g.vertices[key];
-    const product = buildings[id].resource;
-    if (product && v.town.build.includes(id)) return 'Bereits in dieser Siedlung vorhanden.';
-    if (product && id !== 'tower' && id !== 'forge' && !hasTile(g, key, product))
-      return 'Benötigt angrenzendes Feld · ' + terrain[product];
+    const town = g.vertices[key].town;
+    const { resource, requires } = buildings[id];
+    if (!buildingSite(g, key, id)) return 'Benötigt angrenzendes Feld · ' + terrain[resource];
+    if (resource && town.build.includes(id)) return 'Bereits in dieser Siedlung vorhanden.';
+    if (requires || id === 'market') {
+      const counts = buildingCounts(g, g.players[town.owner]);
+      if (id === 'market' && counts.market >= 3) return 'Alle drei Marktplätze vorhanden.';
+      const missing = (requires || []).filter((k) => !counts[k]).map((k) => buildings[k].name);
+      if (missing.length) return 'Im Reich fehlt · ' + missing.join(' und ');
+    }
     return '';
   }
   function buildingIncome(g, p, round, onYield) {
@@ -550,7 +561,7 @@ const World = (() => {
         if (!resource) continue;
         if (id === 'tower') {
           if (round % 2 && towerLevel(t) < 2) continue;
-        } else if ((round % 2 && t.level === 1) || !hasTile(g, key, resource)) continue;
+        } else if (round % 2 || !buildingSite(g, key, id)) continue;
         onYield?.(buildings[id].name, resource);
         income[resource] = (income[resource] || 0) + 1;
       }
@@ -558,8 +569,7 @@ const World = (() => {
     return income;
   }
   function capacity(g, p) {
-    const levels = towns(g, p).map((k) => g.vertices[k].town.level);
-    return { goods: Math.min(16, 7 + sum(levels)), mana: 5 + 2 * maxTower(g, p) };
+    return { goods: Math.min(16, 7 + towns(g, p).length), mana: 5 + 2 * maxTower(g, p) };
   }
   // Preview and round end reserve food for the army before calculating spoilage.
   function surplus(g, p) {
@@ -648,8 +658,8 @@ const World = (() => {
     ),
   });
   function marketTerms(markets) {
-    const rate = markets ? 3 : 4;
-    const limit = markets + 1;
+    const rate = markets >= 3 ? 2 : markets ? 3 : 4;
+    const limit = Math.min(3, markets + 1);
     return { rate, limit, maxGive: rate * limit };
   }
   const enough = (p, cost) => Object.entries(cost).every(([k, n]) => p.bag[k] >= n);
@@ -698,8 +708,7 @@ const World = (() => {
       buildingIncome(g, p, g.round, (label, key) => credit(p, label, key));
       if (g.round % 3 === 0) {
         if (counts.barracks && size(p) < 5) p.army[0]++;
-        if (p.tech.economy >= 3 && towns(g, p).some((k) => g.vertices[k].town.level === 3))
-          credit(p, 'Bankwesen', 'gold');
+        if (p.tech.economy >= 3) credit(p, 'Bankwesen', 'gold');
       }
       p.xp += counts.tavern;
     }
@@ -732,11 +741,11 @@ const World = (() => {
     }
     for (const p of g.players) {
       let productive = false;
-      for (const [id, level] of productiveFields(g, p)) {
+      for (const id of productiveFields(g, p)) {
         const c = g.cells[id];
         const hits = g.rolls.filter((r) => r === c.roll).length;
         if (!hits) continue;
-        fieldCredit(p, terrain[c.type] + ' · Wurf ' + c.roll, c.type, hits * level, random);
+        fieldCredit(p, terrain[c.type] + ' · Wurf ' + c.roll, c.type, hits, random);
         productive = true;
       }
       if (productive && p.tech.economy && g.round % 2 === 0) credit(p, 'Handelsgilden', 'gold');
@@ -746,11 +755,10 @@ const World = (() => {
   }
   // Overlapping catchments never duplicate a field for the same player.
   function productiveFields(g, p) {
-    const fields = new Map();
+    const fields = new Set();
     for (const key of towns(g, p)) {
       const v = g.vertices[key];
-      for (const id of v.cells)
-        if (g.cells[id].roll) fields.set(id, Math.max(fields.get(id) || 0, v.town.level));
+      for (const id of v.cells) if (g.cells[id].roll) fields.add(id);
     }
     return fields;
   }
@@ -760,15 +768,13 @@ const World = (() => {
     for (const key of [...Object.keys(goods), 'mana']) {
       const source = {
         fields: 0,
-        levels: 0,
         hits: 0,
         research: 0,
       };
-      for (const [id, n] of fields) {
+      for (const id of fields) {
         const c = g.cells[id];
         if (c.type !== key) continue;
         source.fields++;
-        source.levels += n;
         if (g.rolls.includes(c.roll)) source.hits++;
       }
       if (
@@ -776,7 +782,7 @@ const World = (() => {
         (p.tech.magic >= 1 && key === 'mana')
       )
         source.research = Number(source.fields > 0);
-      source.total = source.levels + source.hits + source.research;
+      source.total = source.fields + source.hits + source.research;
       if (source.total) yields[key] = source;
     }
     return yields;
@@ -795,9 +801,9 @@ const World = (() => {
   function harvest(g, p, key, random) {
     const available = harvests(g, p);
     check(Object.hasOwn(available, key), 'Dieser Rohstoff ist noch nicht erschlossen.');
-    const { levels, hits, research, total } = available[key];
+    const { fields, hits, research, total } = available[key];
     const before = p.bag[key];
-    fieldCredit(p, 'Ernte · ' + terrain[key], key, levels, random);
+    fieldCredit(p, 'Ernte · ' + terrain[key], key, fields, random);
     fieldCredit(p, 'Ernte · Würfelbonus', key, hits, random);
     fieldCredit(p, key === 'mana' ? 'Manaspeicher' : 'Forstwirtschaft', key, research, random);
     return key === 'mana'
@@ -1475,7 +1481,14 @@ const World = (() => {
         );
         total += amount;
         check(total <= maxGive, 'Du kannst höchstens ' + maxGive + ' Rohstoffe abgeben.');
-        pair(give, take, amount, receive);
+        if (exchange.second !== undefined) {
+          check(
+            rate === 2 && receive === 1 && typeof exchange.second === 'string',
+            'Gemischte Abgabe erst mit drei Marktplätzen.',
+          );
+          pair(give, take, 1, 1);
+          pair(exchange.second, take, 1, 0);
+        } else pair(give, take, amount, receive);
       }
     } else {
       const { give, take, amount, receive } = cmd;
@@ -1709,6 +1722,7 @@ const World = (() => {
     startBonus,
     buildingCounts,
     buildingIncome,
+    buildingSite,
     buildingProblem,
     towerLevel,
     maxTower,

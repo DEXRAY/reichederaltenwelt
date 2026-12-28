@@ -107,7 +107,7 @@ test('production applies three rolls to everyone, seven triggers a shared event'
   assert.equal(g.events.length, 1);
 });
 
-test('harvest counts shared tiles only once, scales with upgrades, production and economy', () => {
+test('harvest counts shared tiles only once, ignores upgrades and includes production hits', () => {
   const g = game(),
     [p] = g.players;
   const v = g.vertices[p.home],
@@ -128,15 +128,15 @@ test('harvest counts shared tiles only once, scales with upgrades, production an
     g.cells[id].type = key;
     g.cells[id].roll = 12;
   }
-  assert.deepEqual(W.harvests(g, p)[key], { fields: 3, levels: 4, hits: 1, research: 0, total: 5 });
+  assert.deepEqual(W.harvests(g, p)[key], { fields: 3, hits: 1, research: 0, total: 4 });
   const old = p.bag[key];
   play(g, { type: 'harvest', key });
-  assert.equal(p.bag[key], old + 5);
+  assert.equal(p.bag[key], old + 4);
   assert.throws(() => play(g, { type: 'harvest', key: 'stone' }));
   assert.equal(p.ap, 2);
   v.town.build.push('forge');
   assert.equal(W.harvests(g, p).ore, undefined);
-  assert.equal(W.harvests(g, p)[key].total, 5);
+  assert.equal(W.harvests(g, p)[key].total, 4);
 });
 
 test('only connected tiles yield harvests, including mana, and research rewards these fields', () => {
@@ -151,18 +151,18 @@ test('only connected tiles yield harvests, including mana, and research rewards 
   p.tech.economy = 3;
   g.rolls = [c.roll];
   assert.equal(W.harvests(g, p).ore, undefined);
-  assert.equal(W.harvests(g, p).mana.total, 4);
+  assert.equal(W.harvests(g, p).mana.total, 3);
   for (const id of v.cells.slice(1)) {
     const key = g.cells[id].type;
-    assert.equal(W.harvests(g, p)[key].total, key === 'food' ? 2 : 3);
+    assert.equal(W.harvests(g, p)[key].total, key === 'food' ? 1 : 2);
   }
   play(g, { type: 'harvest', key: 'mana' });
-  assert.equal(p.bag.white, 6);
+  assert.equal(p.bag.white, 5);
   pass(g);
   const rolls = [0, 0.5, 0, 0.5, 0, 0, 0, 0, 0, 0];
   play(g, { type: 'pass' }, () => rolls.shift());
   assert.equal(p.income.gold, 1);
-  assert.equal(p.income.white, 6);
+  assert.equal(p.income.white, 4);
   assert.equal(p.income.ore, 0);
 });
 
@@ -210,7 +210,7 @@ test('market capacity and price scale with owned markets, even for humans with b
     [0, 4, 1],
     [1, 3, 2],
     [2, 3, 3],
-    [3, 3, 4],
+    [3, 2, 3],
   ]) {
     const g = game(),
       [p, b] = g.players;
@@ -291,17 +291,22 @@ test('production buildings need a local biome, pay on even rounds and cannot be 
   pass(g);
   assert.equal(p.bag.wood, 3);
   assert.throws(() => build('mill'), /vorhanden/);
-  build('forge');
+  assert.throws(() => build('forge'), /Gebirge/);
   assert.deepEqual(W.buildingIncome(g, p, 3), {});
   assert.deepEqual(W.buildingIncome(g, p, 4), { wood: 1 });
   pass(g);
-  assert.throws(() => build('farm'));
   const v = g.vertices[p.home];
   g.cells[v.cells.find((i) => g.cells[i].type === 'food')].type = 'ore';
+  build('forge');
   assert.deepEqual(W.buildingIncome(g, p, 4), { wood: 1, ore: 1 });
+  for (const level of [1, 2, 3]) {
+    v.town.level = level;
+    assert.deepEqual(W.buildingIncome(g, p, 5), {});
+    assert.deepEqual(W.buildingIncome(g, p, 6), { wood: 1, ore: 1 });
+  }
 });
 
-test('each field pays once per hit at the highest adjacent level and research depends on production', () => {
+test('each field pays once per hit independent of settlement level and research depends on production', () => {
   const g = game(1),
     [p] = g.players,
     v = g.vertices[p.home];
@@ -312,7 +317,7 @@ test('each field pays once per hit at the highest adjacent level and research de
   p.tech.economy = 1;
   const values = [0, 0.5, 0, 0.5, 0, 0];
   play(g, { type: 'pass' }, () => values.shift());
-  assert.equal(p.income[c.type], 4);
+  assert.equal(p.income[c.type], 2);
   assert.equal(p.income.gold, 1);
   pass(g);
   pass(g);
@@ -1069,9 +1074,9 @@ test('warehouse limits apply per resource after upkeep, before the next producti
   assert.ok(g.history.some((h) => h.text.includes('2 Holz, 1 Nahrung, 4 Arkan')));
   const t = g.vertices[p.home].town;
   Object.assign(t, { level: 3, build: ['tower'], tower: 3 });
-  assert.deepEqual(W.capacity(g, p), { goods: 10, mana: 11 });
+  assert.deepEqual(W.capacity(g, p), { goods: 8, mana: 11 });
   for (let i = 0; i < 4; i++) settlement(g, p, 3);
-  assert.deepEqual(W.capacity(g, p), { goods: 16, mana: 11 });
+  assert.deepEqual(W.capacity(g, p), { goods: 12, mana: 11 });
 });
 
 test('all settlements block adjacent corners even across an unbuilt edge, but two edges suffice', () => {
@@ -1266,4 +1271,44 @@ test('stacked curses retain both casters until healing, including after reload',
   play(g, { type: 'spell', key: 'white', index: 0 });
   assert.deepEqual(p.activeSpells, []);
   assert.equal(p.effects.curse, 0);
+});
+
+test('military building requirements count only the owning empire and never charge on rejection', () => {
+  const g = game(),
+    [p, other] = g.players;
+  g.vertices[other.home].town.build.push('barracks', 'forge');
+  const build = (item) => play(g, { type: 'building', key: p.home, item });
+  const original = structuredClone(g);
+  assert.throws(() => build('range'), /Kaserne/);
+  assert.throws(() => build('stable'), /Kaserne und Schmiede/);
+  assert.deepEqual(g, original);
+  const remote = settlement(g, p, 1, ['barracks']);
+  assert.throws(() => build('stable'), /Schmiede/);
+  assert.equal(W.buildingProblem(g, p.home, 'range'), '');
+  remote.build.push('forge');
+  build('stable');
+  assert.deepEqual(g.vertices[p.home].town.build, ['stable']);
+});
+test('third marketplace permits three mixed pairs, never a fourth, and no recycled outputs', () => {
+  const g = game(),
+    [p] = g.players;
+  const t = g.vertices[p.home].town;
+  t.level = 3;
+  t.build = ['market', 'market'];
+  Object.assign(p.bag, { wood: 3, stone: 2, food: 4, gold: 0, ore: 0 });
+  const exchanges = ['stone', 'food', 'stone'].map((second, i) => ({
+    give: 'wood',
+    second,
+    take: i === 1 ? 'ore' : 'gold',
+  }));
+  const swap = (exchanges) => play(g, { type: 'trade', partner: 'market', exchanges });
+  assert.throws(() => swap(exchanges), /drei Marktplätzen/);
+  t.build.push('market');
+  const before = structuredClone(g);
+  assert.throws(() => play(g, { type: 'building', key: p.home, item: 'market' }), /drei Marktplätze/);
+  assert.throws(() => swap([...exchanges, exchanges[0]]));
+  assert.throws(() => swap([exchanges[0], { ...exchanges[1], second: 'gold' }]), /fehlen/);
+  assert.deepEqual(g, before);
+  swap(exchanges);
+  assert.deepEqual([p.bag.wood, p.bag.stone, p.bag.food, p.bag.ore, p.bag.gold], [0, 0, 3, 1, 2]);
 });

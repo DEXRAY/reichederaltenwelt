@@ -123,6 +123,7 @@ def turns(page):
     assert "+50 %" in page.locator("dialog").inner_text()
     assert "−30 %" in page.locator("dialog").inner_text()
     assert page.locator(".recruitment select:disabled").count() == 4
+    assert "grayscale" in page.locator(".recruitment select:disabled").first.evaluate("s=>getComputedStyle(s.closest('.row')).filter")
     assert page.locator(".recruitment [data-do=cmd]").is_disabled()
     assert "Magierturm" in page.locator(".recruitment").inner_text()
     page.locator('[data-unit="0"]').select_option("1")
@@ -185,7 +186,10 @@ def economy(page):
     page.locator(f'dialog [data-do=town][data-key="{p["home"]}"]').click()
     assert "Magierturm II" in page.locator("dialog").inner_text()
     click(page, "building")
-    assert "Bereits in dieser Siedlung" in page.locator("dialog").inner_text()
+    assert "Bereits in dieser Siedlung" in page.locator(".locked-buildings").inner_text()
+    assert "Schmiede" not in page.locator("dialog .stack").inner_text()
+    assert "Stall" in page.locator(".locked-buildings").inner_text()
+    assert "Schießplatz" in page.locator("dialog .stack").inner_text()
     command(page, "market")
     assert state(page)["vertices"][p["home"]]["town"]["build"].count("market") == 2
     click(page, "trade")
@@ -215,6 +219,27 @@ def economy(page):
     assert [recruited["bag"][k] for k in ["gold", "red", "blue", "dark"]] == [5, 2, 2, 0]
     assert any("2 × Nachtweber" in row["text"] for row in state(page)["history"][:2])
     load_state(page, original)
+
+
+def market_three(page):
+    original = state(page)
+    g = state(page)
+    p = g["players"][0]
+    p["bag"].update(wood=3, stone=2, food=4, ore=0, gold=0)
+    g["vertices"][p["home"]]["town"].update(level=2, build=["market"]*3)
+    load_state(page, g)
+    page.set_viewport_size({"width":360,"height":740})
+    click(page, "trade")
+    page.select_option('[name=receive]', "3")
+    for suffix, key in zip(["","1","2"], ["stone","food","stone"]):
+        page.select_option(f'[name=second{suffix}]',key)
+    page.select_option('[name=take1]',"ore")
+    assert page.locator(".pairs").evaluate("el=>el.scrollWidth <= el.clientWidth+1")
+    page.locator("#deal button").click()
+    bag=state(page)["players"][0]["bag"]
+    assert [bag[k] for k in ("wood","stone","food","ore","gold")] == [0,0,3,1,2]
+    page.set_viewport_size({"width":1280,"height":720})
+    load_state(page,original)
 
 
 def mixed_recruitment_and_movement(page):
@@ -268,7 +293,7 @@ def magic(page):
     vertices = [v for v in g["vertices"].values() if not v.get("town")]
     load_state(page, g)
     click(page, "stock")
-    assert page.locator(".stock-value small").all_text_contents() == ["/11"] * 5 + ["/9"] * 3
+    assert page.locator(".stock-value small").all_text_contents() == ["/9"] * 5 + ["/9"] * 3
     assert "je Manafarbe 9" in page.locator("dialog").inner_text()
     assert "verfällt" in page.locator("dialog").inner_text()
     click(page, "close")
@@ -292,7 +317,7 @@ def magic(page):
     home.click()
     tower.click()
     assert state(page)["vertices"][p["home"]]["town"]["tower"] == 3
-    assert page.locator(".stock-value small").all_text_contents() == ["/12"] * 5 + ["/11"] * 3
+    assert page.locator(".stock-value small").all_text_contents() == ["/10"] * 5 + ["/11"] * 3
     click(page, "spell")
     spell.locator("button").click()
     assert state(page)["players"][0]["honors"]["Göttliches Licht"] == 2
@@ -596,7 +621,7 @@ def overview(page):
     command(page, "pass")
     page.set_viewport_size({"width": 360, "height": 640})
     click(page, "overview")
-    assert values("Holz")[0] == "12"
+    assert values("Holz")[0] == "11"
     assert "Spieler 2" in table.locator("tbody .current th").inner_text()
     panel = page.locator("dialog .contents")
     assert panel.evaluate("el => el.scrollWidth > el.clientWidth")
@@ -774,12 +799,13 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.12 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.13 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
         turns(page)
         economy(page)
+        market_three(page)
         mixed_recruitment_and_movement(page)
         magic(page)
         settlements(page)

@@ -168,3 +168,18 @@ test('cleared ruins are safe as the only reachable tiles and a trapped computer 
   W.act(g, pass);
   assert.equal(g.round, 2);
 });
+
+test('hard computer combines surplus goods at market level three and protects upkeep', () => {
+  const g = local(bot('hard', 2));
+  g.active = 1;
+  const cpu = g.players[1];
+  cpu.used = ['harvest', 'road', 'village', 'upgrade', 'building', 'recruit', 'attack', 'move', 'spell'];
+  Object.assign(g.vertices[cpu.home].town, { level: 2, build: ['market', 'market', 'market'] });
+  Object.assign(cpu.bag, { wood: 1, stone: 1, ore: 1, gold: 0, food: W.supply(cpu) + 1 });
+  const cmd = Computer.choose(g, rng(81));
+  assert.equal(cmd.partner, 'market');
+  assert.equal(cmd.exchanges.length, 2);
+  W.act(g, cmd);
+  assert.equal(cpu.bag.food, W.supply(cpu));
+  assert.equal(cpu.bag.gold, 2);
+});
