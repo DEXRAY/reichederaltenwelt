@@ -108,7 +108,6 @@ def turns(page):
     command(page, "wood")
     assert preview == f"{wood} → {state(page)['players'][0]['bag']['wood']}"
     assert state(page)["players"][0]["ap"] == 2
-    click(page, "build")
     click(page, "road")
     click(page, "pick")
     command(page, "road")
@@ -116,8 +115,9 @@ def turns(page):
     click(page, "resume")
     assert state(page)["active"] == 0
     assert state(page)["players"][0]["ap"] == 1
+    assert page.locator('.main-actions [data-do=road]').is_disabled()
     click(page, "build")
-    assert page.locator('[data-do="road"]').is_disabled()
+    assert not page.locator('dialog [data-do=road]').count()
     click(page, "close")
     click(page, "recruit")
     assert "+50 %" in page.locator("dialog").inner_text()
@@ -204,6 +204,8 @@ def economy(page):
     assert [after["bag"][k] for k in ["wood", "gold", "food", "ore"]] == [0, 7, 3, p["bag"]["ore"] + 1]
     click(page, "close")
     click(page, "recruit")
+    assert page.locator('dialog .balance [title="Schattenmana"]').count() == 1
+    assert page.locator('dialog .balance .amount').count() == 5
     mage = page.locator(".recruitment .row").filter(has=page.locator('[data-unit="4"]'))
     assert "Nachtweber (Kampfmagier)" in mage.inner_text()
     assert "+10 Stärke gegen Monster" in mage.inner_text()
@@ -393,8 +395,8 @@ def ruins(page):
     locked["theme"] = "undead"
     p["pos"] = next(i for i in locked["near"] if i != g["players"][1]["pos"])
     load_state(page, g)
-    click(page, "attack")
-    page.locator(f'dialog [data-do=cell][data-key="{locked["id"]}"]').click()
+    click(page, "move")
+    page.locator(f'.hero-panel [data-do=cell][data-key="{locked["id"]}"]').click()
     assert "ab Runde 10" in page.locator("dialog").inner_text()
     assert "Ruine III · Untote" in page.locator("#modal-heading").inner_text()
     assert "Nekromant (Kampfmagier)" in page.locator("dialog").inner_text()
@@ -406,11 +408,15 @@ def ruins(page):
     p["army"][3] = 3
     p["army"][4] = 2
     load_state(page, g)
-    click(page, "attack")
-    listing = page.locator("dialog").inner_text()
+    click(page, "move")
+    listing = page.locator(".hero-panel").inner_text()
     assert "Ruine I · Goblins" in listing
     assert "Erkunden" not in listing and "Ø eigene Verluste" in listing
-    button = page.locator(f'dialog [data-do=cell][data-key="{target["id"]}"]')
+    button = page.locator(f'.hero-panel [data-do=cell][data-key="{target["id"]}"]')
+    button.hover()
+    assert page.locator(f'.map [data-target="cell-{target["id"]}"].highlight').count() == 1
+    page.mouse.move(0, 0)
+    assert not page.locator('.map .highlight').count()
     assert "Siegchance 95 %" in button.locator("..").inner_text()
     button.click()
     assert "Nicht möglich" not in page.locator(".forecast").inner_text()
@@ -428,7 +434,7 @@ def ruins(page):
     click(page, "scores")
     assert "Ruine I" in page.locator("dialog").inner_text()
     click(page, "close")
-    assert page.locator('.main-actions [data-do=attack]').is_disabled()
+    assert not page.locator('.main-actions [data-do=attack]').count()
     assert page.locator('.main-actions [data-do=move]').is_enabled()
 
 
@@ -444,8 +450,8 @@ def siege(page):
     d["bag"]["food"] = 10
     a["pos"] = next(i for i in g["vertices"][d["home"]]["cells"] if i != d["pos"])
     load_state(page, g)
-    click(page, "attack")
-    assert "Siegchance" in page.locator('dialog [data-do=siege]').locator("..").inner_text()
+    click(page, "move")
+    assert "Siegchance" in page.locator('.hero-panel [data-do=siege]').locator("..").inner_text()
     click(page, "siege")
     click(page, "pick")
     assert "Bei Niederlage" in page.locator(".forecast").inner_text()
@@ -545,7 +551,6 @@ def solo_bonuses(page):
     for edge in edges[:3]:
         g["roads"][edge]["owner"]=0
     load_state(page, g)
-    click(page, "build")
     click(page, "road")
     page.locator(f'.map [data-do=pick][data-key="{edges[3]}"]').click()
     command(page, "road")
@@ -799,7 +804,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.13 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.14 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

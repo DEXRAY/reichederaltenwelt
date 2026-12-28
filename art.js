@@ -330,7 +330,7 @@ const Art = (() => {
         ${c.cleared ? '<use href="#hex" fill="#18202c" opacity=".52"/><text fill="white" y="12" font-size="36" text-anchor="middle">✓</text>' : ''}
         ${available ? '<use href="#hex" transform="scale(.93)" fill="none" stroke="#fff491" stroke-width="5"/>' : ''}
         ${mode === 'move' && !available && p.pos !== c.id ? '<use href="#hex" fill="#0b182c" opacity=".55"/>' : ''}
-        <use href="#hex" class="glow" fill="transparent"/>`;
+        <use href="#hex" class="glow" fill="transparent" data-target="cell-${c.id}"/>`;
         const content =
           game && !g.setup && (!mode || available)
             ? interactive('cell', c.id, label + (c.roll ? ' · ' + c.roll : ''), body)
@@ -404,6 +404,8 @@ const Art = (() => {
             `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ffe14644" stroke="#fff38d" stroke-width="3"/>` +
               body,
           );
+        if (mode === 'move' && g.homes.includes(k))
+          return body + `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`;
         return !game || g.setup || mode ? body : interactive('town', k, label, body);
       })
       .join('');

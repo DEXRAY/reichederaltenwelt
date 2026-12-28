@@ -868,6 +868,7 @@
     recruit: 'Rekrutieren',
   };
   const used = (type) => player().used.includes(type);
+  const heroDone = () => used('move') && used('attack');
   function points(score) {
     return Object.entries(score.parts)
       .filter(([, n]) => n)
@@ -986,9 +987,14 @@
     const p = player(),
       scores = W.scores(game);
     const race = W.races[p.race];
+    const roadHint = !p.bag.wood
+      ? 'Du benötigst 1 Holz.'
+      : !W.roads(game, p).length
+        ? 'Keine freie Straßenkante.'
+        : '';
     const actions = [
       ['move', 'move', 'Held ziehen'],
-      ['attack', 'swords', 'Angreifen'],
+      ['road', 'road', 'Straße bauen'],
       ['build', 'build', 'Bauen'],
       ['recruit', 'shield', 'Rekrutieren'],
       ['spell', 'magic', 'Zaubern'],
@@ -1009,7 +1015,7 @@
             <div><h2>${name(p)}</h2><small>${race.name}</small></div>
             ${btn('scores', icon('crown') + scores[p.id].total + '/' + game.target, '', 'score', false, 'Ruhm und Rangliste')}
           </div>
-          ${status(p)}
+          ${mode === 'move' ? '' : status(p)}
           ${
             net && !p.ap
               ? endPanel(p)
@@ -1023,7 +1029,25 @@
             </div>
             <h3>${line}1 Aktionspunkt${line}</h3>
             <div class="actions main-actions">
-              ${actions.map(([key, id, label]) => btn(key, icon(used(key) ? 'check' : id) + label, '', '', used(key) || (['move', 'attack'].includes(key) && p.effects.roots))).join('')}
+              ${actions
+                .map(([key, id, label]) => {
+                  const done = key === 'move' ? heroDone() : used(key);
+                  const reason =
+                    key === 'road'
+                      ? roadHint
+                      : key === 'move' && p.effects.roots
+                        ? 'Held ist verwurzelt.'
+                        : '';
+                  return btn(
+                    key,
+                    icon(done ? 'check' : id) + label,
+                    '',
+                    '',
+                    done || reason,
+                    !done && reason ? label + ' · ' + reason : '',
+                  );
+                })
+                .join('')}
             </div>
             ${btn('pass', icon('pass') + (net ? 'Runde beenden' : 'Runde passen'), '', 'pass')}
           `
@@ -1139,11 +1163,8 @@
     if (mode && innerWidth <= 850) document.querySelector('.atlas').scrollIntoView({ block: 'nearest' });
   }
   function instructions() {
+    if (mode === 'move') return heroPanel();
     const data = {
-      move: [
-        'Held ziehen',
-        'Wähle ein helles Feld für deinen Helden und seine Armee. Ruinen und der Drache starten ein Abenteuer. Ein fremder Held löst einen Kampf aus.',
-      ],
       road: ['Straße bauen', 'Wähle eine goldene Kante. Eine Straße kostet 1 Holz und 1 Aktion.'],
       village: [
         'Dorf gründen',
@@ -1360,7 +1381,30 @@
     const { chance, victory, defeat } = W.forecast(game, player(), other, key);
     return `${odds(chance)}<br>Ø eigene Verluste · bei&nbsp;Sieg&nbsp;${expected(victory, 'ours')} · bei&nbsp;Niederlage&nbsp;${expected(defeat, 'ours')}`;
   }
-  function attack() {
+  function heroPanel() {
+    const p = player();
+    const hint = used('move')
+      ? 'Bereits gezogen. Wähle ein Angriffsziel.'
+      : 'Wähle ein helles Feld zum Ziehen.';
+    return `<div class="hero-panel">
+      <div class="hero-heading"><strong>${W.races[p.race].hero} · Stufe ${W.level(p)}</strong>${btn('cancel', 'Zurück')}</div>
+      <p class="stat">${terms.Kampfkraft} ${W.strength(p)} · ${icon('move')} ${W.speed(p)} · ${p.ap} AP</p>
+      <p>${W.armyText(p.army, p)}</p>
+      ${muted(hint)}
+      <h3>${icon('swords')} Angriffsziele</h3>
+      ${used('attack') ? muted('Angriff bereits genutzt.') : attackTargets()}
+    </div>`;
+  }
+  function markTarget(event) {
+    const target = event.target.closest('.hero-panel .row');
+    if (!target) return;
+    const button = target.querySelector('button');
+    const marker = app.querySelector(`.map [data-target="${button.dataset.do}-${button.dataset.key}"]`);
+    marker?.classList.toggle('highlight', event.type === 'mouseover' || event.type === 'focusin');
+  }
+  for (const event of ['mouseover', 'mouseout', 'focusin', 'focusout'])
+    app.addEventListener(event, markTarget);
+  function attackTargets() {
     const p = player();
     const range = W.reach(game, p, true);
     const targets = game.players
@@ -1391,18 +1435,14 @@
         return row(
           'Hauptstadt von ' + name(game.players[t.owner]),
           targetInfo(game.players[t.control], key),
-          btn('siege', 'Belagern'),
+          btn('siege', 'Belagern', key),
         );
       })
       .join('');
-    modal(
-      'Angreifen',
-      `<p>Deine Armee · ${W.size(p)} Einh. · Stärke ${W.strength(p)}</p>
+    return `
       ${sites || sieges || targets ? stack(sites + sieges + targets) : muted('Kein Abenteuer in Reichweite. Ziehe näher an eine Ruine oder den Drachenhort heran.')}
       ${!W.siegeReady(game, p) && game.players.length > 1 ? muted('Für fremde Hauptstädte brauchst du 2 eigene Siedlungen und mindestens einen Bogenschützen, Ritter oder Kampfmagier. Die eigene Hauptstadt kannst du jederzeit zurückerobern.') : ''}
-      ${sieges || game.players.length === 1 ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`,
-      true,
-    );
+      ${sieges || game.players.length === 1 ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`;
   }
   function battlePreview({ chance, victory, defeat }) {
     const line = (label, result) =>
@@ -1482,7 +1522,7 @@
           btn('profile', 'Details', other.id),
         ) +
         (other === p
-          ? btn('move', 'Held ziehen', '', 'primary', used('move') || p.effects.roots)
+          ? btn('move', 'Held ziehen', '', 'primary', heroDone() || p.effects.roots)
           : muted(used('attack') ? 'Angriff bereits genutzt.' : 'Außer Reichweite.'));
     else if (needs.length) body = row('Voraussetzungen für den Angriff', needs.join(' · '));
     else if (can)
@@ -1530,17 +1570,12 @@
       balance(W.goods) +
         stack(
           row(
-            'Straße',
-            `1 Kante · ${cost({ wood: 1 })} · 1 AP<br>Fremde Straßen sperren beide Eckpunkte.`,
-            btn('road', 'Planen', '', '', used('road') || !p.bag.wood || !W.roads(game, p).length),
-          ) +
-            row(
-              terms.Dorf,
-              cost(villagePrice) +
-                '<br>Mindestens zwei Straßen Abstand. Höchstens zwei Siedlungen um dieselbe Kreuzung.' +
-                (canSettle ? '' : '<br>Kein freier Bauplatz an deinem Straßennetz.'),
-              btn('village', 'Gründen', '', '', used('village') || !canSettle || !W.enough(p, villagePrice)),
-            ),
+            terms.Dorf,
+            cost(villagePrice) +
+              '<br>Mindestens zwei Straßen Abstand. Höchstens zwei Siedlungen um dieselbe Kreuzung.' +
+              (canSettle ? '' : '<br>Kein freier Bauplatz an deinem Straßennetz.'),
+            btn('village', 'Gründen', '', '', used('village') || !canSettle || !W.enough(p, villagePrice)),
+          ),
         ) +
         '<h3>Ausbau und Gebäude</h3>' +
         stack(W.towns(game, p).map(townRow).join('')),
@@ -1707,7 +1742,7 @@
     }
     modal(
       'Rekrutieren',
-      balance() +
+      balance(Object.assign({}, ...W.units.map((_, i) => W.recruitCost(p, i)))) +
         muted(
           'Wähle eine oder mehrere Truppenarten für 1 AP. Ritter und Kampfmagier zählen beim Unterhalt doppelt.' +
             (p.race === 3 ? ' Orks erhalten pro Aktion 1 Miliz zusätzlich.' : ''),
@@ -2027,7 +2062,7 @@
         ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 1 Gold und 2 ' + resourceName(r.mana))).join('')}
         <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
         <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Ernte und Bewegung.</p>
-        <p>Der Helm markiert den Helden samt Armee. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
+        <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und die Angriffsziele. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
         <p>Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten nur in den markierten Ruinen.</p>
         ${Object.entries(W.monsterThemes)
           .map(([id, t]) =>
@@ -2162,9 +2197,6 @@
       case 'aim':
         aim(key);
         break;
-      case 'attack':
-        attack();
-        break;
       case 'trade':
         trade();
         break;
@@ -2211,7 +2243,7 @@
         setMode(act);
         break;
       case 'move':
-        if (used('move')) return;
+        if (heroDone()) return;
         if (p.effects.roots)
           modal(
             'Wurzeln',

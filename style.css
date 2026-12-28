@@ -2459,3 +2459,11 @@ dialog.overview {
   .exchange:has([name^=second]) select:first-of-type {grid-column:span 2}
   .exchange:has([name^=second]) select:last-of-type {grid-column:span 3}
 }
+
+.hero-heading {display:flex;align-items:center;justify-content:space-between;gap:.45em;color:var(--gold)}
+.hero-panel {margin-top:.7em}
+.hero-panel p {margin:.4em 0}
+.hero-panel .row {display:grid;grid-template-columns:minmax(0,1fr);gap:.4em;padding:.6em}
+.hero-panel button {padding:.35em .6em}
+.hero-panel .row:hover,.hero-panel .row:focus-within {border-color:var(--gold)}
+.map [data-target].highlight {fill:#ff742b66;stroke:#ff592f;stroke-width:7;filter:drop-shadow(0 0 5px #ffe997)}

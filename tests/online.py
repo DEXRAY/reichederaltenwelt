@@ -247,7 +247,6 @@ def contested_road(host, guest):
     click(host, "online-resume")
     expect(host.locator(".open-turns")).to_have_text("Noch am Zug · Alrik, Johana", timeout=25000)
     for page, edge in zip([host, guest], edges):
-        click(page, "build")
         click(page, "road")
         page.locator(f'[data-do=pick][data-key="{edge}"]').click()
     before = host_game(host)["players"][0]
