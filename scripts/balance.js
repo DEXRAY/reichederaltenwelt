@@ -18,7 +18,7 @@ const needs = (cost, bag) => Object.keys(cost).filter((k) => cost[k] > bag[k]);
 function decide(g, p, opt) {
   const kind = opt.kind,
     bag = p.bag,
-    used = (t) => p.used.includes(t),
+    used = (t) => W.actionUsed(p, t),
     me = p.id;
   const siegePlan = kind === 'siege',
     rush = kind === 'rush' || siegePlan,
@@ -246,7 +246,7 @@ function decide(g, p, opt) {
         );
     }
   }
-  if (opt.roads !== false && !used('road') && !used('village')) {
+  if (opt.roads !== false && !used('road')) {
     const c = extension(g, p, opt.weights);
     if (c)
       add(

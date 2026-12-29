@@ -817,7 +817,7 @@
       body,
       esc(JSON.stringify(net ? { ...cmd, intent: Room.intent(game, cmd) } : cmd)),
       cls,
-      disabled || blocked(cmd.type) || player().used.includes(W.actionType(game, cmd)),
+      disabled || blocked(cmd.type) || used(W.actionType(game, cmd)),
     );
   const stack = (html) => `<div class="stack">${html}</div>`;
   const row = (heading, detail, action = '') =>
@@ -867,8 +867,7 @@
     spell: 'Zaubern',
     recruit: 'Rekrutieren',
   };
-  const used = (type) => player().used.includes(type);
-  const heroDone = () => used('move') && used('attack');
+  const used = (type) => W.actionUsed(player(), type);
   function points(score) {
     return Object.entries(score.parts)
       .filter(([, n]) => n)
@@ -1026,7 +1025,7 @@
             <div class="actions main-actions">
               ${actions
                 .map(([key, id, label]) => {
-                  const done = key === 'move' ? heroDone() : used(key);
+                  const done = used(key);
                   const reason = key === 'move' && p.effects.roots ? 'Held ist verwurzelt.' : '';
                   return btn(
                     key,
@@ -1337,7 +1336,7 @@
           ) +
           row('Aktive Zauber', activeMagic(p)),
       )}
-      ${p === player() ? btn('move', icon('move') + 'Held ziehen', '', 'primary') : ''}`,
+      ${p === player() ? btn('move', icon('move') + 'Held ziehen', '', 'primary', used('move') || p.effects.roots) : ''}`,
     );
   }
   function storageWarningText(p) {
@@ -1373,16 +1372,13 @@
   }
   function heroPanel() {
     const p = player();
-    const hint = used('move')
-      ? 'Bereits gezogen. Wähle ein Angriffsziel.'
-      : 'Wähle ein helles Feld zum Ziehen.';
     return `<div class="hero-panel">
       <div class="hero-heading"><strong>${W.races[p.race].hero} · Stufe ${W.level(p)}</strong>${btn('cancel', 'Zurück')}</div>
       <p class="stat">${terms.Kampfkraft} ${W.strength(p)} · ${icon('move')} ${W.speed(p)} · ${p.ap} AP</p>
       <p>${W.armyText(p.army, p)}</p>
-      ${muted(hint)}
+      ${muted('Wähle ein helles Feld oder ein Angriffsziel. Pro Runde hast du eine Heldenaktion.')}
       <h3>${icon('swords')} Angriffsziele</h3>
-      ${used('attack') ? muted('Angriff bereits genutzt.') : attackTargets()}
+      ${attackTargets()}
     </div>`;
   }
   function markTarget(event) {
@@ -1497,7 +1493,7 @@
     const needs = site && (!other || other === p) ? W.expeditionNeeds(p.army, site.rank, game.round) : [];
     const details = site
       ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp} EP · ${site.gold} ${terms.Gold}</p>` +
-        muted('Nur bei Sieg betrittst du das Feld. Dein Held bleibt beweglich.')
+        muted('Nur bei Sieg betrittst du das Feld. Der Angriff verbraucht deine Heldenaktion.')
       : c.roll
         ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${c.type === 'mana' ? muted(manaNote(p)) : ''}`
         : muted('Abenteuer bereits abgeschlossen.');
@@ -1512,8 +1508,8 @@
           btn('profile', 'Details', other.id),
         ) +
         (other === p
-          ? btn('move', 'Held ziehen', '', 'primary', heroDone() || p.effects.roots)
-          : muted(used('attack') ? 'Angriff bereits genutzt.' : 'Außer Reichweite.'));
+          ? btn('move', 'Held ziehen', '', 'primary', used('move') || p.effects.roots)
+          : muted(used('attack') ? 'Heldenaktion bereits genutzt.' : 'Außer Reichweite.'));
     else if (needs.length) body = row('Voraussetzungen für den Angriff', needs.join(' · '));
     else if (can)
       body =
@@ -1522,7 +1518,7 @@
     else
       body = muted(
         used(site ? 'attack' : 'move')
-          ? 'Diese Aktion ist bereits verbraucht.'
+          ? 'Heldenaktion bereits genutzt.'
           : 'Außer Reichweite. ' +
               W.speed(p) +
               ' Bewegung pro Aktion, Gebirge kosten für Nichtzwerge 2 Schritte.',
@@ -1563,14 +1559,14 @@
     const price = W.costs[next];
     const reason =
       price &&
-      (used('upgrade') ? 'Ausbau in diesem Zug bereits genutzt.' : W.upgradeProblem(game, p, key, next));
+      (used('upgrade') ? 'Bauaktion in dieser Runde bereits genutzt.' : W.upgradeProblem(game, p, key, next));
     const upgrade = price
       ? command({ type: 'upgrade', key }, 'Ausbauen', !!reason || !W.enough(p, price), '')
       : '';
     return `<div class="construction">
       ${price ? `<small class="upgrade-info"><span>Ausbau zu ${terms[W.tier[next]]} · +2 Bauplätze · +1 ${terms.Ruhm}</span><span>${cost(price)}</span></small>` : ''}
       ${reason ? `<small class="short">${reason}</small>` : ''}
-      <div class="build-actions">${upgrade}${btn('building', 'Gebäude', key)}</div>
+      <div class="build-actions">${upgrade}${btn('building', 'Gebäude', key, '', used('build'))}</div>
     </div>`;
   }
   function planRoad() {
@@ -1676,7 +1672,7 @@
       ${muted('Gebäude · ' + (buildingNames(t) || 'Keine'))}
       ${mine ? balance(W.goods) + construction(key) + towerUpgrade(key) : ''}
       ${W.sieges(game, p).includes(key) ? battle(p, game.players[t.control], key) : ''}
-      ${mine ? btn('build', icon('back') + 'Bauübersicht') : ''}`,
+      ${mine ? btn('build', icon('back') + 'Bauübersicht', '', '', used('build')) : ''}`,
     );
   }
   function building(key) {
@@ -1870,7 +1866,7 @@
               symbols(
                 'Turm I im Gebäudemenü bauen. In der Siedlungsverwaltung ausbauen. Stufe II benötigt eine Stadt und zwei eigene Siedlungen, III eine Metropole und drei. Der erste Turm III bringt 2 Ruhm.',
               ),
-            ) + btn('build', 'Zu den Siedlungen')
+            ) + btn('build', 'Zu den Siedlungen', '', '', used('build'))
           : ''),
     );
   }
@@ -2053,7 +2049,7 @@
       ${chapter(
         'Runden und Hotseat',
         `
-        <p>Jeder kann pro Runde zwei unterschiedliche Aktionen nacheinander ausführen. Jede kostet 1 Aktionspunkt (AP). Im Hotseat wechselt der Zug dann zum nächsten Spieler. Straßenbau, Dorfgründung, Ausbau und Gebäude sind eigene Aktionen. Jeder Kampf zählt als Angriff, auch über die Karte. Im Solomodus beginnst du nach der Rundenübersicht direkt deinen nächsten Zug. Passen beendet alle eigenen Aktionen dieser Runde.</p>
+        <p>Jeder kann pro Runde zwei unterschiedliche Aktionen nacheinander ausführen. Jede kostet 1 Aktionspunkt (AP). Im Hotseat wechselt der Zug dann zum nächsten Spieler. Pro Runde hast du eine Heldenaktion und eine Bauaktion. Du kannst entweder ziehen oder angreifen, auch bei einer Belagerung. Für die Bauaktion wählst du zwischen Dorfgründung, Siedlungsausbau, Gebäudebau und Magierturmausbau. Straßenbau ist eine eigene Aktion. Im Solomodus beginnst du nach der Rundenübersicht direkt deinen nächsten Zug. Passen beendet alle eigenen Aktionen dieser Runde.</p>
         <p>Haben alle gepasst oder keine AP mehr, folgen Unterhalt und Siegprüfung. Die Reihenfolge bleibt gleich. Die neue Runde beginnt mit der Produktion. Der Spielstand wird nach jeder Aktion lokal gespeichert, sofern der Browser es erlaubt.</p>`,
       )}
       ${chapter(
@@ -2097,7 +2093,7 @@
         ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 1 Gold und 2 ' + resourceName(r.mana))).join('')}
         <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
         <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Ernte und Bewegung.</p>
-        <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und die Angriffsziele. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Ein Angriff verbraucht eine Angriffsaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Du kannst im selben Zug noch ziehen, falls die Bewegungsaktion frei ist.</p>
+        <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und die Angriffsziele. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Auch ein erfolgloser Angriff verbraucht die Heldenaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Erst nächste Runde kannst du wieder ziehen oder angreifen.</p>
         <p>Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten nur in den markierten Ruinen.</p>
         ${Object.entries(W.monsterThemes)
           .map(([id, t]) =>
@@ -2280,7 +2276,7 @@
         setMode(act);
         break;
       case 'move':
-        if (heroDone()) return;
+        if (used('move')) return;
         if (p.effects.roots)
           modal(
             'Wurzeln',

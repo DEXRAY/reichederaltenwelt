@@ -32,8 +32,7 @@ const Computer = ((W) => {
           return weight * (known.has(i) ? 0.38 : 1) * (c.roll ? 1 + (6 - Math.abs(7 - c.roll)) / 10 : 0);
         }),
       );
-    const sites = W.sites(g, p);
-    const ready = maxBy(sites, score);
+    const ready = !W.actionUsed(p, 'build') && maxBy(W.sites(g, p), score);
     if (ready) return { type: 'village', key: ready };
     const roads = W.roads(g, p);
     const choices = [];
@@ -118,7 +117,7 @@ const Computer = ((W) => {
     if (g.setup) return placement(g, random);
     const easy = p.computer === 'easy',
       hard = p.computer === 'hard';
-    const used = (type) => p.used.includes(type);
+    const used = (type) => W.actionUsed(p, type);
     const { bag, tech, race } = p;
     const supply = W.supply(p);
     const harvests = W.harvests(g, p);

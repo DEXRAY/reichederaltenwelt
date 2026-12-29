@@ -12,7 +12,7 @@ Klickt vor dem Start auf den Schild neben dem Spielernamen. Wählt eine der sech
 
 1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
 2. Wählt **Partie starten**. Das Los bestimmt den Startplatz in der Reihenfolge. Wählt reihum einen goldenen Eckpunkt und daran eine freie Straße. Bestätigt beides gemeinsam. Das erste Dorf wird zur Hauptstadt. Nur Hauptstädte tragen ein Fähnchen. Haus und Zahl 1 stehen für ein Dorf, das Stadttor mit 2 für eine Stadt und die Burg mit 3 für eine Metropole. Der Held beginnt auf einem möglichst nahen freien Feld ohne Gegner. Der letzte Spieler gründet sofort das zweite Dorf mit Straße, dann geht es in umgekehrter Reihenfolge zurück. Das zweite Dorf braucht keine Verbindung zur Hauptstadt. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Auch im Solospiel setzt du zweimal.
-3. In Runde 1 beginnt der ausgeloste Spieler. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Straßenbau, Dorfgründung, Siedlungsausbau und Gebäudebau sind jeweils eigene Aktionen. Jede Straße kostet 1 Holz und eine Aktion. Hast du beim Bauen dein letztes Holz ausgegeben, kannst du über „Straße bauen“ noch Holz ernten oder ertauschen, sofern diese kostenlosen Aktionen verfügbar sind. Fremde Straßen oder Siedlungen sperren den gemeinsamen Eckpunkt für deine Straße. Damit könnt ihr einander den Weg abschneiden. Das gilt auch für beide kostenlosen Startstraßen.
+3. In Runde 1 beginnt der ausgeloste Spieler. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Pro Runde darf jeder einmal ziehen oder angreifen und höchstens eine Bauaktion ausführen. Dorfgründung, Siedlungsausbau, Gebäudebau und Magierturmausbau teilen sich die Bauaktion. Der Straßenbau zählt separat. Jede Straße kostet 1 Holz und eine Aktion. Hast du beim Bauen dein letztes Holz ausgegeben, kannst du über „Straße bauen“ noch Holz ernten oder ertauschen, sofern diese kostenlosen Aktionen verfügbar sind. Fremde Straßen oder Siedlungen sperren den gemeinsamen Eckpunkt für deine Straße. Damit könnt ihr einander den Weg abschneiden. Das gilt auch für beide kostenlosen Startstraßen.
 4. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Wer die Ernte auslässt, erntet beim Zugende automatisch die erschlossene Sorte mit dem niedrigsten Lagerbestand. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
 5. **Frühestens am Ende von Runde 10** kann ein Reich gewinnen, auch mit einem kleineren Ruhmziel. Solo genügt es, das Ziel zu erreichen. Im Mehrspielermodus muss dein Reich außerdem allein führen. Ein Militärsieg erfordert die Kontrolle über mehr als die Hälfte aller Hauptstädte an drei aufeinanderfolgenden Rundenenden im Duell oder an zwei bei drei bis sechs Spielern. Solo gibt es keinen Militärsieg.
 
@@ -98,7 +98,7 @@ Der Manakreis verbindet Licht (weiß), Arkan (blau), Schatten (violett), Feuer (
 | II | Turm II | Turm III |
 | III | Turm III | Gesperrt |
 
-Das Zaubermenü zeigt die für das Volk nötige Turmstufe an. Es zählt der höchste eigene Turm. Baue Stufe I als Gebäude und öffne danach die Siedlung für den Ausbau. Jede Stufe kostet eine Gebäudeaktion. Der Turm belegt immer nur einen Bauplatz.
+Das Zaubermenü zeigt die für das Volk nötige Turmstufe an. Es zählt der höchste eigene Turm. Baue Stufe I als Gebäude und öffne danach die Siedlung für den Ausbau. Jede Stufe kostet die Bauaktion dieser Runde. Der Turm belegt immer nur einen Bauplatz.
 
 | Turm | Standort und Reich | Kosten dieser Stufe | Ertrag |
 | --- | --- | --- | --- |
@@ -134,7 +134,7 @@ Jede angefangene Gruppe aus drei Einheiten braucht am Rundenende 1 Nahrung. Ritt
 
 Zieht dein Held auf ein freies Ressourcenfeld, erhältst du **2 Einheiten** des dortigen Rohstoffs oder Manas. Nur das Zielfeld gibt einen Ertrag. Das Minilog zeigt ihn unter „Bewegung“ an.
 
-Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Du kannst direkt weiterziehen, wenn dir ein Aktionspunkt und die Bewegungsaktion bleiben.
+Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Bewegung, Angriff und Belagerung teilen sich eine Heldenaktion. Nach einem Sieg oder einer Niederlage kannst du erst in der nächsten Runde wieder ziehen oder angreifen.
 
 | Ziel | Ab Runde | Einheiten insgesamt | Davon Bogenschützen, Ritter oder Kampfmagier | Darunter Ritter oder Kampfmagier | Ruhm |
 | --- | ---: | ---: | ---: | ---: | ---: |

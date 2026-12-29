@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.16';
+  const version = '1.17';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const reignLength = (count) => (count === 2 ? 3 : 2);
@@ -965,8 +965,18 @@ const World = (() => {
       return 'attack';
     return cmd.type;
   }
+  // Keep the specific action in the turn log, but spend the shared action for the round.
+  function actionGroup(type) {
+    if (['move', 'attack', 'siege'].includes(type)) return 'move';
+    if (['village', 'upgrade', 'building', 'tower'].includes(type)) return 'build';
+    return type;
+  }
+  function actionUsed(p, type) {
+    const group = actionGroup(type);
+    return p.used.some((previous) => actionGroup(previous) === group);
+  }
   function reach(g, p, includeLocked = false) {
-    if (p.pos == null || p.effects.roots) return [];
+    if (p.pos == null || p.effects.roots || actionUsed(p, 'move')) return [];
     const queue = [p.pos],
       costs = { [p.pos]: 0 };
     while (queue.length) {
@@ -986,15 +996,14 @@ const World = (() => {
         const site = encounter(g.cells[i]);
         if (!includeLocked && site && !occupant && expeditionNeeds(p.army, site.rank, g.round).length)
           return false;
-        if (i === p.pos && !site) return false;
-        return !p.used.includes(occupant || site ? 'attack' : 'move');
+        return i !== p.pos || !!site;
       });
   }
   function siegeReady(g, p) {
     return towns(g, p).length >= 2 && p.army.slice(2).some(Boolean);
   }
   function sieges(g, p) {
-    if (p.used.includes('attack')) return [];
+    if (actionUsed(p, 'move')) return [];
     const ready = siegeReady(g, p);
     return g.homes.filter(
       (k) =>
@@ -1538,7 +1547,7 @@ const World = (() => {
     check(!p.done, 'Du hast diese Runde bereits beendet.');
     check(p.ap > 0 || (g.online && (type === 'harvest' || type === 'pass')), 'Keine Aktionspunkte mehr.');
     const action = actionType(g, cmd);
-    check(!p.used.includes(action), 'Diese Aktion hast du in diesem Zug bereits genutzt.');
+    check(!actionUsed(p, action), 'Diese Aktion hast du in diesem Zug bereits genutzt.');
     switch (type) {
       case 'harvest':
         message = harvest(g, p, key, random);
@@ -1769,6 +1778,7 @@ const World = (() => {
     scores,
     restore,
     actionType,
+    actionUsed,
     advantage,
     penalty,
     size,

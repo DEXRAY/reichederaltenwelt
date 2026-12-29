@@ -235,6 +235,24 @@ test('stale destination cannot turn a move into a fight, confirmed combat is rol
   assert.deepEqual(restored, before);
 });
 
+test('host enforces shared hero and build actions even after reconnect', () => {
+  const room = game();
+  const [host, other] = room.game.players;
+  const key = other.home;
+  other.bag.stone = 4;
+  play(room, guest, act('building', { key, item: 'market' }));
+  const index = room.game.vertices[host.home].cells.find((i) => i !== host.pos);
+  Object.assign(room.game.cells[index], { type: 'wood', roll: 5, rank: undefined });
+  const move = (g, index) => act('move', { index, intent: Room.intent(g, { type: 'move', index }) });
+  play(room, null, move(room.game, index));
+  const restored = JSON.parse(JSON.stringify(room));
+  const before = structuredClone(restored.game);
+  const target = restored.game.players[1].pos;
+  assert.match(request(restored, null, move(restored.game, target)).error, /bereits genutzt/);
+  assert.match(request(restored, guest, act('upgrade', { key })).error, /bereits genutzt/);
+  assert.deepEqual(restored.game, before);
+});
+
 test('only the recipient can accept a trade, and stocks are checked again at acceptance', () => {
   const room = game();
   const offer = act('trade', { partner: '0', give: 'gold', amount: 2, take: 'wood', receive: 1 });

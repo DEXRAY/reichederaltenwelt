@@ -183,3 +183,25 @@ test('hard computer combines surplus goods at market level three and protects up
   assert.equal(cpu.bag.food, W.supply(cpu));
   assert.equal(cpu.bag.gold, 2);
 });
+
+test('all computer levels respect shared actions even with resources and a favorable siege', () => {
+  for (const level of Object.keys(W.difficulties)) {
+    const g = local(bot(level, 3));
+    const [enemy, cpu] = g.players;
+    g.active = cpu.id;
+    cpu.ap = 1;
+    cpu.army = [2, 2, 4, 1, 1];
+    cpu.pos = g.vertices[enemy.home].cells.find((i) => i !== enemy.pos);
+    for (const key of Object.keys(W.goods)) cpu.bag[key] = 10;
+    assert.ok(W.sieges(g, cpu).includes(enemy.home));
+    for (const first of ['move', 'attack', 'village', 'upgrade', 'building']) {
+      cpu.used = ['harvest', 'trade', first];
+      const random = rng(100);
+      for (let i = 0; i < 10; i++) {
+        const cmd = Computer.choose(g, random);
+        assert.equal(W.actionUsed(cpu, W.actionType(g, cmd)), false);
+        W.act(structuredClone(g), cmd, random);
+      }
+    }
+  }
+});

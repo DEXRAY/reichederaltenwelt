@@ -279,7 +279,7 @@ test('one road per action and turn, then a different construction is legal', () 
   assert.equal(W.scores(g)[0].total, 3);
 });
 
-test('a building, tower, settlement or upgrade leaves road construction available as the second action', () => {
+test('every construction spends the shared build action but still permits a road', () => {
   for (const type of ['building', 'tower', 'village', 'upgrade']) {
     const g = game();
     const [p] = g.players;
@@ -296,6 +296,12 @@ test('a building, tower, settlement or upgrade leaves road construction availabl
     }
     play(g, { type, key, ...(type === 'building' ? { item: 'market' } : {}) });
     assert.equal(p.ap, 1);
+    assert.ok(W.actionUsed(p, 'build'));
+    const before = structuredClone(g);
+    for (const second of ['village', 'upgrade', 'building', 'tower']) {
+      assert.throws(() => play(g, { type: second, key: p.home, item: 'market' }), /bereits genutzt/);
+    }
+    assert.deepEqual(g, before);
     const edge = W.roads(g, p)[0];
     play(g, { type: 'road', edges: [edge] });
     assert.equal(g.roads[edge].owner, p.id);
@@ -648,7 +654,7 @@ test('monster previews agree with combat, survivors retain names and Orc glory u
   assert.equal(W.encounter(loaded.cells[index]), null);
 });
 
-test('ruin rewards and difficulty rise by rank, victory leaves the hero free to move', () => {
+test('ruin rewards and difficulty rise by rank, victory spends the hero action until next round', () => {
   const g = game(),
     [p] = g.players;
   const pos = p.pos;
@@ -667,14 +673,20 @@ test('ruin rewards and difficulty rise by rank, victory leaves the hero free to 
   assert.equal(p.xp, 2);
   assert.equal(p.pos, index);
   assert.equal(p.used[0], 'attack');
+  assert.deepEqual(W.reach(g, p), []);
+  assert.throws(() => play(g, { type: 'move', index: pos }), /bereits genutzt/);
+  assert.equal(p.ap, 1);
+  pass(g);
+  pass(g);
   assert.ok(W.reach(g, p).includes(pos));
   play(g, { type: 'move', index: pos });
+  pass(g);
   pass(g);
   play(g, { type: 'move', index });
   assert.equal(p.honors['Ruine I'], 1);
 });
 
-test('a failed expedition leaves survivors and the hero can move immediately or retry next round', () => {
+test('a failed expedition spends the hero action and allows a retry next round', () => {
   const g = game(),
     [p] = g.players;
   const origin = p.pos,
@@ -686,7 +698,8 @@ test('a failed expedition leaves survivors and the hero can move immediately or 
   const initial = W.size(W.encounter(c));
   play(g, { type: 'move', index }, high);
   assert.equal(p.pos, origin);
-  assert.ok(W.reach(g, p).length);
+  assert.deepEqual(W.reach(g, p), []);
+  assert.throws(() => play(g, { type: 'move', index: g.cells[origin].near[1] }), /bereits genutzt/);
   assert.ok(W.size(W.encounter(c)) < initial);
   assert.deepEqual(p.honors, {});
   pass(g);
@@ -789,6 +802,27 @@ test('combat moves the victor onto the target and retreats the opponent', () => 
   assert.ok(W.size(p) < 6);
 });
 
+test('movement rules out subsequent attacks and sieges, but not a construction', () => {
+  const g = game();
+  const [p, other] = g.players;
+  settlement(g, p);
+  p.army[3] = 3;
+  const [index, origin, enemy] = g.vertices[other.home].cells;
+  p.pos = origin;
+  other.pos = enemy;
+  Object.assign(g.cells[index], { type: 'wood', roll: 5, rank: undefined });
+  play(g, { type: 'move', index });
+  assert.equal(p.pos, index);
+  assert.deepEqual(W.sieges(g, p), []);
+  assert.deepEqual(W.reach(g, p, true), []);
+  const before = structuredClone(g);
+  assert.throws(() => play(g, { type: 'siege', key: other.home }), /bereits genutzt/);
+  assert.throws(() => play(g, { type: 'move', index: enemy }), /bereits genutzt/);
+  assert.deepEqual(g, before);
+  play(g, { type: 'building', key: p.home, item: 'market' });
+  assert.ok(g.vertices[p.home].town.build.includes('market'));
+});
+
 test('duel conquest needs a supply base, trained troops and three consecutive round endings', () => {
   const g = game(),
     [p, other] = g.players;
@@ -800,6 +834,8 @@ test('duel conquest needs a supply base, trained troops and three consecutive ro
   assert.throws(() => play(g, attack));
   p.army[3] = 3;
   play(g, { type: 'siege', key: other.home }, high);
+  assert.deepEqual(W.reach(g, p), []);
+  assert.throws(() => play(g, { type: 'move', index: g.cells[p.pos].near[0] }), /bereits genutzt/);
   assert.equal(W.control(g, p).length, 2);
   assert.equal(W.scores(g)[0].parts['Fremde Hauptstädte'], 3);
   pass(g);

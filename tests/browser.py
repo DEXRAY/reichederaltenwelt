@@ -286,6 +286,7 @@ def mixed_recruitment_and_movement(page):
     page.locator(f'.map [data-do=cell][data-key="{dest["id"]}"]').click()
     assert "Beim Betreten erhältst du 2 Holz" in page.locator("dialog").inner_text()
     command(page, "move")
+    assert page.locator('.main-actions [data-do=move]').is_disabled()
     assert state(page)["players"][0]["bag"]["wood"] == p["bag"]["wood"] + 2
     assert page.locator(".receipts li").filter(has_text="Bewegung · Wald").locator(".amount").inner_text() == "+2"
     load_state(page, original)
@@ -352,6 +353,7 @@ def road_after_build(page):
             command(page, "market")
         else:
             home.locator('[data-key*=upgrade]').click()
+        assert page.locator('.main-actions [data-do=build]').is_disabled()
         road = page.locator('.main-actions [data-do=road]')
         assert road.is_enabled() and state(page)["players"][0]["ap"] == 1
         road.click()
@@ -398,10 +400,11 @@ def build_menu(page):
     assert after["vertices"][key]["town"]["level"] == 3
     assert after["players"][0]["ap"] == 1
     assert all(after["players"][0]["bag"][k] == 0 for k in ("wood", "stone", "gold"))
-    click(page, "build")
-    assert entry.locator(".slots").inner_text() == "4 von 6 Bauplätzen frei"
-    assert not upgrade.count()
-    assert page.locator(".build-list [data-key*=upgrade]:enabled").count() == 0
+    assert page.locator('.main-actions [data-do=build]').is_disabled()
+    page.locator(f'.map [data-do=town][data-key="{key}"]').click()
+    assert page.locator("dialog .slots").inner_text() == "4 von 6 Bauplätzen frei"
+    assert page.locator("dialog [data-do=building]").is_disabled()
+    assert page.locator("dialog [data-do=build]").is_disabled()
     page.set_viewport_size(viewport)
     load_state(page, original)
 
@@ -430,7 +433,9 @@ def settlements(page):
     player = g["players"][0]
     cell = next(c for c in g["cells"] if c["points"][0] == player["home"])
     player["pos"] = cell["id"]
-    player["bag"].update(wood=6, food=6, stone=6)
+    player["bag"].update(wood=6, stone=6)
+    for participant in g["players"]:
+        participant["bag"]["food"] = 10  # Cover upkeep for both seats between founding and upgrade.
     cell["roll"] = 12
     corners = cell["points"][:4]
     for a, b in zip(corners, corners[1:]):
@@ -458,12 +463,20 @@ def settlements(page):
             badge = town.locator("circle").first.bounding_box()
             assert house["x"] + house["width"] / 2 < badge["x"]
             assert house["y"] + house["height"] / 3 < badge["y"]
+            assert page.locator('.main-actions [data-do=build]').is_disabled()
+            town.click()
+            assert page.locator('dialog [data-key*=upgrade]').is_disabled()
+            click(page, "close")
+            for _ in range(2):
+                click(page, "pass")
+                command(page, "pass")
+                click(page, "ready")
             click(page, "build")
             entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
             assert entry.locator(".slots").inner_text() == "2 von 2 Bauplätzen frei"
             entry.locator('[data-key*=upgrade]').click()
             assert state(page)["vertices"][key]["town"]["level"] == 2
-            click(page, "ready")
+            assert page.locator('.main-actions [data-do=build]').is_disabled()
     page.mouse.click(roll["x"] + roll["width"] / 2, roll["y"] + roll["height"] / 2)
     assert "Produktion bei 12" in page.locator("dialog").inner_text()
     load_state(page, original)
@@ -518,7 +531,7 @@ def ruins(page):
     assert "Ruine I" in page.locator("dialog").inner_text()
     click(page, "close")
     assert not page.locator('.main-actions [data-do=attack]').count()
-    assert page.locator('.main-actions [data-do=move]').is_enabled()
+    assert page.locator('.main-actions [data-do=move]').is_disabled()
 
 
 def siege(page):
@@ -887,7 +900,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.16 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.17 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
