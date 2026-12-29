@@ -168,7 +168,7 @@ test('computer accepts only a storable net gain from a shortage against a surplu
 });
 test('food for army upkeep stays reserved even when a trade passes the average test', () => {
   const { g, cpu, offer } = tradingPartners();
-  cpu.army = [13, 0, 0, 0, 0];
+  cpu.army = [13, 0, 0, 0];
   assert.equal(W.supply(cpu), 5);
   assert.throws(() => W.act(g, offer), /Armee braucht/);
   W.act(g, { ...offer, receive: 1 });

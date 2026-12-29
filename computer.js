@@ -183,15 +183,15 @@ const Computer = ((W) => {
     }
     const limits = W.recruitment(g, p);
     if (W.size(p) < 10 || invader) {
-      for (const i of [3, 4, 2, 1, 0]) {
+      for (const i of W.strongestFirst) {
         if (!limits[i].limit) continue;
         const costs = W.recruitCost(p, i);
         if (!easy && bag.food - (costs.food || 0) < supply) continue;
         const priority =
-          [38, 60, 97, 102, 102][i] +
+          [38, 97, 102, 102][i] +
           (invader ? 64 : 0) +
           (race === 3 ? 10 : 0) +
-          (hard && i >= 2 && p.army[2] < 3 ? 28 : 0);
+          (hard && i >= 1 && p.army[1] < 3 ? 28 : 0);
         plan(priority, { type: 'recruit', index: i, count: 1 }, costs);
       }
     }
@@ -240,7 +240,6 @@ const Computer = ((W) => {
       for (const c of g.cells) {
         const site = W.encounter(c);
         if (!site || opponents.some((o) => o.pos === c.id)) continue;
-        if (W.expeditionNeeds(p.army, site.rank, g.round).length) continue;
         const advantage = margin(site);
         if (reach.includes(c.id)) {
           if (advantage >= (easy ? -30 : 0)) move(144 + site.fame * 6, c.id);
@@ -248,21 +247,21 @@ const Computer = ((W) => {
         } else if (advantage >= 15) targets.push(c.id);
       }
       if (targets.length) march(race === 3 ? 127 : 88, targets);
-      if (hard && !occupied && W.siegeReady(g, p)) {
+      if (hard && !occupied) {
         const goals = g.homes.filter((k) => {
           const defender = g.vertices[k].town.control;
           return defender !== p.id && margin(g.players[defender], k) >= 15;
         });
         if (goals.length)
           march(
-            g.round >= 7 ? 145 : 65,
+            bag.food >= supply ? 145 : 65,
             goals.flatMap((k) => g.vertices[k].cells),
           );
       }
     }
     if (hard && opponents.length) {
       const scores = W.scores(g);
-      const rival = invader || maxBy(opponents, (o) => scores[o.id].total);
+      const rival = invader || maxBy(opponents, (o) => scores[o.id].total + o.dominion);
       if (rival.bag.gold && bag.gold < 4) spell(89, 'dark', 1, rival);
       if (W.size(rival)) {
         spell(127, 'blue', 3, rival);

@@ -14,7 +14,9 @@ Klickt vor dem Start auf den Schild neben dem Spielernamen. Wählt eine der sech
 2. Wählt **Partie starten**. Das Los bestimmt den Startplatz in der Reihenfolge. Wählt reihum einen goldenen Eckpunkt und daran eine freie Straße. Bestätigt beides gemeinsam. Das erste Dorf wird zur Hauptstadt. Nur Hauptstädte tragen ein Fähnchen. Haus und Zahl 1 stehen für ein Dorf, das Stadttor mit 2 für eine Stadt und die Burg mit 3 für eine Metropole. Der Held beginnt auf einem möglichst nahen freien Feld ohne Gegner. Der letzte Spieler gründet sofort das zweite Dorf mit Straße, dann geht es in umgekehrter Reihenfolge zurück. Das zweite Dorf braucht keine Verbindung zur Hauptstadt. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Auch im Solospiel setzt du zweimal.
 3. In Runde 1 beginnt der ausgeloste Spieler. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Pro Runde darf jeder einmal ziehen oder angreifen und höchstens eine Bauaktion ausführen. Dorfgründung, Siedlungsausbau, Gebäudebau und Magierturmausbau teilen sich die Bauaktion. Der Straßenbau zählt separat. Jede Straße kostet 1 Holz und eine Aktion. Hast du beim Bauen dein letztes Holz ausgegeben, kannst du über „Straße bauen“ noch Holz ernten oder ertauschen, sofern diese kostenlosen Aktionen verfügbar sind. Fremde Straßen oder Siedlungen sperren den gemeinsamen Eckpunkt für deine Straße. Damit könnt ihr einander den Weg abschneiden. Das gilt auch für beide kostenlosen Startstraßen.
 4. Pro Zug könnt ihr zusätzlich einmal kostenlos ernten und einmal kostenlos handeln. Wer die Ernte auslässt, erntet beim Zugende automatisch die erschlossene Sorte mit dem niedrigsten Lagerbestand. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
-5. **Frühestens am Ende von Runde 10** kann ein Reich gewinnen, auch mit einem kleineren Ruhmziel. Solo genügt es, das Ziel zu erreichen. Im Mehrspielermodus muss dein Reich außerdem allein führen. Ein Militärsieg erfordert die Kontrolle über mehr als die Hälfte aller Hauptstädte an drei aufeinanderfolgenden Rundenenden im Duell oder an zwei bei drei bis sechs Spielern. Solo gibt es keinen Militärsieg.
+5. **Am Ende jeder Runde** wird der Sieg geprüft. Solo genügt es, das Ruhmziel zu erreichen. Im Mehrspielermodus muss dein Reich für den Ruhmessieg außerdem allein führen.
+
+Für den **Militärsieg** zählen Ruhm und Herrschaftspunkte zusammen. Wer am Rundenende mehr als die Hälfte aller Hauptstädte kontrolliert, erhält 2 Herrschaftspunkte. Bei Verlust der Mehrheit verfallen sie sofort. Erreicht die Summe das eingestellte Ziel, hat der Militärsieg Vorrang. Bei einem Ziel von 24 reichen mit 22 Ruhm schon die ersten 2 Herrschaftspunkte. Mit 18 Ruhm brauchst du 6 Herrschaftspunkte. Solo gibt es keine Herrschaftspunkte.
 
 **Rangboni** bringen je 2 Ruhm für die alleinige Führung in einer Kategorie. Dafür brauchst du mindestens 4 Abschnitte in deiner längsten durchgehenden Straße, 100 Truppenstärke ohne Helden und Boni oder 6 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Am Abzweig zählt der längste Weg. Schleifen sind erlaubt, jede Kante zählt einmal. Eine fremde Siedlung unterbricht den Weg. Die Übersicht zeigt die Gesamtzahl der Straßen und die längste Strecke getrennt. Solo kannst du unter **Rangboni aktivieren** dieselben Schwellen nutzen. Die Option ist standardmäßig aus.
 
@@ -52,7 +54,7 @@ Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro R
 
 Im **Minilog** siehst du die Zugänge deines Reichs in der aktuellen Runde, zuerst als Summe je Ressource und darunter nach Quelle. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin zu den Zugängen. In Runde 1 siehst du den Startvorrat, das Volksmana und die Erträge des zweiten Startdorfs getrennt. Automatische Ernten aus der Vorrunde erscheinen zusätzlich mit der Rundennummer. Sie zählen nur einmal zum Vorrat. Daneben findest du deine Truppen nach Typ, ihren Nahrungsbedarf am Rundenende und die aktiven Zauber mit ihren Urhebern. Sofortige gegnerische Zauber erscheinen separat mit ihrer Wirkung. Beim Rundenwechsel beginnt die Liste neu.
 
-Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
+Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Im Mehrspielermodus stehen die Herrschaftspunkte neben dem Ruhm. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
 
 Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Der Browser speichert den letzten lokalen Spielstand und die letzte Onlinepartie getrennt, sofern der Speicher verfügbar ist. **Partie fortsetzen** lädt eine lokale Partie, **Wieder einsteigen** die Onlinepartie.
 
@@ -60,7 +62,7 @@ Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Der Browser speic
 
 ### Umfang des Prototyps
 
-Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt fünf Grundrohstoffe, fünf Manafarben, 25 Zauber, fünf Truppenarten, zwölf Gebäudetypen und neun Technologien. Veredelung, Verträge, die globale Bedrohungsleiste und weitere Siegarten aus dem Konzept sind noch offen.
+Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt fünf Grundrohstoffe, fünf Manafarben, 25 Zauber, vier Truppenarten, zwölf Gebäudetypen und neun Technologien. Veredelung, Verträge, die globale Bedrohungsleiste und weitere Siegarten aus dem Konzept sind noch offen.
 
 ### Völker und Startvorräte
 
@@ -108,12 +110,11 @@ Das Zaubermenü zeigt die für das Volk nötige Turmstufe an. Es zählt der höc
 
 ### Rekrutierung und Versorgung
 
-Für **1 Aktionspunkt** kannst du mehrere Truppenarten gleichzeitig anwerben. Wähle je Typ eine Anzahl aus. Die Obergrenzen gelten für jede Truppenart einzeln und berücksichtigen alle eigenen Siedlungen. Vor dem Bestätigen siehst du die Gesamtkosten, fehlende Vorräte und den künftigen Unterhalt. Orks erhalten pro Aktion eine zusätzliche Miliz. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
+Jedes Heer beginnt mit drei Milizen. Der Zauber **Wolfsrudel** ruft drei weitere Milizen. Für **1 Aktionspunkt** kannst du mehrere Truppenarten gleichzeitig anwerben. Wähle je Typ eine Anzahl aus. Die Obergrenzen gelten für jede Truppenart einzeln und berücksichtigen alle eigenen Siedlungen. Vor dem Bestätigen siehst du die Gesamtkosten, fehlende Vorräte und den künftigen Unterhalt. Orks erhalten pro Aktion eine zusätzliche Miliz. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
 
 | Truppenart | Voraussetzung | Höchstmenge je Aktion |
 | --- | --- | --- |
 | Miliz | Keine | 1 + 1 je Kaserne |
-| Speerträger | Kaserne | 1 je Kaserne |
 | Bogenschütze | Kaserne und Schießplatz | 1 je Schießplatz |
 | Kampfmagier | 2 Siedlungen, darunter eine Stadt oder Metropole, Kaserne und Magierturm II | 1 je Magierturm ab Stufe II |
 | Ritter | 2 Siedlungen, darunter eine Stadt oder Metropole, Kaserne, Schmiede und Stall | 1 je Stall |
@@ -134,35 +135,57 @@ Jede angefangene Gruppe aus drei Einheiten braucht am Rundenende 1 Nahrung. Ritt
 
 Zieht dein Held auf ein freies Ressourcenfeld, erhältst du **2 Einheiten** des dortigen Rohstoffs oder Manas. Nur das Zielfeld gibt einen Ertrag. Das Minilog zeigt ihn unter „Bewegung“ an.
 
-Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Bewegung, Angriff und Belagerung teilen sich eine Heldenaktion. Nach einem Sieg oder einer Niederlage kannst du erst in der nächsten Runde wieder ziehen oder angreifen.
+Schon in der ersten Runde darf dein Held jedes erreichbare Ziel auch allein angreifen. Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Bewegung, Angriff und Belagerung teilen sich eine Heldenaktion. Nach einem Sieg oder einer Niederlage kannst du erst in der nächsten Runde wieder ziehen oder angreifen.
 
-| Ziel | Ab Runde | Einheiten insgesamt | Davon Bogenschützen, Ritter oder Kampfmagier | Darunter Ritter oder Kampfmagier | Ruhm |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Ruine I | 1 | 1 | 0 | 0 | 1 |
-| Ruine II | 6 | 6 | 2 | 0 | 2 |
-| Ruine III | 10 | 8 | 4 | 2 | 3 |
-| Drachenhort | 14 | 10 | 5 | 3 | 5 |
+| Ziel | Milizen | Bogenschützen | Ritter | Kampfmagier | Verteidigung vor Kontern | Ruhm |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ruine I | 3 | 0 | 0 | 0 | 30 | 1 |
+| Ruine II | 2 | 5 | 0 | 0 | 200 | 2 |
+| Ruine III | 1 | 2 | 4 | 1 | 364 | 3 |
+| Drachenhort | 2 | 3 | 5 | 3 | 554 | 5 |
 
-- **Konter** — Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz und Kampfmagier kontern Speerträger. Miliz und Kampfmagier sind gegeneinander neutral. Vorteile (+50 %) und Nachteile (−30 %) werden nach dem Anteil der jeweiligen Gegner an der gegnerischen Grundstärke gewichtet.
+Die Verteidigung enthält bereits den Bonus der Bogenschützen. Gegen eine reine Miliztruppe verteidigt sich Ruine II mit **265 Stärke**. Bei gleicher Grundstärke des Angreifers von 120 zeigt sich der Unterschied deutlich. Ein menschlicher Held der Stufe 1 ohne weitere Boni hat mit zwölf Milizen **5 %**, mit zwei Rittern **41,7 %** Siegchance gegen die unversehrte Ruine II mit normalen Wächtern.
+
+| Truppe | Grundstärke | Bonus |
+| --- | ---: | --- |
+| Miliz | 10 | keiner |
+| Bogenschütze | 26 | bis zu +50 % gegen Milizen, zusätzlich +10 bei jeder Verteidigung |
+| Ritter | 60 | insgesamt bis zu +50 % gegen Milizen und Bogenschützen |
+| Kampfmagier | 42 | +10 gegen Monster und +20 bei Belagerungen auf beiden Seiten |
+
+- **Konter** — Der prozentuale Bonus richtet sich nach dem Anteil der passenden gegnerischen Truppen an der Grundstärke ihres Heeres. Stellen Milizen die Hälfte der Stärke, bekommen Bogenschützen +25 %. Alle Truppen behalten mindestens ihre Grundstärke.
 - **Siegchance** — Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
-- **Belagerung** — Für den Angriff auf eine fremde Hauptstadt brauchst du zwei Siedlungen und mindestens einen Bogenschützen, Ritter oder Kampfmagier. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff und sind auch ohne die beiden Voraussetzungen möglich.
-- **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 3 Ruhm. Jeder abgeschlossene Forschungszweig und jede kontrollierte fremde Hauptstadt bringen 3. Hinzu kommen Abenteuer, Ruhmzauber, der erste Turm III, Volks- und Rangboni.
+- **Belagerung** — Dein Held kann angreifen, wenn er auf einem Feld an der fremd kontrollierten Hauptstadt steht. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff.
+- **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 3 Ruhm. Jeder abgeschlossene Forschungszweig bringt 3 Ruhm. Eroberte Hauptstädte zählen für die Mehrheit beim Militärsieg. Hinzu kommen Abenteuer, Ruhmzauber, der erste Turm III, Volks- und Rangboni.
 
 ### Monster in Ruinen
 
-Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Die Karte kennzeichnet sie mit einem Schädel, einem Goblinkopf oder einer roten Kapuze. Die übrigen sechs Ruinen und der Drachenhort behalten ihre bisherigen Wächter.
+Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Die Karte kennzeichnet sie mit einem Schädel, einem Goblinkopf oder einer roten Kapuze. Die übrigen sechs Ruinen und den Drachenhort bewachen gewöhnliche Truppen.
 
 Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier **+10 Stärke**. Mit zwei Kampfmagiern sind das insgesamt +30. Diese Boni gelten nur im Kampf gegen die markierten Gruppen. Grundstärke und Konter entsprechen der jeweiligen Truppenart in der ersten Spalte.
 
 | Truppenart | Untote | Goblins | Räuber |
 | --- | --- | --- | --- |
 | Miliz | Skelett | Goblinplünderer | Wegelagerer |
-| Speerträger | Gruftwächter | Spießgoblin | Spießgeselle |
 | Bogenschütze | Knochenschütze | Giftpfeilschütze | Wildschütz |
 | Ritter | Todesritter | Wolfsreiter | Raubritter |
 | Kampfmagier | Nekromant | Höhlenschamane | Bannbrecher |
 
-Die [Auswertung für Version 1.2](BALANCE.md) vergleicht die Strategien, den Ausbau und die Lage des ersten neuen Dorfes.
+### Stichprobe zur Spielbalance in Version 1.19
+
+Mit `node scripts/balance.js duel 5` spielen acht Strategien auf fünf Karten jeweils in beiden Sitzreihenfolgen gegeneinander. In den 280 Duellen mit dem Standardziel von 24 Punkten gab es 221 Ruhmessiege und 46 Militärsiege. In 13 Partien war am Ende der Simulation nach 45 Runden noch kein Sieger ermittelt. Die Partiedauer im Spiel ist unbegrenzt.
+
+| Ereignis | Duelle mit diesem Ereignis | Früheste Runde | Median der ersten Runde mit diesem Ereignis |
+| --- | ---: | ---: | ---: |
+| Militärsieg | 46 | 11 | 18 |
+| Ruhmessieg | 221 | 16 | 23 |
+| Ruine II besiegt | 124 | 9 | 12 |
+| Ruine III besiegt | 42 | 16 | 21 |
+| Drachenhort besiegt | 1 | 25 | 25 |
+
+Frühere Erfolge sind möglich. Die Strategieauswahl, die Startplätze und das Würfelglück beeinflussen, wann die Ziele erreicht werden. Für den Drachenhort liegt nur ein Erfolg vor.
+
+Die [frühere Auswertung für Version 1.2](BALANCE.md) dokumentiert den damaligen Stand mit festen Rundengrenzen.
 
 ### Entwicklung
 

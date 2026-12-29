@@ -193,7 +193,7 @@
           <label class="labelrow goal">${icon('crown')} Ruhmpunkte zum Sieg
             <input id="target" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" required value="${esc(targetInput)}">
           </label>
-          <p class="goal-info">Sieg frühestens am Ende von Runde ${W.firstVictory}</p>
+          <p class="goal-info">Die Wertung erfolgt ab dem ersten Rundenende.</p>
           ${
             count === 1
               ? `<label class="solo-bonuses">
@@ -880,7 +880,7 @@
         btn(
           'scores',
           `<span>${crest(o.id)}${name(o)} <b>${icon('crown')}${scores[o.id].total} / ${game.target}</b></span>
-      <small>${points(scores[o.id])}</small>`,
+      <small>${o.dominion ? '+' + o.dominion + ' Herrschaftspunkte · ' : ''}${points(scores[o.id])}</small>`,
           '',
           o === player() ? 'current' : '',
         ),
@@ -1075,7 +1075,7 @@
       <h2>${name(p)}${win ? ' gewinnt!' : ''}</h2>
       ${
         win
-          ? `<p>Runde ${game.round} · ${win.reason === 'Militärsieg' ? p.reign + ' Runden mit der Mehrheit der Hauptstädte.' : W.scores(game)[p.id].total + ' Ruhm · Ziel ' + game.target}</p>${standings()}${btn('lobby', icon('home') + 'Zurück zum Start', '', 'primary')}`
+          ? `<p>Runde ${game.round} · ${win.reason === 'Militärsieg' ? W.scores(game)[p.id].total + ' Ruhm + ' + p.dominion + ' Herrschaftspunkte' : W.scores(game)[p.id].total + ' Ruhm · Ziel ' + game.target}</p>${standings()}${btn('lobby', icon('home') + 'Zurück zum Start', '', 'primary')}`
           : `<p>Du bist am Zug · ${p.ap} ${p.ap === 1 ? 'Aktionspunkt' : 'Aktionspunkte'}</p>
          ${btn('ready', 'Zug beginnen' + icon('arrow'), '', 'primary')}
           ${ranking(W.scores(game))}`
@@ -1167,6 +1167,7 @@
   // Both the compact panel and the full comparison use the same live values.
   const columns = [
     ['score', 'Ruhmpunkte', terms.Ruhm, (p, t, score) => score.total],
+    ['dominion', 'Herrschaftspunkte', 'Herrschaft', (p) => p.dominion],
     ['level', 'Heldenstufe', 'Stufe', W.level],
     ['power', 'Armeestärke', terms.Kampfkraft, W.strength],
     ['army', 'Truppen', 'Heer', W.size],
@@ -1186,10 +1187,21 @@
     ['buffs', 'Buffs', 'Buffs', (p) => buffs(p).join('<br>') || '–'],
     ['debuffs', 'Debuffs', 'Debuffs', (p) => debuffs(p).join('<br>') || '–'],
   ];
-  const defaultColumns = ['level', 'power', 'army', 'foodCost', 'roads', 'longest', 'towns', 'buildings'];
+  const defaultColumns = [
+    'dominion',
+    'level',
+    'power',
+    'army',
+    'foodCost',
+    'roads',
+    'longest',
+    'towns',
+    'buildings',
+  ];
+  const availableColumns = () => columns.filter(([id]) => id !== 'dominion' || game.players.length > 1);
   function realmTable(scores, compact = false) {
     const chosen = player().view?.columns ?? defaultColumns;
-    const visible = columns.filter(([id]) => !compact || id === 'score' || chosen.includes(id));
+    const visible = availableColumns().filter(([id]) => !compact || id === 'score' || chosen.includes(id));
     const heads = visible
       .map(([, title, short]) => `<th scope="col" title="${title}" aria-label="${title}">${short}</th>`)
       .join('');
@@ -1216,7 +1228,7 @@
       'Spalten für ' + name(p),
       muted('Reich und Ruhm bleiben in der Kurzansicht sichtbar.') +
         '<div class="column-options">' +
-        columns
+        availableColumns()
           .slice(1)
           .map(
             ([id, title]) =>
@@ -1305,7 +1317,9 @@
             details +
               ' · Längste Straße ' +
               W.longestRoad(game, p) +
-              (p.reign ? ' · Mehrheit seit ' + p.reign + (p.reign === 1 ? ' Runde' : ' Runden') : '') +
+              (p.dominion
+                ? ` · +${p.dominion} Herrschaftspunkte · Militärsieg ${score.total + p.dominion}/${game.target}`
+                : '') +
               (game.win ? '' : ' · ' + p.ap + ' AP'),
           );
         })
@@ -1392,7 +1406,7 @@
     app.addEventListener(event, markTarget);
   function attackTargets() {
     const p = player();
-    const range = W.reach(game, p, true);
+    const range = W.reach(game, p);
     const targets = game.players
       .filter((o) => o !== p)
       .map((o) =>
@@ -1407,11 +1421,10 @@
       .map((i) => {
         const site = W.encounter(game.cells[i]);
         if (!site || game.players.some((o) => o !== p && o.pos === i)) return '';
-        const needs = W.expeditionNeeds(p.army, site.rank, game.round);
         return row(
           (site.theme ? Art.monster(site.theme) : '') + site.title + ' · +' + site.fame + ' ' + terms.Ruhm,
-          needs.length ? 'Erforderlich · ' + needs.join(' · ') : targetInfo(site),
-          btn('cell', needs.length ? 'Details' : 'Angreifen', i),
+          targetInfo(site),
+          btn('cell', 'Angreifen', i),
         );
       })
       .join('');
@@ -1427,7 +1440,6 @@
       .join('');
     return `
       ${sites || sieges || targets ? stack(sites + sieges + targets) : muted('Kein Abenteuer in Reichweite. Ziehe näher an eine Ruine oder den Drachenhort heran.')}
-      ${!W.siegeReady(game, p) && game.players.length > 1 ? muted('Für fremde Hauptstädte brauchst du 2 eigene Siedlungen und mindestens einen Bogenschützen, Ritter oder Kampfmagier. Die eigene Hauptstadt kannst du jederzeit zurückerobern.') : ''}
       ${sieges || game.players.length === 1 ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`;
   }
   function battlePreview({ chance, victory, defeat }) {
@@ -1453,13 +1465,22 @@
   }
   function formationInfo(label, p, side) {
     const diff = side.adjusted - side.base;
-    const match = diff === 0 ? 'neutral' : (diff > 0 ? '+' : '') + diff;
+    const match = diff === 0 ? 'neutral' : '+' + diff;
     const bonus = side.vsMonsters
-      ? `<br><span class="good">Gegen Monster +${side.vsMonsters} · Held +${W.monsterBonus.hero}${p.army[4] ? ' · ' + W.unitName(p, 4) + ' +' + p.army[4] * W.monsterBonus.mage : ''}</span>`
+      ? `<br><span class="good">Gegen Monster +${side.vsMonsters} · Held +${W.monsterBonus.hero}${p.army[3] ? ' · ' + W.unitName(p, 3) + ' +' + p.army[3] * W.monsterBonus.mage : ''}</span>`
       : '';
     return row(
       label + ' · ' + W.size(p) + ' Einh.',
-      roster(p) + bonus + '<br>Kontereffekt ' + match + ' · Gesamtstärke ' + side.total,
+      roster(p) +
+        bonus +
+        (side.archers
+          ? `<br><span class="good">Verteidigung durch Bogenschützen +${side.archers}</span>`
+          : '') +
+        (side.mages ? `<br><span class="good">Belagerungsbonus +${side.mages}</span>` : '') +
+        '<br>Kontereffekt ' +
+        match +
+        ' · Gesamtstärke ' +
+        side.total,
     );
   }
   function battle(p, other, key, siteId) {
@@ -1490,7 +1511,6 @@
       site = W.encounter(c);
     const other = game.players.find((o) => o.pos === id);
     const can = W.reach(game, p).includes(id);
-    const needs = site && (!other || other === p) ? W.expeditionNeeds(p.army, site.rank, game.round) : [];
     const details = site
       ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp} EP · ${site.gold} ${terms.Gold}</p>` +
         muted('Nur bei Sieg betrittst du das Feld. Der Angriff verbraucht deine Heldenaktion.')
@@ -1510,7 +1530,6 @@
         (other === p
           ? btn('move', 'Held ziehen', '', 'primary', used('move') || p.effects.roots)
           : muted(used('attack') ? 'Heldenaktion bereits genutzt.' : 'Außer Reichweite.'));
-    else if (needs.length) body = row('Voraussetzungen für den Angriff', needs.join(' · '));
     else if (can)
       body =
         (c.roll ? muted('Beim Betreten erhältst du ' + W.moveYield + ' ' + resourceName(c.type) + '.') : '') +
@@ -1528,7 +1547,7 @@
       .map(townRow)
       .join('');
     const title = site?.theme ? Art.monster(site.theme) + site.title : site?.title || W.terrain[c.type];
-    const guards = site?.theme && !can ? row(site.kind, roster(site)) : '';
+    const guards = site && !can ? row(site.kind, roster(site)) : '';
     modal(title, details + guards + body + (sites ? stack(sites) : ''), !!site || !!other);
   }
   const townTitle = (t) => terms[W.tier[t.level]] + (t.capital ? ' · Hauptstadt' : '');
@@ -1739,7 +1758,7 @@
     );
   }
   function recruit() {
-    const plural = ['Miliz', 'Speerträger', 'Bogenschützen', 'Ritter', 'Kampfmagier'];
+    const plural = ['Miliz', 'Bogenschützen', 'Ritter', 'Kampfmagier'];
     const p = player();
     const limits = W.recruitment(game, p);
     function unitRow(unit, index) {
@@ -1751,17 +1770,17 @@
           : limit
             ? `<span class="gold">Max. ${limit} · +1 je ${unit.training === 'tower' ? 'Magierturm ab Stufe II' : W.buildings[unit.training].name}</span>`
             : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
-      const label = index === 4 ? W.unitName(p, index) + ' (Kampfmagier)' : unit.name;
-      const counter = W.units.findIndex((u) => u.beats === index);
+      const label = index === 3 ? W.unitName(p, index) + ' (Kampfmagier)' : unit.name;
       const traits = [];
-      if (unit.beats != null)
-        traits.push(`<span class="good">+${W.advantage} % gegen ${plural[unit.beats]}</span>`);
-      if (counter >= 0) traits.push(`<span class="short">−${W.penalty} % gegen ${plural[counter]}</span>`);
-      if (index === 4) traits.push(`<span class="good">+${W.monsterBonus.mage} Stärke gegen Monster</span>`);
+      if (unit.beats)
+        traits.push(`+${W.advantage} % gegen ${unit.beats.map((i) => plural[i]).join(' und ')}`);
+      if (index === 1) traits.push(`+${W.archerDefense} bei Verteidigung`);
+      if (index === 3)
+        traits.push(`+${W.monsterBonus.mage} Stärke gegen Monster · +${W.mageSiege} bei Belagerungen`);
       const options = Array.from({ length: limit + 1 }, (_, n) => `<option value="${n}">${n} ×</option>`);
       return row(
         `${label} · ${p.army[index]} im Heer <span class="row-cost">Stärke ${unit.strength} · je ${cost(W.recruitCost(p, index))}</span>`,
-        `${requirement}<br>${traits.join('<br>')}`,
+        requirement + (traits.length ? `<br><span class="good">${traits.join(' · ')}</span>` : ''),
         `<select class="hire" data-unit="${index}" aria-label="Anzahl ${label}" ${available ? '' : 'disabled'}>${options.join('')}</select>`,
       );
     }
@@ -2027,13 +2046,12 @@
     if (!Number.isSafeInteger(goal) || goal < 1)
       return 'Wähle vor dem Start ein positives, ganzzahliges Ruhmziel.';
     const seats = game?.players.length ?? (onlineMenu ? 2 : count);
-    const earliest = `Sieg frühestens am Ende von Runde ${W.firstVictory}.`;
     if (seats === 1) {
       const bonuses =
         (game?.soloBonuses ?? soloBonuses) ? 'Rangboni aktiv. ' + bonusInfo : 'Rangboni sind ausgeschaltet.';
-      return `${earliest} Du gewinnst, wenn du am Rundenende mindestens ${goal} Ruhm hast. Solo gibt es keinen Militärsieg. ${bonuses}`;
+      return `Du gewinnst, wenn du am Rundenende mindestens ${goal} Ruhm hast. Solo gibt es keinen Militärsieg. ${bonuses}`;
     }
-    return `${earliest} Wer am Rundenende mit mindestens ${goal} Ruhm allein führt, gewinnt. Alternativ gewinnt, wer an ${W.reignLength(seats)} Rundenenden in Folge mehr als die Hälfte aller Hauptstädte kontrolliert.`;
+    return `Wer am Rundenende mit mindestens ${goal} Ruhm allein führt, gewinnt. Wer am Rundenende mehr als die Hälfte aller Hauptstädte kontrolliert, erhält ${W.dominionGain} Herrschaftspunkte. Erreichen Ruhm und Herrschaftspunkte zusammen ${goal}, hat dieser Militärsieg Vorrang. Bei Verlust der Mehrheit verfallen alle Herrschaftspunkte sofort.`;
   }
   function rules() {
     const chapter = (title, body) => `<details><summary>${title}</summary>${body}</details>`;
@@ -2101,33 +2119,27 @@
             ),
           )
           .join('')}
-        <p>Für Ruine I genügt eine Einheit. Als ausgebildet zählen Bogenschützen, Ritter und Kampfmagier. Zur Elite gehören Ritter und Kampfmagier. Diese zählen auch als ausgebildet.</p>
-        ${Object.entries(W.trials)
-          .slice(1)
-          .map(([rank, req]) =>
-            row(
-              rank === 'dragon' ? 'Drachenhort' : 'Ruine ' + (rank === '2' ? 'II' : 'III'),
-              `Ab Runde ${req.round} · ${req.units} Einheiten, davon ${req.trained} ausgebildet${req.elite ? ', darunter ' + req.elite + ' Eliteeinheiten' : ''}`,
-            ),
-          )
-          .join('')}<p>Die Mindestzahlen garantieren keinen Sieg.</p>`,
+        <p>Dein Held kann jedes erreichbare Ziel auch allein angreifen. Die Besatzungen nutzen dieselben Boni wie deine Truppen.</p>
+        ${Object.values(W.expeditions)
+          .map((site) => row(site.name, W.armyText(site.army) + ' · ' + site.fame + ' Ruhm'))
+          .join('')}`,
       )}
       ${chapter(
         'Kämpfe und Versorgung',
         `
-        <p>Für 1 AP kannst du mehrere Truppenarten gleichzeitig anwerben. Die Höchstmengen gelten je Truppenart. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen und Speerträger um 1.</p>
+        <p>Für 1 AP kannst du mehrere Truppenarten gleichzeitig anwerben. Die Höchstmengen gelten je Truppenart. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen um 1.</p>
         <p>Mit einer Kaserne kannst du pro Schießplatz 1 Bogenschützen anwerben. Ab zwei Siedlungen, darunter eine Stadt oder Metropole, kommen mit Kaserne pro Magierturm ab Stufe II 1 Kampfmagier und mit zusätzlicher Schmiede pro Stall 1 Ritter hinzu. Die Kosten fallen pro Einheit an.</p>
-        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Speerträger kontern Ritter, Ritter kontern Bogenschützen, Bogenschützen kontern Miliz und Kampfmagier kontern Speerträger. Miliz und Kampfmagier sind gegeneinander neutral.</p>
-        <p>Der Vorteil von +50 % und der Nachteil von −30 % gelten anteilig nach der gegnerischen Grundstärke. Die Vorschau enthält bereits alle Boni, etwa +20 für Gebirge und +10 je Bogenschütze im Wald bei der Verteidigung. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände. Bei extremem Kräfteverhältnis kann eine Schicksalswende das Ergebnis drehen. Für beide Seiten liegt die Siegchance immer zwischen 5 und 95 %.</p>
+        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Milizen haben keinen Bonus. Bogenschützen erhalten gegen Milizen bis zu +${W.advantage} % und bei jeder Verteidigung zusätzlich +${W.archerDefense} Stärke pro Schütze. Ritter erhalten gegen Milizen und Bogenschützen zusammen bis zu +${W.advantage} %. Der prozentuale Bonus richtet sich nach dem Anteil dieser Gegner an der Grundstärke des feindlichen Heeres.</p>
+        <p>Kampfmagier erhalten je +${W.monsterBonus.mage} Stärke gegen Monster und +${W.mageSiege} bei Belagerungen, im Angriff wie in der Verteidigung. Die Vorschau enthält alle Boni, auch +20 für die Verteidigung im Gebirge. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände. Bei extremem Kräfteverhältnis kann eine Schicksalswende das Ergebnis drehen. Für beide Seiten liegt die Siegchance immer zwischen 5 und 95 %.</p>
         <p>Die Vorschau wertet alle 36 Würfelpaare samt möglicher Schicksalswende aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen.</p>
         <p>Bei gleicher Kampfkraft verlieren beide Seiten etwa 40 % ihrer Truppen, bei vorhandenen Truppen mindestens eine Einheit. Überlegenheit und günstige Konter reduzieren den Anteil. Der Verlierer eines Feldkampfs zieht sich zur eigenen Hauptstadt zurück.</p>
-        <p>Für die Eroberung fremder Hauptstädte brauchst du 2 eigene Siedlungen und mindestens einen Bogenschützen, Ritter oder Kampfmagier. Die Rückeroberung der eigenen Hauptstadt ist davon ausgenommen. Für eine Belagerung stehe auf einem der drei Felder einer fremd kontrollierten Hauptstadt. Die verteidigende Armee hilft von überall, mit +40 je Siedlungsstufe und +40 je eigener Stadtmauer. Diese Boni gelten nur für die Verteidigung der eigenen Hauptstadt. Bei ihrer Rückeroberung bekommst du +20 Angriff. Bei Sieg wechselt die Kontrolle. Besitzer behalten Produktion und Bauplätze und können die Hauptstadt zurückerobern.</p>
+        <p>Für eine Belagerung stehe auf einem der drei Felder einer fremd kontrollierten Hauptstadt. Die verteidigende Armee hilft von überall, mit +40 je Siedlungsstufe und +40 je eigener Stadtmauer. Diese Boni gelten nur für die Verteidigung der eigenen Hauptstadt. Bei ihrer Rückeroberung bekommst du +20 Angriff. Bei Sieg wechselt die Kontrolle. Besitzer behalten Produktion und Bauplätze und können die Hauptstadt zurückerobern.</p>
         <p>Am Rundenende kostet jede angefangene Gruppe von drei Einheiten eine Nahrung. Ritter und Kampfmagier zählen dabei doppelt. Logistik reduziert die anschließend benötigte Nahrung auf zwei Drittel, aufgerundet. Je fehlender Nahrung geht eine Einheit verloren. Danach enden die vorübergehenden Zauber.</p>`,
       )}
       ${chapter(
         'Ruhmespunkte',
         `
-        <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 5, abgeschlossener Forschungszweig 3, fremde Hauptstadt 3. Der erste Magierturm der Stufe III bringt 2 Ruhm. Mächtige Zauber und die Stärke deines Volkes bringen weiteren Ruhm. Der Volksbonus beträgt bis zu 3 Punkte.</p>
+        <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 5, abgeschlossener Forschungszweig 3. Der erste Magierturm der Stufe III bringt 2 Ruhm. Mächtige Zauber und die Stärke deines Volkes bringen weiteren Ruhm. Der Volksbonus beträgt bis zu 3 Punkte.</p>
         <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} zusammenhängenden Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Für die längste Straße zählt ein durchgehender Weg. Jede Kante zählt nur einmal, an Abzweigungen wählst du den längsten Weg. Fremde Straßen dürfen keine gemeinsamen Eckpunkte haben. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Unten kannst du die Spielerübersicht und das Minilog getrennt einklappen. Deine Spaltenauswahl gilt für deinen Platz. Das Minilog zeigt alle Zugänge der Runde vor Ausgaben, dein Heer, seinen Unterhalt und Zauber mit ihrem Urheber. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
       )}
       ${btn('close', 'Verstanden', '', 'primary')}`,

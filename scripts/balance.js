@@ -99,7 +99,7 @@ function decide(g, p, opt) {
     spell(197, 'dark', 2);
     spell(196, 'green', 2);
     if (!p.tech.war) studyBranch(192, 'war');
-    if (g.round === 1) build(187, 'barracks');
+    if (!bc.barracks) build(187, 'barracks');
   }
   if (rush) {
     const enemy = maxBy(
@@ -110,12 +110,12 @@ function decide(g, p, opt) {
       const c = extension(g, p, opt.weights);
       if (c) add(192, c, c.type === 'road' ? { wood: 1 } : W.villageCost(g, p));
     }
-    if (!W.siegeReady(g, p)) {
+    if (!p.army.slice(1).some(Boolean)) {
       build(191, 'barracks');
       build(190, 'range');
-      if (bc.range && bc.barracks && !p.army[2]) {
+      if (bc.range && bc.barracks && !p.army[1]) {
         if (!bag.ore) spell(189, 'blue', 0);
-        add(188, { type: 'recruit', index: 2, count: 1 }, W.recruitCost(p, 2));
+        add(188, { type: 'recruit', index: 1, count: 1 }, W.recruitCost(p, 1));
       }
     }
     const siege = W.sieges(g, p)[0];
@@ -154,12 +154,12 @@ function decide(g, p, opt) {
       if (bc.forge && home.level >= 2) build(130, 'stable');
       if (bc.range && (W.size(p) < 12 || threat)) {
         const recruitment = W.recruitment(g, p);
-        for (const index of [3, 4, 2]) {
-          if (recruitment[index].limit && (index !== 2 || p.army[2] < 4))
-            add(index === 2 ? 136 : 149, { type: 'recruit', index, count: 1 }, W.recruitCost(p, index));
+        for (const index of [2, 3, 1]) {
+          if (recruitment[index].limit && (index !== 1 || p.army[1] < 4))
+            add(index === 1 ? 136 : 149, { type: 'recruit', index, count: 1 }, W.recruitCost(p, index));
         }
       }
-      if (!bag.ore && (p.army[2] < 2 || bc.stable)) spell(135, 'blue', 0);
+      if (!bag.ore && (p.army[1] < 2 || bc.stable)) spell(135, 'blue', 0);
     }
     spell(174, 'white', 3);
     spell(173, 'dark', 2);
@@ -171,18 +171,11 @@ function decide(g, p, opt) {
     if (p.tech.war === 1 && W.size(p) >= 5) studyBranch(131, 'war');
     if (p.tech.war === 2 && rush) studyBranch(138, 'war');
     if (!used('recruit') && W.size(p) < (haste || threat ? 10 : 5)) {
-      if (bc.barracks && bag.ore && W.size(p) < 5)
-        add(haste ? 134 : 91, { type: 'recruit', index: 1, count: 1 }, W.recruitCost(p, 1));
       if (bag.food > W.supply(p) + 1)
         add(haste ? 128 : 85, { type: 'recruit', index: 0, count: 1 }, W.recruitCost(p, 0));
     }
     if (!used('attack') && (ruins || mix)) {
-      const possible = g.cells.filter(
-        (c) =>
-          W.encounter(c) &&
-          !W.expeditionNeeds(p.army, W.encounter(c).rank, g.round).length &&
-          !others.some((o) => o.pos === c.id),
-      );
+      const possible = g.cells.filter((c) => W.encounter(c) && !others.some((o) => o.pos === c.id));
       const strength = (c) => {
         const site = W.encounter(c),
           m = W.matchup(g, p, site);
@@ -339,7 +332,6 @@ function run(seed, styles, races, opts = {}) {
     if (opts.trace) trace.push([r, i, msg]);
     if (++actions > n * (opts.limit || 45) * 5) throw Error('too many actions');
   }
-  if (g.win && g.round < W.firstVictory) throw Error('Sieg vor der Mindestdauer');
   const scores = W.scores(g);
   return {
     seed,
@@ -405,7 +397,10 @@ function matches(mode, n) {
     })),
   );
   console.table(
-    Object.keys(W.trials).map((rank) => ({ rank, ...roundStats(games.map((x) => x.expeditions[rank])) })),
+    Object.keys(W.expeditions).map((rank) => ({
+      rank,
+      ...roundStats(games.map((x) => x.expeditions[rank])),
+    })),
   );
 }
 function roundStats(values) {

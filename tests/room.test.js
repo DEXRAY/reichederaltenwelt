@@ -139,7 +139,7 @@ test('both can alternate actions, finish with manual or automatic late harvest a
   const room = game();
   play(room, guest, act('research', { key: 'war' }));
   play(room, null, act('research', { key: 'war' }));
-  for (const token of [null, guest]) play(room, token, act('recruit', { counts: [1, 0, 0, 0, 0] }));
+  for (const token of [null, guest]) play(room, token, act('recruit', { counts: [1, 0, 0, 0] }));
   assert.ok(room.game.players.every((p) => p.ap === 0 && !p.done));
   assert.match(
     request(
@@ -196,12 +196,11 @@ test('the previous auto harvest remains visible while waiting, including after r
 
 test('early harvest ends a turn with the second action, victory waits for all players', () => {
   const room = game();
-  room.game.round = 10;
   room.game.target = 2;
   room.game.players[0].honors.Auftrag = 3;
   play(room, null, act('harvest', { key: 'food' }));
   play(room, null, act('research', { key: 'war' }));
-  play(room, null, act('recruit', { counts: [1, 0, 0, 0, 0] }));
+  play(room, null, act('recruit', { counts: [1, 0, 0, 0] }));
   assert.equal(room.game.players[0].done, true);
   assert.equal(room.game.win, null);
   play(room, guest, act('pass'));

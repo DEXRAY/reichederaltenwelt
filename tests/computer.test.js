@@ -72,7 +72,7 @@ test('decisions are read-only and the harder level identifies a favorable siege'
     enemy = g.players[0];
   g.active = 1;
   p.pos = g.vertices[enemy.home].cells.find((i) => i !== enemy.pos);
-  p.army = [2, 2, 4, 1, 1];
+  p.army = [4, 4, 1, 1];
   p.used = ['harvest'];
   Object.values(g.vertices).find((v) => !v.town).town = { owner: 1, level: 1, build: [] };
   const before = structuredClone(g);
@@ -143,7 +143,6 @@ test('a computer can win a complete game using ordinary actions through the roun
       assert.ok(Object.values(p.bag).every((n) => Number.isSafeInteger(n) && n >= 0));
   }
   assert.ok(g.win);
-  assert.ok(g.round >= W.firstVictory);
   assert.ok(g.players[g.win.id].computer);
   assert.ok(g.players.every((p) => p.done));
 });
@@ -190,7 +189,7 @@ test('all computer levels respect shared actions even with resources and a favor
     const [enemy, cpu] = g.players;
     g.active = cpu.id;
     cpu.ap = 1;
-    cpu.army = [2, 2, 4, 1, 1];
+    cpu.army = [4, 4, 1, 1];
     cpu.pos = g.vertices[enemy.home].cells.find((i) => i !== enemy.pos);
     for (const key of Object.keys(W.goods)) cpu.bag[key] = 10;
     assert.ok(W.sieges(g, cpu).includes(enemy.home));

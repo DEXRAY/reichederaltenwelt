@@ -1,11 +1,10 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.18';
+  const version = '1.19';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
-  const reignLength = (count) => (count === 2 ? 3 : 2);
-  const firstVictory = 10;
+  const dominionGain = 2;
   const mapRadius = 5;
   const terrainCounts = {
     wood: 15,
@@ -18,34 +17,15 @@ const World = (() => {
     dragon: 1,
   };
   const ruinRanks = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3];
-  function winner(players, totals, round, goal = target) {
-    if (round < firstVictory) return null;
-    const required = reignLength(players.length);
-    const military = players.length > 1 && players.find((p) => p.reign >= required);
+  function winner(players, totals, goal) {
+    const military =
+      players.length > 1 && players.find((p) => p.dominion > 0 && totals[p.id] + p.dominion >= goal);
     if (military) return { id: military.id, reason: 'Militärsieg' };
     const best = Math.max(...totals);
     if (best < goal || totals.indexOf(best) !== totals.lastIndexOf(best)) return null;
     return { id: totals.indexOf(best), reason: 'Ruhmessieg' };
   }
 
-  const trials = {
-    1: { round: 1, units: 1, trained: 0, elite: 0 },
-    2: { round: 6, units: 6, trained: 2, elite: 0 },
-    3: { round: 10, units: 8, trained: 4, elite: 2 },
-    dragon: { round: 14, units: 10, trained: 5, elite: 3 },
-  };
-  function expeditionNeeds(army, rank, round) {
-    const req = trials[rank];
-    const elite = army[3] + army[4];
-    const trained = army[2] + elite;
-    const units = army[0] + army[1] + trained;
-    const notes = [];
-    if (round < req.round) notes.push('ab Runde ' + req.round);
-    if (units < req.units) notes.push(req.units + (req.units === 1 ? ' Einheit' : ' Einheiten'));
-    if (trained < req.trained) notes.push(req.trained + ' Bogenschützen, Ritter oder Kampfmagier zusammen');
-    if (elite < req.elite) notes.push(req.elite + ' Ritter oder Kampfmagier zusammen');
-    return notes;
-  }
   // With two d6 the signed roll difference has multiplicities 1,2,...,6,...,2,1.
   function battleOdds(attack, defense) {
     let count = 0;
@@ -185,12 +165,17 @@ const World = (() => {
   const value = { food: 10, wood: 10, ore: 16, gold: 14, mana: 14 };
   const units = [
     { name: 'Miliz', cost: { food: 1 }, training: 'barracks', base: 1 },
-    { name: 'Speerträger', cost: { ore: 1 }, beats: 3, training: 'barracks' },
-    { name: 'Bogenschütze', cost: { wood: 1, ore: 1 }, beats: 0, training: 'range', requires: ['barracks'] },
+    {
+      name: 'Bogenschütze',
+      cost: { wood: 1, ore: 1 },
+      beats: [0],
+      training: 'range',
+      requires: ['barracks'],
+    },
     {
       name: 'Ritter',
       cost: { gold: 2, ore: 2 },
-      beats: 2,
+      beats: [0, 1],
       training: 'stable',
       requires: ['barracks', 'forge'],
       city: true,
@@ -198,40 +183,41 @@ const World = (() => {
     {
       name: 'Kampfmagier',
       cost: { gold: 1, mana: 2 },
-      beats: 1,
       training: 'tower',
       requires: ['barracks'],
       city: true,
     },
   ].map((u) => ({ ...u, strength: Object.entries(u.cost).reduce((n, [k, q]) => n + value[k] * q, 0) }));
-  const advantage = 50,
-    penalty = 30;
-  // The five positions always refer to the regular unit types, including for monsters.
+  const advantage = 50;
+  const archerDefense = 10;
+  const mageSiege = 20;
+  // All armies use the order militia, archers, knights, battle mages.
+  const strongestFirst = units.map((_, i) => i).sort((a, b) => units[b].strength - units[a].strength);
   const monsterThemes = {
     undead: {
       name: 'Untote',
-      units: ['Skelett', 'Gruftwächter', 'Knochenschütze', 'Todesritter', 'Nekromant'],
+      units: ['Skelett', 'Knochenschütze', 'Todesritter', 'Nekromant'],
     },
     goblins: {
       name: 'Goblins',
-      units: ['Goblinplünderer', 'Spießgoblin', 'Giftpfeilschütze', 'Wolfsreiter', 'Höhlenschamane'],
+      units: ['Goblinplünderer', 'Giftpfeilschütze', 'Wolfsreiter', 'Höhlenschamane'],
     },
     bandits: {
       name: 'Räuber',
-      units: ['Wegelagerer', 'Spießgeselle', 'Wildschütz', 'Raubritter', 'Bannbrecher'],
+      units: ['Wegelagerer', 'Wildschütz', 'Raubritter', 'Bannbrecher'],
     },
   };
   const monsterBonus = { hero: 10, mage: 10 };
   function unitName(side, index) {
     if (side?.theme) return monsterThemes[side.theme].units[index];
-    if (index === 4 && side?.race != null) return races[side.race].mage;
+    if (index === 3 && side?.race != null) return races[side.race].mage;
     return units[index].name;
   }
   const expeditions = {
-    1: { name: 'Ruine I', army: [2, 1, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
-    2: { name: 'Ruine II', army: [2, 3, 3, 0, 0], xp: 4, fame: 2, gold: 3 },
-    3: { name: 'Ruine III', army: [1, 3, 3, 2, 2], xp: 7, fame: 3, gold: 4 },
-    dragon: { name: 'Drachenhort', army: [2, 3, 4, 3, 3], xp: 10, fame: 5, gold: 5 },
+    1: { name: 'Ruine I', army: [3, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
+    2: { name: 'Ruine II', army: [2, 5, 0, 0], xp: 4, fame: 2, gold: 3 },
+    3: { name: 'Ruine III', army: [1, 2, 4, 1], xp: 7, fame: 3, gold: 4 },
+    dragon: { name: 'Drachenhort', army: [2, 3, 5, 3], xp: 10, fame: 5, gold: 5 },
   };
   function encounter(c) {
     if (!c || c.cleared || !['ruin', 'dragon'].includes(c.type)) return null;
@@ -263,7 +249,7 @@ const World = (() => {
       name: 'Kaserne',
       cost: { wood: 2, ore: 1 },
       detail:
-        'Mit Kaserne erhältst du jede dritte Runde 1 Miliz, solange das Heer weniger als 5 Einheiten hat. Erhöht das Limit für Miliz und Speerträger um 1.',
+        'Mit Kaserne erhältst du jede dritte Runde 1 Miliz, solange das Heer weniger als 5 Einheiten hat. Erhöht das Limit für Milizen um 1.',
     },
     range: {
       name: 'Schießplatz',
@@ -332,7 +318,7 @@ const World = (() => {
     green: [
       ['Fruchtbarkeit', 2, '+1 Nahrung.'],
       ['Waldwachstum', 3, '+1 Holz.'],
-      ['Wolfsrudel', 4, '+2 Speerträger.'],
+      ['Wolfsrudel', 4, '+3 Milizen.'],
       ['Wurzeln', 5, 'Verhindere Bewegung und Angriffe bis Rundenende.', 'enemy'],
       ['Lebensbaum', 8, '+1 Ruhm, +3 Erfahrung.'],
     ],
@@ -448,7 +434,7 @@ const World = (() => {
     hits: [],
     effects: { boost: 0, curse: 0, shield: 0, speed: 0 },
   });
-  const startingArmy = [2, 1, 0, 0, 0];
+  const startingArmy = [3, 0, 0, 0];
   function create(
     config,
     board = map(config.length),
@@ -496,7 +482,7 @@ const World = (() => {
         army: [...startingArmy],
         tech: { economy: 0, war: 0, magic: 0 },
         honors: {},
-        reign: 0,
+        dominion: 0,
       })),
     };
     log(
@@ -646,7 +632,7 @@ const World = (() => {
     );
   const control = (g, p) => g.homes.filter((k) => k && g.vertices[k].town.control === p.id);
   function supply(p) {
-    const food = Math.ceil((size(p) + p.army[3] + p.army[4]) / 3);
+    const food = Math.ceil((size(p) + p.army[2] + p.army[3]) / 3);
     return p.tech.war >= 2 ? Math.ceil((food * 2) / 3) : food;
   }
   const shortage = (p) => Math.max(0, supply(p) - p.bag.food);
@@ -975,7 +961,7 @@ const World = (() => {
     const group = actionGroup(type);
     return p.used.some((previous) => actionGroup(previous) === group);
   }
-  function reach(g, p, includeLocked = false) {
+  function reach(g, p) {
     if (p.pos == null || p.effects.roots || actionUsed(p, 'move')) return [];
     const queue = [p.pos],
       costs = { [p.pos]: 0 };
@@ -991,27 +977,11 @@ const World = (() => {
     }
     return Object.keys(costs)
       .map(Number)
-      .filter((i) => {
-        const occupant = g.players.find((o) => o.pos === i && o !== p);
-        const site = encounter(g.cells[i]);
-        if (!includeLocked && site && !occupant && expeditionNeeds(p.army, site.rank, g.round).length)
-          return false;
-        return i !== p.pos || !!site;
-      });
-  }
-  function siegeReady(g, p) {
-    return towns(g, p).length >= 2 && p.army.slice(2).some(Boolean);
+      .filter((i) => i !== p.pos || !!encounter(g.cells[i]));
   }
   function sieges(g, p) {
-    if (actionUsed(p, 'move')) return [];
-    const ready = siegeReady(g, p);
-    return g.homes.filter(
-      (k) =>
-        (k === p.home || ready) &&
-        !p.effects.roots &&
-        g.vertices[k].town.control !== p.id &&
-        g.vertices[k].cells.includes(p.pos),
-    );
+    if (p.effects.roots || actionUsed(p, 'move')) return [];
+    return g.homes.filter((k) => g.vertices[k].town.control !== p.id && g.vertices[k].cells.includes(p.pos));
   }
   function award(p, reason, n) {
     p.honors[reason] = (p.honors[reason] || 0) + n;
@@ -1080,7 +1050,6 @@ const World = (() => {
             .filter((k) => p.tech[k] === 3)
             .map((k) => ['Forschung ' + branches[k], 3]),
         ),
-        'Fremde Hauptstädte': 3 * control(g, p).filter((k) => k !== p.home).length,
         'Längste Straße': uniqueBest(networks, p.id, rankMinimum.roads),
         'Stärkste Armee': uniqueBest(armies, p.id, rankMinimum.power),
         'Erfahrenster Held': uniqueBest(experience, p.id, rankMinimum.xp),
@@ -1094,7 +1063,7 @@ const World = (() => {
   }
   function casualties(p, n) {
     const before = sum(p.army);
-    for (const i of [0, 1, 2, 4, 3]) {
+    for (const i of [...strongestFirst].reverse()) {
       const lost = Math.min(n, p.army[i]);
       p.army[i] -= lost;
       n -= lost;
@@ -1122,10 +1091,10 @@ const World = (() => {
           log(g, report);
         }
         const majority = g.players.length > 1 && control(g, p).length > g.players.length / 2;
-        p.reign = majority ? p.reign + 1 : 0;
+        p.dominion = majority ? p.dominion + dominionGain : 0;
       }
       const totals = scores(g).map((s) => s.total);
-      const victory = winner(g.players, totals, g.round, g.target);
+      const victory = winner(g.players, totals, g.target);
       if (victory) {
         g.win = { hunger, message, prev, ...victory };
         return;
@@ -1179,7 +1148,7 @@ const World = (() => {
       green: [
         () => credit(p, spell[0], 'food'),
         () => credit(p, spell[0], 'wood'),
-        () => (p.army[1] += 2),
+        () => (p.army[0] += 3),
         () => applyEffect('roots'),
         () => {
           award(p, 'Lebensbaum', 1);
@@ -1191,7 +1160,7 @@ const World = (() => {
         () => applyEffect('speed', 4),
         () => applyEffect('barrier'),
         () => {
-          const i = [3, 4, 2, 1, 0].find((j) => other.army[j]);
+          const i = strongestFirst.find((j) => other.army[j]);
           other.army[i]--;
           p.army[i]++;
           result = unitName(p, i) + ' übernommen.';
@@ -1211,7 +1180,7 @@ const World = (() => {
         },
         () => (p.xp += 3),
         () => applyEffect('shield', 100),
-        () => (p.army[3] += 1),
+        () => (p.army[2] += 1),
         () => award(p, 'Göttliches Licht', 2),
       ],
       dark: [
@@ -1228,7 +1197,7 @@ const World = (() => {
           other.bag.food -= n;
           result = n + ' Nahrung zerstört.';
         },
-        () => (p.army[2] += 3),
+        () => (p.army[1] += 3),
       ],
     };
     const prior = target.activeSpells.length;
@@ -1236,31 +1205,29 @@ const World = (() => {
     if (spell[3] && target.activeSpells.length === prior) target.hits.push({ ...castInfo, result });
     return spell[0] + (spell[3] ? ' gegen ' + other.name : '') + ' · ' + result;
   }
-  // Weight counter bonuses by opposing equipment value, not just head count.
-  // A single cheap counter in a large army cannot negate an entire formation.
-  function formation(side, enemy, extra = 0) {
+  // The target types share one bonus, weighted by their share of enemy power.
+  function formation(side, enemy, extra, defending, siege) {
     const opposing = troopPower(enemy);
-    const factors = units.map((unit, i) => {
-      if (!opposing) return 1;
-      const bonus = sum(
-        units.map((foe, j) => {
-          const percent = unit.beats === j ? advantage : foe.beats === i ? -penalty : 0;
-          return percent * foe.strength * enemy.army[j];
-        }),
-      );
-      return 1 + bonus / (100 * opposing);
+    const factors = units.map((unit) => {
+      if (!opposing || !unit.beats) return 1;
+      const vulnerable = sum(unit.beats.map((j) => units[j].strength * enemy.army[j]));
+      return 1 + (advantage / 100) * (vulnerable / opposing);
     });
+    const archers = defending ? side.army[1] * archerDefense : 0;
+    const mages = siege ? side.army[3] * mageSiege : 0;
     const base = troopPower(side);
     const adjusted = Math.round(sum(side.army.map((n, i) => n * units[i].strength * factors[i])));
     const leaders = side.effects ? strength(side) - base : 0;
     const vsMonsters =
-      side.effects && enemy.kind === 'Monster' ? monsterBonus.hero + side.army[4] * monsterBonus.mage : 0;
+      side.effects && enemy.kind === 'Monster' ? monsterBonus.hero + side.army[3] * monsterBonus.mage : 0;
     return {
       factors,
       base,
       adjusted,
       vsMonsters,
-      total: Math.max(0, adjusted + leaders + extra + vsMonsters),
+      archers,
+      mages,
+      total: Math.max(0, adjusted + leaders + extra + vsMonsters + archers + mages),
     };
   }
   function matchup(g, p, other, key) {
@@ -1273,13 +1240,16 @@ const World = (() => {
         if (town.owner === other.id) defense += town.level * 40 + buildingCounts(g, other).wall * 40;
       } else {
         const type = g.cells[other.pos].type;
-        defense += type === 'ore' ? 20 : type === 'wood' ? other.army[2] * 10 : 0;
+        if (type === 'ore') defense += 20;
       }
     }
-    return { attack: formation(p, other, attack), defense: formation(other, p, defense) };
+    return {
+      attack: formation(p, other, attack, false, !!key),
+      defense: formation(other, p, defense, true, !!key),
+    };
   }
   // Estimate losses simultaneously. Vulnerable units take more of the damage.
-  // Allocate integer losses by largest remainder so rounding five small stacks
+  // Allocate integer losses by largest remainder so rounding small stacks
   // separately cannot turn a pitched battle into a bloodless victory.
   function losses(army, side, opponent) {
     const pressure = (0.4 * opponent.total) / side.total;
@@ -1317,8 +1287,6 @@ const World = (() => {
   function forecast(g, p, other, key) {
     const sides = matchup(g, p, other, key);
     const odds = battleOdds(sides.attack.total, sides.defense.total);
-    if (other.rank && expeditionNeeds(p.army, other.rank, g.round).length)
-      return { ...sides, chance: 0, victory: null, defeat: null, locked: true };
     const wins = { count: 0, ours: 0, theirs: 0 },
       defeats = { count: 0, ours: 0, theirs: 0 };
     for (let a = 1; a <= 6; a++) {
@@ -1383,8 +1351,10 @@ const World = (() => {
       return 'Niederlage gegen ' + other.name + ' · Rückzug. ' + report;
     }
     p.xp += 2;
-    if (key) g.vertices[key].town.control = p.id;
-    else {
+    if (key) {
+      g.vertices[key].town.control = p.id;
+      if (control(g, other).length <= g.players.length / 2) other.dominion = 0;
+    } else {
       const dest = other.pos;
       retreat(g, other);
       p.pos = dest;
@@ -1397,10 +1367,6 @@ const World = (() => {
     const c = g.cells[id];
     const other = g.players.find((o) => o !== p && o.pos === id);
     const site = encounter(c);
-    if (!other && site) {
-      const unmet = expeditionNeeds(p.army, site.rank, g.round);
-      check(!unmet.length, 'Erforderlich · ' + unmet.join(' · '));
-    }
     check(reach(g, p).includes(id), 'Ziel außer Reichweite.');
     if (other) return fight(g, p, other, null, random);
     if (site) {
@@ -1700,6 +1666,7 @@ const World = (() => {
     terrain,
     races,
     units,
+    strongestFirst,
     unitName,
     monsterThemes,
     monsterBonus,
@@ -1713,9 +1680,8 @@ const World = (() => {
     version,
     difficulties,
     target,
-    firstVictory,
-    reignLength,
-    trials,
+    dominionGain,
+    expeditions,
     requiredTower,
     spellTower,
     affinities,
@@ -1773,19 +1739,18 @@ const World = (() => {
     longestRoad,
     speed,
     reach,
-    siegeReady,
     sieges,
     scores,
     restore,
     actionType,
     actionUsed,
     advantage,
-    penalty,
+    archerDefense,
+    mageSiege,
     size,
     shortage,
     foodRisks,
     encounter,
-    expeditionNeeds,
     matchup,
     forecast,
     armyText,
