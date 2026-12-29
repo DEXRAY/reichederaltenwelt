@@ -73,12 +73,12 @@ Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksf
 | Menschen | 2 Licht, 1 Natur, 1 Arkan | +10 Kampfkraft | +1 für die zweite, dritte und vierte Stadt oder Metropole |
 | Elfen | 2 Natur, 1 Feuer, 1 Licht | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 4, 5 und 6 erschlossenen Feldarten mit Produktion |
 | Zwerge | 2 Arkan, 1 Licht, 1 Schatten | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
-| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung | +1 für jede erstmals besiegte Ruinenstufe |
+| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung | +1 für jede erstmals besiegte Ruinenstufe (maximal 3) |
 | Schattenelfen | 2 Schatten, 1 Arkan, 1 Feuer | Schattenzauber kosten 1 Mana weniger, mindestens 1 | +1 je Stufe des höchsten Magierturms |
 
 ### Wirtschaft und Gebäude
 
-- **Karte und Dörfer** — Gemischt werden 15 Wälder, 12 Hügelländer, 15 Kornfelder, 11 Gebirge, 7 Goldminen, 15 Manaquellen, 15 Ruinen und 1 Drachenhort. Auf den 75 Produktionsfeldern liegen je viermal die 2 und 12, die übrigen Zahlen von 3 bis 11 außer der 7 jeweils acht- oder neunmal. Ab Runde 2 fallen dreimal zwei Würfel. Bei jedem Treffer erhält jede angrenzende Siedlung ihren eigenen Ertrag. Das gilt auch für mehrere Siedlungen desselben Reichs und für wiederholte Treffer. Eine 7 löst ein Ereignis aus. Ab der vierten eigenen Siedlung kostet eine Gründung 1 Gold extra, ab der siebten zusätzlich 1 Erz.
+- **Karte und Dörfer** — Gemischt werden 15 Wälder, 13 Hügelländer, 15 Kornfelder, 11 Gebirge, 7 Goldminen, 15 Manaquellen, 14 Ruinen und 1 Drachenhort. Auf den anfänglich 76 Produktionsfeldern liegen je viermal die 2 und 12, die übrigen Zahlen von 3 bis 11 außer der 7 jeweils acht- oder neunmal. Ab Runde 2 fallen dreimal zwei Würfel. Bei jedem Treffer erhält jede angrenzende Siedlung ihren eigenen Ertrag. Das gilt auch für mehrere Siedlungen desselben Reichs und für wiederholte Treffer. Eine 7 löst ein Ereignis aus. Ab der vierten eigenen Siedlung kostet eine Gründung 1 Gold extra, ab der siebten zusätzlich 1 Erz.
 - **Siedlungsabstand** — Dörfer, Städte, Metropolen und Hauptstädte aller Reiche müssen mindestens zwei Straßenlängen auseinanderliegen. Auch unbebaute Kanten zählen. Von den drei Eckpunkten rund um eine Y-Kreuzung dürfen höchstens zwei besiedelt sein. Beim Gründen markiert ein goldenes Plus freie Bauplätze am eigenen Netz und ein rotes Kreuz gesperrte Plätze. Die Regeln gelten auch für Computerspieler.
 - **Städte und Metropolen** — Der Ausbau richtet sich nach der Zahl deiner eigenen Siedlungen. Nach jedem Ausbau brauchst du von jeder kleineren Stufe noch mindestens genauso viele. Die ausgebaute Siedlung selbst zählt nicht mehr als kleinere Stufe. Der Abstand zu anderen Städten und die Orte der Mitspieler spielen dabei keine Rolle. Das Baumenü zeigt deinen Bestand und bei gesperrtem Ausbau, was noch fehlt. Dieselbe Regel gilt für Computerspieler.
 
@@ -155,14 +155,19 @@ Zieht dein Held auf ein freies Ressourcenfeld, erhältst du **2 Einheiten** des 
 
 Schon in der ersten Runde darf dein Held jedes erreichbare Ziel auch allein angreifen. Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Bewegung, Angriff und Belagerung teilen sich eine Heldenaktion. Nach einem Sieg oder einer Niederlage kannst du erst in der nächsten Runde wieder ziehen oder angreifen.
 
-| Ziel | Milizen | Bogenschützen | Ritter | Kampfmagier | Verteidigung vor Kontern | Ruhm |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Ruine I | 3 | 0 | 0 | 0 | 30 | 1 |
-| Ruine II | 2 | 5 | 0 | 0 | 200 | 2 |
-| Ruine III | 1 | 2 | 4 | 1 | 364 | 3 |
-| Drachenhort | 2 | 3 | 5 | 3 | 554 | 5 |
+Die Karte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrigen Feldern. Erst danach verteilt sie die Ruinenstufen. Stufe I hat Vorrang bei der Auswahl weit auseinanderliegender Plätze. Für jede weitere Stufe gilt dasselbe Verfahren mit den übrigen Ruinen.
 
-Die Verteidigung enthält bereits den Bonus der Bogenschützen. Gegen eine reine Miliztruppe verteidigt sich Ruine II mit **265 Stärke**. Bei gleicher Grundstärke der Truppen von 120 zeigt sich der Unterschied deutlich. Ein menschlicher Held der Stufe 1 ohne weitere Boni hat mit zwölf Milizen **5 %**, mit zwei Rittern **41,7 %** Siegchance gegen die unversehrte Ruine II mit normalen Wächtern.
+| Ziel | Anzahl | Milizen | Bogenschützen | Ritter | Kampfmagier | Verteidigung vor Kontern | Ruhm | Trefferzahl nach Sieg |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Ruine I | 5 | 3 | 0 | 0 | 0 | 30 | 1 | 3 oder 11 |
+| Ruine II | 4 | 2 | 5 | 0 | 0 | 200 | 2 | 4 oder 10 |
+| Ruine III | 3 | 1 | 2 | 4 | 1 | 364 | 3 | 5 oder 9 |
+| Ruine IV | 2 | 2 | 2 | 5 | 2 | 476 | 4 | 6 oder 8 |
+| Drachenhort | 1 | 2 | 3 | 5 | 3 | 554 | 5 | – |
+
+Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Ab dem nächsten Treffer profitieren **alle angrenzenden Siedlungen**, auch die anderer Spieler. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
+
+Die Verteidigung enthält bereits den Bonus der Bogenschützen. Gegen eine reine Miliztruppe verteidigt sich Ruine II mit **265 Stärke**. Bei gleicher Grundstärke der Truppen von 120 zeigt sich der Unterschied deutlich. Ein menschlicher Held der Stufe 1 ohne weitere Boni hat mit zwölf Milizen **5 %**, mit zwei Rittern **58,3 %** Siegchance gegen eine unversehrte Ruine II.
 
 | Truppe | Grundstärke | Bonus |
 | --- | ---: | --- |
@@ -179,9 +184,9 @@ Die Verteidigung enthält bereits den Bonus der Bogenschützen. Gegen eine reine
 
 ### Monster in Ruinen
 
-Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Die Karte kennzeichnet sie mit einem Schädel, einem Goblinkopf oder einer roten Kapuze. Die übrigen sechs Ruinen und den Drachenhort bewachen gewöhnliche Truppen.
+Jede Ruine trägt das Zeichen ihrer Fraktion. Ein Schädel steht für Untote, ein Goblinkopf für Goblins und eine rote Kapuze für Räuber. Zwei zufällige Fraktionen besetzen je fünf Ruinen, die dritte vier. Räumlich nahe Ruinen gehören häufig zur gleichen Fraktion.
 
-Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier **+10 Stärke**. Mit zwei Kampfmagiern sind das insgesamt +30. Diese Boni gelten nur im Kampf gegen die markierten Gruppen. Grundstärke und Konter entsprechen der jeweiligen Truppenart in der ersten Spalte.
+Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier **+10 Stärke**. Mit zwei Kampfmagiern sind das insgesamt +30. Diese Boni gelten in allen 14 Ruinen. Im Drachenhort gelten die üblichen Kampfwerte ohne Monsterbonus. Grundstärke und Konter entsprechen der jeweiligen Truppenart in der ersten Spalte.
 
 | Truppenart | Untote | Goblins | Räuber |
 | --- | --- | --- | --- |

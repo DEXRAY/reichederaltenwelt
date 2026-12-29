@@ -1,22 +1,11 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.22';
+  const version = '1.23';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
   const mapRadius = 5;
-  const terrainCounts = {
-    wood: 15,
-    stone: 12,
-    food: 15,
-    ore: 11,
-    gold: 7,
-    mana: 15,
-    ruin: 15,
-    dragon: 1,
-  };
-  const ruinRanks = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3];
   function winner(players, totals, goal) {
     const military =
       players.length > 1 && players.find((p) => p.dominion > 0 && totals[p.id] + p.dominion >= goal);
@@ -109,7 +98,8 @@ const World = (() => {
       role: 'Schamanin',
       mana: 'red',
       power: 10,
-      bonus: '+10 Kampfkraft und +1 Miliz je Rekrutierung. +1 Ruhm je erstmals besiegter Ruinenstufe.',
+      bonus:
+        '+10 Kampfkraft und +1 Miliz je Rekrutierung. +1 Ruhm je erstmals besiegter Ruinenstufe (maximal 3).',
     },
     {
       name: 'Schattenelfen',
@@ -215,35 +205,82 @@ const World = (() => {
     return units[index].name;
   }
   const expeditions = {
-    1: { name: 'Ruine I', army: [3, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
-    2: { name: 'Ruine II', army: [2, 5, 0, 0], xp: 4, fame: 2, gold: 3 },
-    3: { name: 'Ruine III', army: [1, 2, 4, 1], xp: 7, fame: 3, gold: 4 },
-    dragon: { name: 'Drachenhort', army: [2, 3, 5, 3], xp: 10, fame: 5, gold: 5 },
+    1: { name: 'Ruine I', count: 5, rolls: [3, 11], army: [3, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
+    2: { name: 'Ruine II', count: 4, rolls: [4, 10], army: [2, 5, 0, 0], xp: 4, fame: 2, gold: 3 },
+    3: { name: 'Ruine III', count: 3, rolls: [5, 9], army: [1, 2, 4, 1], xp: 7, fame: 3, gold: 4 },
+    4: { name: 'Ruine IV', count: 2, rolls: [6, 8], army: [2, 2, 5, 2], xp: 9, fame: 4, gold: 5 },
+    dragon: { name: 'Drachenhort', count: 1, army: [2, 3, 5, 3], xp: 10, fame: 5, gold: 5 },
+  };
+  const ruinRanks = [1, 2, 3, 4];
+  const terrainCounts = {
+    wood: 15,
+    stone: 13,
+    food: 15,
+    ore: 11,
+    gold: 7,
+    mana: 15,
+    ruin: ruinRanks.reduce((n, rank) => n + expeditions[rank].count, 0),
+    dragon: expeditions.dragon.count,
   };
   function encounter(c) {
     if (!c || c.cleared || !['ruin', 'dragon'].includes(c.type)) return null;
     const rank = c.type === 'dragon' ? 'dragon' : c.rank || 1;
     const site = expeditions[rank];
-    const theme = c.type === 'ruin' && Object.hasOwn(monsterThemes, c.theme) ? c.theme : null;
-    // Keep the rank name as the scoring key even for themed ruins.
+    const theme = c.type === 'dragon' ? null : Object.hasOwn(monsterThemes, c.theme) ? c.theme : 'undead';
     const title = theme ? site.name + ' · ' + monsterThemes[theme].name : site.name;
     return { ...site, title, rank, theme, kind: theme ? 'Monster' : 'Wächter', army: c.guards || site.army };
   }
-  function populateRuins(cells, random) {
-    for (const rank of [1, 2, 3]) {
-      const ruins = shuffle(
-        cells.filter((c) => c.type === 'ruin' && c.rank === rank),
-        random,
-      );
-      Object.keys(monsterThemes).forEach((theme, i) => {
-        if (ruins[i]) ruins[i].theme = theme;
-      });
+  // Hex coordinates use x = 2q + r and y = 3r.
+  function distance(a, b) {
+    const rows = Math.abs(a.y - b.y) / 3;
+    return Math.max(rows, (Math.abs(a.x - b.x) + rows) / 2);
+  }
+  // Try each starting tile, then always pick the most distant tile from the group.
+  // Keep the group with the widest minimum gap. Shuffle order breaks ties.
+  function spread(tiles, count) {
+    let best,
+      gap = -1;
+    for (const first of tiles) {
+      const group = [first];
+      let minimum = Infinity;
+      while (group.length < count) {
+        let next,
+          farthest = -1;
+        for (const tile of tiles) {
+          const nearest = Math.min(...group.map((c) => distance(c, tile)));
+          if (nearest > farthest) {
+            next = tile;
+            farthest = nearest;
+          }
+        }
+        group.push(next);
+        minimum = Math.min(minimum, farthest);
+      }
+      if (minimum > gap) {
+        best = group;
+        gap = minimum;
+      }
     }
+    return best;
   }
   function rankRuins(cells, random) {
-    const deck = shuffle([...ruinRanks], random);
-    for (const c of cells) if (c.type === 'ruin') c.rank = deck.pop();
-    populateRuins(cells, random);
+    const ruins = shuffle(
+      cells.filter((c) => c.type === 'ruin'),
+      random,
+    );
+    for (const rank of ruinRanks) {
+      const remaining = ruins.filter((c) => !c.rank);
+      for (const tile of spread(remaining, expeditions[rank].count)) tile.rank = rank;
+    }
+    // Start at an outer ruin and group its nearest neighbors, independently of rank.
+    const themes = shuffle(Object.keys(monsterThemes), random);
+    for (const [i, theme] of themes.entries()) {
+      const count = Math.ceil(ruins.length / (themes.length - i));
+      const total = (a) => sum(ruins.map((b) => distance(a, b)));
+      const center = ruins.reduce((a, b) => (total(a) >= total(b) ? a : b));
+      ruins.sort((a, b) => distance(center, a) - distance(center, b));
+      for (const c of ruins.splice(0, count)) c.theme = theme;
+    }
   }
   const buildings = {
     barracks: {
@@ -960,7 +997,7 @@ const World = (() => {
       case 2:
         return Object.values(p.tech).filter((n) => n === 3).length;
       case 3:
-        return [1, 2, 3].filter((rank) => p.honors[expeditions[rank].name]).length;
+        return Math.min(3, ruinRanks.filter((rank) => p.honors[expeditions[rank].name]).length);
       case 4:
         return maxTower(g, p);
     }
@@ -1327,7 +1364,16 @@ const World = (() => {
         return site.title + ' · Niederlage. ' + report;
       }
       p.pos = id;
-      c.cleared = true;
+      delete c.guards;
+      if (c.type === 'dragon') {
+        c.cleared = true;
+      } else {
+        const types = Object.keys(goods);
+        c.type = types[Math.floor(random() * types.length)];
+        c.roll = site.rolls[Math.floor(random() * site.rolls.length)];
+        delete c.rank;
+        delete c.theme;
+      }
       p.xp += site.xp;
       award(p, site.name, site.fame);
       credit(p, site.title, 'gold', site.gold);
@@ -1340,6 +1386,7 @@ const World = (() => {
         ' EP, +' +
         site.gold +
         ' Gold. ' +
+        (site.rolls ? `${terrain[c.type]} entsteht (Trefferzahl ${c.roll}). ` : '') +
         report
       );
     }
@@ -1638,6 +1685,7 @@ const World = (() => {
     manaCircle,
     manaShares,
     terrainCounts,
+    distance,
     towers,
     map,
     create,

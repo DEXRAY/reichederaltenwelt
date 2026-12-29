@@ -18,6 +18,39 @@ function started() {
   return g;
 }
 
+test('light ruins spread across the shuffled tiles and nearby ruins tend to share a faction', () => {
+  let nearby = 0,
+    same = 0;
+  for (let seed = 1; seed <= 50; seed++) {
+    const { cells } = W.map(2, rng(seed));
+    const ruins = cells.filter((c) => c.type === 'ruin');
+    assert.equal(cells.filter((c) => c.type === 'dragon').length, 1);
+    assert.deepEqual(
+      [1, 2, 3, 4].map((rank) => ruins.filter((c) => c.rank === rank).length),
+      [5, 4, 3, 2],
+    );
+    assert.deepEqual(
+      Object.keys(W.monsterThemes)
+        .map((theme) => ruins.filter((c) => c.theme === theme).length)
+        .sort(),
+      [4, 5, 5],
+    );
+    for (const a of ruins) {
+      for (const b of ruins) {
+        if (b.id <= a.id) continue;
+        const distance = W.distance(a, b);
+        assert.equal(distance === 1, a.near.includes(b.id));
+        if (a.rank === 1 && b.rank === 1) assert.ok(distance >= 3);
+        if (distance <= 2) {
+          nearby++;
+          if (a.theme === b.theme) same++;
+        }
+      }
+    }
+  }
+  assert.ok(same > nearby / 2);
+});
+
 test('fixed 91-hex terrain and balanced number decks are shuffled independently of player count', () => {
   const dragons = new Set(),
     layouts = new Set();

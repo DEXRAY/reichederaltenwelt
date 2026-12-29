@@ -1509,7 +1509,12 @@
     const production = c.roll && W.productiveFields(game, p).get(id);
     const details = site
       ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp} EP · ${site.gold} ${terms.Gold}</p>` +
-        muted('Nur bei Sieg betrittst du das Feld. Der Angriff verbraucht deine Heldenaktion.')
+        muted(
+          'Der Angriff verbraucht deine Heldenaktion. Bei Sieg betrittst du das Feld.' +
+            (site.rolls
+              ? ' Die Ruine wird zum Rohstofffeld mit Trefferzahl ' + site.rolls.join(' oder ') + '.'
+              : ' Der Drache verschwindet, der Hort bleibt leer.'),
+        )
       : c.roll
         ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${production ? `<p class="stat">Dein Ertrag · ${amount(c.type, '+' + production)} je Treffer</p>` : ''}${c.type === 'mana' ? muted(manaNote(p)) : ''}`
         : muted('Abenteuer bereits abgeschlossen.');
@@ -2116,7 +2121,7 @@
         <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
         <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Bewegung.</p>
         <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und die Angriffsziele. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Auch ein erfolgloser Angriff verbraucht die Heldenaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Erst nächste Runde kannst du wieder ziehen oder angreifen.</p>
-        <p>Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten nur in den markierten Ruinen.</p>
+        <p>Jede Ruine trägt das Zeichen ihrer Bewohner. Benachbarte Ruinen gehören häufig derselben Fraktion an. Untote, Goblins und Räuber bewachen jeweils vier oder fünf Ruinen. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten in allen Ruinen. Nach einem Sieg entsteht dort ein zufälliges Rohstofffeld. Jede angrenzende Siedlung profitiert ab dem nächsten Treffer. Der Drachenhort bleibt nach dem Sieg leer.</p>
         ${Object.entries(W.monsterThemes)
           .map(([id, t]) =>
             row(
@@ -2127,7 +2132,16 @@
           .join('')}
         <p>Dein Held kann jedes erreichbare Ziel auch allein angreifen. Die Besatzungen nutzen dieselben Boni wie deine Truppen.</p>
         ${Object.values(W.expeditions)
-          .map((site) => row(site.name, W.armyText(site.army) + ' · ' + site.fame + ' Ruhm'))
+          .map((site) =>
+            row(
+              site.count + ' × ' + site.name,
+              W.armyText(site.army) +
+                ' · ' +
+                site.fame +
+                ' Ruhm' +
+                (site.rolls ? ' · Trefferzahl ' + site.rolls.join(' oder ') : ''),
+            ),
+          )
           .join('')}`,
       )}
       ${chapter(
@@ -2146,7 +2160,7 @@
       ${chapter(
         'Ruhmespunkte',
         `
-        <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 3, Drache 5, abgeschlossener Forschungszweig 3. Der erste Magierturm der Stufe III bringt 2 Ruhm. Mächtige Zauber und die Stärke deines Volkes bringen weiteren Ruhm. Der Volksbonus beträgt bis zu 3 Punkte.</p>
+        <p>Dorf 1, Stadt 2, Metropole 3 (Werte ersetzen sich). Ruine je nach Stufe 1 bis 4, Drache 5, abgeschlossener Forschungszweig 3. Der erste Magierturm der Stufe III bringt 2 Ruhm. Mächtige Zauber und die Stärke deines Volkes bringen weiteren Ruhm. Der Volksbonus beträgt bis zu 3 Punkte.</p>
         <p>Im Mehrspielermodus gibt es je 2 zusätzliche Punkte für die alleinige Führung in jeder Kategorie. Die Schwellen liegen bei ${W.rankMinimum.roads} zusammenhängenden Straßen, ${W.rankMinimum.power} Truppenstärke ohne Boni und ${W.rankMinimum.xp} Helden-EP. Für die längste Straße zählt ein durchgehender Weg. Jede Kante zählt nur einmal, an Abzweigungen wählst du den längsten Weg. Fremde Straßen dürfen keine gemeinsamen Eckpunkte haben. Bei Gleichstand entfällt der jeweilige Bonus. Die Krone zeigt die Wertung. Unten kannst du die Spielerübersicht und das Minilog getrennt einklappen. Deine Spaltenauswahl gilt für deinen Platz. Das Minilog zeigt alle Zugänge der Runde vor Ausgaben, dein Heer, seinen Unterhalt und Zauber mit ihrem Urheber. Über das Gruppensymbol öffnest du die Spielerübersicht mit den Vorräten, der Armeestärke und den aktiven Effekten aller Reiche.</p>`,
       )}
       ${btn('close', 'Verstanden', '', 'primary')}`,

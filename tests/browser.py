@@ -579,6 +579,23 @@ def ruins(page):
     for participant in g["players"]:
         participant["bag"]["food"] = 10
     p = g["players"][0]
+    # Earlier economic scenarios replaced tiles around all starting villages.
+    g["cells"] = page.evaluate("World.map(2, () => 0.6).cells")
+    g["players"][1]["pos"] = next(c["id"] for c in g["cells"] if c.get("roll"))
+    dragon = next(c for c in g["cells"] if c["type"] == "dragon")
+    p["pos"] = next(i for i in dragon["near"] if i != g["players"][1]["pos"])
+    p["army"] = [0, 0, 15, 0]
+    load_state(page, g)
+    assert page.locator('.map use[href^="#monster-"]').count() == 14
+    assert page.locator('.map text').all_text_contents().count("IV") == 2
+    assert page.locator('.map use[href="#dragon"]').count() == 1
+    click(page, "move")
+    page.locator(f'.hero-panel [data-do=cell][data-key="{dragon["id"]}"]').click()
+    page.evaluate("Math.random = () => 0.6")
+    command(page, "move")
+    assert state(page)["cells"][dragon["id"]]["cleared"]
+    assert page.locator('.map use[href="#tile-dragon"]').count() == 1
+    assert not page.locator('.map use[href="#dragon"]').count()
     stronghold = next(c for c in g["cells"] if c.get("rank") == 3)
     stronghold["theme"] = "undead"
     p["army"] = [0, 0, 0, 0]
@@ -620,12 +637,19 @@ def ruins(page):
     assert power("Konter") == ["+90", "–"]
     assert power("Kampfmagier gegen Monster") == ["+20", "–"]
     assert " %" not in page.locator(".power-table").inner_text()
+    assert "Trefferzahl 3 oder 11" in page.locator("dialog").inner_text()
     assert "Goblinplünderer (Miliz)" in page.locator("dialog").inner_text()
     assert "gegen Monster +10" in page.locator("dialog").inner_text()
     page.evaluate("Math.random = () => 0.6")
     command(page, "move")
     assert "Gegenseite" in page.locator("dialog").inner_text()
     assert "Goblinplünderer" in page.locator("dialog").inner_text()
+    converted = state(page)["cells"][target["id"]]
+    assert converted["type"] == "ore" and converted["roll"] == 11
+    tile = page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]')
+    assert tile.locator('use[href="#tile-ore"]').count() == 1
+    assert tile.locator("text").text_content() == "11"
+    assert not tile.locator('use[href^="#monster-"]').count()
     click(page, "close")
     click(page, "scores")
     assert "Ruine I" in page.locator("dialog").inner_text()
@@ -994,7 +1018,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.22 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.23 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

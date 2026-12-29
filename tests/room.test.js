@@ -190,6 +190,31 @@ test('a second action ends the turn but victory waits for all players', () => {
   assert.match(request(room, guest, act('pass')).error, /beendet/);
 });
 
+test('the host rolls a cleared ruin once and rejects the other player’s stale attack', () => {
+  const room = game();
+  const g = room.game,
+    [host, other] = g.players;
+  const c = g.cells.find((c) => c.rank === 4);
+  [host.pos, other.pos] = c.near;
+  host.army = [0, 0, 20, 0];
+  const move = { type: 'move', index: c.id };
+  const attack = packet(room, null, act('move', { index: c.id, intent: Room.intent(g, move) }));
+  const stale = act('move', { index: c.id, intent: Room.intent({ ...g, active: 1 }, move) });
+  const draws = [0.7, 0.5, 0.9, 0.4, 0.8];
+  const connected = new Set([guest]);
+  Room.dispatch(room, null, attack, connected, () => draws.shift());
+  assert.ifError(room.members[0].receipt.error);
+  assert.equal(draws.length, 0);
+  const tile = Room.snapshot(room, guest, connected).game.cells[c.id];
+  assert.equal(tile.type, 'food');
+  assert.equal(tile.roll, 8);
+  assert.match(request(room, guest, stale).error, /geändert/);
+  assert.equal(room.game.players[1].ap, 2);
+  const restored = structuredClone(room);
+  Room.dispatch(restored, null, attack, connected, () => assert.fail('duplicate roll'));
+  assert.deepEqual(restored, room);
+});
+
 test('stale destination cannot turn a move into a fight, confirmed combat is rolled only once by the host', () => {
   const room = game();
   const g = room.game,

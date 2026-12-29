@@ -146,7 +146,7 @@ test('a computer can win a complete game using ordinary actions through the roun
   assert.ok(g.players.every((p) => p.done));
 });
 
-test('cleared ruins are safe as the only reachable tiles and a trapped computer can pass', () => {
+test('an empty dragon lair is safe as the only reachable tile and a trapped computer can pass', () => {
   const g = local(bot('hard', 1));
   W.act(g, { type: 'pass' });
   g.handoff = null;
@@ -155,7 +155,7 @@ test('cleared ruins are safe as the only reachable tiles and a trapped computer 
   const origin = g.cells[p.pos];
   const dest = origin.near.find((i) => !g.vertices[p.home].cells.includes(i));
   origin.near = [dest];
-  Object.assign(g.cells[dest], { type: 'ruin', rank: 1, cleared: true, near: [p.pos], roll: null });
+  Object.assign(g.cells[dest], { type: 'dragon', cleared: true, near: [p.pos], roll: null });
   const cmd = Computer.choose(g);
   assert.equal(cmd.type, 'move');
   W.act(g, cmd);

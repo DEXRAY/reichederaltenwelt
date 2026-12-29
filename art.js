@@ -212,7 +212,7 @@ const Art = (() => {
       <g id="tile-${id}" clip-path="url(#crop)">
         <use href="#hex" fill="url(#land-${id})"/>
         <path d="M-50 13Q-7-10 50 9V49H-50" fill="#404935" opacity=".1"/>
-        ${use(id, 0, 1, 0.95)}
+        ${id === 'dragon' ? '' : use(id, 0, 1, 0.95)}
       </g>`,
       )
       .join('');
@@ -293,7 +293,7 @@ const Art = (() => {
                 : [];
     // Corner 3 is directly below the roll. Reserve space for its roof and for a hero on this tile.
     const raisedLabel = (c) =>
-      (c.roll || (c.rank && !c.cleared)) &&
+      (c.roll || c.rank) &&
       (g.vertices[c.points[3]].town ||
         draft === c.points[3] ||
         (mode === 'village' && targets.includes(c.points[3])));
@@ -319,13 +319,12 @@ const Art = (() => {
             ? `<circle cy="${labelY}" r="13" fill="#fff0c1" stroke="#5d4834" stroke-width="2"/><text y="${labelY + 7}" text-anchor="middle" fill="${[6, 8].includes(c.roll) ? '#ad331d' : '#292325'}" font-size="20" font-weight="800">${c.roll}</text>`
             : '';
         const body = `
-        <use href="#tile-${c.type}"/>${texture}
+        <use href="#tile-${c.type}"/>${site?.rank === 'dragon' ? use('dragon', 0, 1, 0.95) : ''}${texture}
         <use href="#hex" fill="none" stroke="#493c2d" stroke-width="3" opacity=".73"/>
         <use href="#hex" fill="none" stroke="#f8dda0" stroke-width="1.65" transform="scale(.966)" opacity=".72"/>
         ${number}
         ${site?.theme ? use('monster-' + site.theme, 8, -9, 1.2) : ''}
-        ${c.rank && !c.cleared ? `<rect x="-16" y="${labelY - 13}" width="32" height="25" rx="6" stroke="#ffe3a2" stroke-width="2" fill="#45304c"/><text y="${labelY + 6}" text-anchor="middle" fill="#fff1bc" font-weight="800" font-size="19">${'I'.repeat(c.rank)}</text>` : ''}
-        ${c.cleared ? '<use href="#hex" fill="#18202c" opacity=".52"/><text fill="white" y="12" font-size="36" text-anchor="middle">✓</text>' : ''}
+        ${c.rank ? `<rect x="-16" y="${labelY - 13}" width="32" height="25" rx="6" stroke="#ffe3a2" stroke-width="2" fill="#45304c"/><text y="${labelY + 6}" text-anchor="middle" fill="#fff1bc" font-weight="800" font-size="19">${c.rank === 4 ? 'IV' : 'I'.repeat(c.rank)}</text>` : ''}
         ${available ? '<use href="#hex" transform="scale(.93)" fill="none" stroke="#fff491" stroke-width="5"/>' : ''}
         ${mode === 'move' && !available && p.pos !== c.id ? '<use href="#hex" fill="#0b182c" opacity=".55"/>' : ''}
         <use href="#hex" class="glow" fill="transparent" data-target="cell-${c.id}"/>`;

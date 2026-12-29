@@ -300,12 +300,10 @@ function run(seed, styles, races, opts = {}) {
     const attack = W.actionType(g, cmd) === 'attack';
     const combat = rng((opts.diceSeed || seed) * 9013 + r * 977 + i * 43);
     const dice = rng((opts.diceSeed || seed) * 44381 + r * 157);
-    // Combat consumes two dice and one upset draw. The production draws
-    // use a separate stream so quiet turns see the same weather.
-    let diceLeft = attack ? 3 : 0;
+    // Combat and the new terrain draw share a stream. Production starts after the round advances.
     const site = cmd.type === 'move' && W.encounter(g.cells[cmd.index]);
-    const msg = W.act(g, cmd, () => (diceLeft-- > 0 ? combat() : dice()));
-    if (site && g.cells[cmd.index].cleared) expeditions[site.rank] ??= r;
+    const msg = W.act(g, cmd, () => (attack && g.round === r ? combat() : dice()));
+    if (site && !W.encounter(g.cells[cmd.index])) expeditions[site.rank] ??= r;
     g.handoff = null;
     const key = cmd.type === 'spell' ? W.spells[cmd.key][cmd.index][0] : cmd.item || cmd.type;
     const t = stats[i];

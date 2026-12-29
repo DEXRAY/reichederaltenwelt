@@ -580,37 +580,27 @@ test('each people recruits named mages with only its own mana, including in mixe
   assert.equal(W.units[3].strength, 42);
 });
 
-test('one of each monster theme per tier and six ordinary ruins survive save and reload', () => {
-  const g = game();
+test('all ruins have a faction, distinct troop names and the same composition per tier after reload', () => {
+  const g = W.create([{ name: 'Spieler', race: 0 }], W.map(1, low));
   const ruins = g.cells.filter((c) => c.type === 'ruin');
-  for (const rank of [1, 2, 3]) {
-    const sites = ruins.filter((c) => c.rank === rank).map(W.encounter);
-    const ordinary = sites.find((s) => !s.theme);
-    assert.equal(ordinary.kind, 'Wächter');
-    assert.deepEqual(
-      sites
-        .filter((s) => s.theme)
-        .map((s) => s.theme)
-        .sort(),
-      ['bandits', 'goblins', 'undead'],
-    );
-    for (const site of sites.filter((s) => s.theme)) {
-      assert.equal(site.kind, 'Monster');
-      assert.deepEqual(site.army, ordinary.army);
-      assert.equal(site.name, ordinary.name);
-      const names = W.units.map((unit, i) => W.unitName(site, i));
-      assert.equal(new Set(names).size, W.units.length);
-      assert.ok(names.every((n, i) => n && n !== W.units[i].name));
-    }
+  assert.equal(ruins.length, 14);
+  for (const tile of ruins) {
+    const site = W.encounter(tile);
+    assert.ok(Object.hasOwn(W.monsterThemes, tile.theme));
+    assert.equal(site.kind, 'Monster');
+    assert.deepEqual(site.army, W.expeditions[tile.rank].army);
+    assert.equal(site.name, W.expeditions[tile.rank].name);
+    const names = W.units.map((unit, i) => W.unitName(site, i));
+    assert.equal(new Set(names).size, W.units.length);
+    assert.ok(names.every((n, i) => n && n !== W.units[i].name));
   }
-  assert.equal(ruins.filter((c) => !c.theme).length, 6);
   assert.deepEqual(W.restore(structuredClone(g)), g);
 });
 
 test('only monsters grant hero and mage bonuses, independently of troop counters', () => {
   const g = game(),
     [p, opponent] = g.players;
-  const ordinary = W.encounter({ type: 'ruin', rank: 3 });
+  const ordinary = W.encounter({ type: 'dragon', guards: W.expeditions[3].army });
   g.round = 15;
   for (const mages of [0, 1, 3]) {
     p.army = [3, 3, 2, mages];
@@ -675,7 +665,7 @@ test('ruin rewards and difficulty rise by rank, victory spends the hero action u
   const g = game(),
     [p] = g.players;
   const pos = p.pos;
-  const levels = [1, 2, 3].map((rank) => W.encounter(g.cells.find((c) => c.rank === rank)));
+  const levels = [1, 2, 3, 4].map((rank) => W.encounter({ type: 'ruin', rank }));
   for (const [i, level] of levels.entries()) {
     if (!i) continue;
     const prev = levels[i - 1];
@@ -703,6 +693,48 @@ test('ruin rewards and difficulty rise by rank, victory spends the hero action u
   assert.equal(p.honors['Ruine I'], 1);
 });
 
+test('clearing every rank converts the tile in place and pays adjacent villages on the next roll', () => {
+  for (const [rank, rolls] of [
+    [1, [3, 11]],
+    [2, [4, 10]],
+    [3, [5, 9]],
+    [4, [6, 8]],
+  ]) {
+    for (const [i, roll] of rolls.entries()) {
+      const g = game(1),
+        [p] = g.players;
+      const index = g.vertices[p.home].cells.find((id) => id !== p.pos);
+      const c = g.cells[index];
+      Object.assign(c, { type: 'ruin', rank, theme: 'bandits', guards: [1, 0, 0, 0], roll: null });
+      assert.ok(!W.productiveFields(g, p).has(index));
+      const draws = [0.9, 0, 0.9, 0.65, i ? 0.9 : 0];
+      play(g, { type: 'move', index }, () => draws.shift());
+      assert.equal(c.type, 'ore');
+      assert.equal(c.roll, roll);
+      assert.equal(W.encounter(c), null);
+      for (const key of ['rank', 'guards', 'theme', 'cleared']) assert.ok(!(key in c));
+      assert.equal(W.productiveFields(g, p).get(index), 1);
+      const restored = W.restore(structuredClone(g));
+      const dice = [(Math.floor(roll / 2) - 0.5) / 6, (Math.ceil(roll / 2) - 0.5) / 6, 0, 0, 0, 0];
+      play(restored, { type: 'pass' }, () => dice.shift());
+      assert.equal(restored.players[0].bag.ore, p.bag.ore + 1);
+    }
+  }
+});
+
+test('defeating the dragon leaves an empty, unproductive lair with no repeat encounter', () => {
+  const g = game(1),
+    [p] = g.players;
+  const c = g.cells.find((c) => c.type === 'dragon');
+  p.pos = c.near[0];
+  p.army = [0, 0, 20, 0];
+  const before = structuredClone(c);
+  play(g, { type: 'move', index: c.id }, high);
+  assert.deepEqual(c, { ...before, cleared: true });
+  assert.equal(W.encounter(c), null);
+  assert.equal(p.honors.Drachenhort, 5);
+});
+
 test('a failed expedition spends the hero action and allows a retry next round', () => {
   const g = game(),
     [p] = g.players;
@@ -717,6 +749,9 @@ test('a failed expedition spends the hero action and allows a retry next round',
   assert.deepEqual(W.reach(g, p), []);
   assert.throws(() => play(g, { type: 'move', index: g.cells[origin].near[1] }), /bereits genutzt/);
   assert.ok(W.size(W.encounter(c)) < initial);
+  assert.equal(c.type, 'ruin');
+  assert.equal(c.rank, 3);
+  assert.equal(c.roll, null);
   assert.deepEqual(p.honors, {});
   pass(g);
   pass(g);
@@ -724,10 +759,13 @@ test('a failed expedition spends the hero action and allows a retry next round',
   play(g, { type: 'move', index }, high);
   assert.equal(p.honors['Ruine III'], 3);
   assert.equal(W.encounter(c), null);
+  assert.equal(c.type, 'gold');
+  assert.equal(c.roll, 9);
+  assert.equal(c.guards, undefined);
 });
 
 test('a lone hero can attack every expedition in the first round and pays the action cost', () => {
-  for (const rank of [1, 2, 3, 'dragon']) {
+  for (const rank of [1, 2, 3, 4, 'dragon']) {
     const g = game(1),
       [p] = g.players;
     const index = g.cells[p.pos].near[0];
@@ -851,7 +889,7 @@ test('ruin tiers specialize in militia, archers and knights and gain strength fr
   p.army = [0, 0, 2, 0];
   const knights = W.forecast(g, p, site);
   assert.equal(knights.attack.base, militia.attack.base);
-  assert.equal(knights.chance, 15 / 36);
+  assert.equal(knights.chance, 21 / 36);
   assert.equal(militia.chance, 0.05);
 });
 
@@ -1207,6 +1245,10 @@ test('each people earns up to three points for its own path', () => {
   for (const p of g.players) assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], 3);
   assert.equal(scores[2].total, 13);
   assert.equal(scores[4].total, 8);
+  orc.honors['Ruine IV'] = 4;
+  assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
+  delete orc.honors['Ruine I'];
+  assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
 });
 
 test('warehouse limits apply per resource after upkeep, before the next production', () => {
@@ -1347,7 +1389,7 @@ test('a barely capped ruin battle matches the preview over all 36 dice pairs', (
   const index = g.cells[p.pos].near[0];
   const c = g.cells[index];
   Object.assign(c, { type: 'ruin', rank: 1, roll: null, theme: undefined });
-  p.army = [6, 0, 0, 0];
+  p.army = [5, 0, 0, 0];
   const site = W.encounter(c),
     preview = W.forecast(g, p, site);
   assert.equal(preview.chance, 0.95);
@@ -1355,15 +1397,15 @@ test('a barely capped ruin battle matches the preview over all 36 dice pairs', (
   for (let a = 1; a <= 6; a++)
     for (let d = 1; d <= 6; d++) {
       const played = structuredClone(g);
-      const draws = [(a - 0.5) / 6, (d - 0.5) / 6, 0.99];
+      const draws = [(a - 0.5) / 6, (d - 0.5) / 6, 0.99, 0, 0];
       play(played, { type: 'move', index }, () => draws.shift());
-      results.push(Boolean(played.cells[index].cleared));
+      results.push(played.cells[index].type in W.goods);
     }
   assert.equal(results.filter(Boolean).length, 35);
   // Of 35 winning pairs, 0.8 wins have to turn into a loss to leave 34.2 of 36.
   const draws = [0.99, 0.01, 0.8 / 35 - 0.00001];
   play(g, { type: 'move', index }, () => draws.shift());
-  assert.equal(c.cleared, undefined);
+  assert.equal(c.type, 'ruin');
   assert.match(g.history[0].text, /Schicksalswende/);
 });
 

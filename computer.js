@@ -15,8 +15,7 @@ const Computer = ((W) => {
     }
     return top;
   };
-  const dist = (a, b) =>
-    Math.max(Math.abs(a.y - b.y) / 3, (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) / 3) / 2);
+  const dist = W.distance;
   // Extend from any built settlement, favoring a legal site two edges away.
   function extension(g, p, weights) {
     const v = g.vertices,
@@ -263,7 +262,7 @@ const Computer = ((W) => {
 
     plans.sort((a, b) => b.priority - a.priority);
     const goal = plans.find((x) => Object.keys(x.cost).length)?.cost || {};
-    // Cleared ruins are legal destinations but do not grant any resource.
+    // Cleared dragon lairs are legal destinations but do not grant any resource.
     const deficit = (k) => Math.max(0, (goal[k] || 0) + (k === 'food' ? supply : 0) - (bag[k] || 0));
     const need = (k) =>
       deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k === 'mana' ? W.races[race].mana : k] || 0));
