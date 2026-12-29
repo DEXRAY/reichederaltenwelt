@@ -987,11 +987,6 @@
     const p = player(),
       scores = W.scores(game);
     const race = W.races[p.race];
-    const roadHint = !p.bag.wood
-      ? 'Du benötigst 1 Holz.'
-      : !W.roads(game, p).length
-        ? 'Keine freie Straßenkante.'
-        : '';
     const actions = [
       ['move', 'move', 'Held ziehen'],
       ['road', 'road', 'Straße bauen'],
@@ -1032,12 +1027,7 @@
               ${actions
                 .map(([key, id, label]) => {
                   const done = key === 'move' ? heroDone() : used(key);
-                  const reason =
-                    key === 'road'
-                      ? roadHint
-                      : key === 'move' && p.effects.roots
-                        ? 'Held ist verwurzelt.'
-                        : '';
+                  const reason = key === 'move' && p.effects.roots ? 'Held ist verwurzelt.' : '';
                   return btn(
                     key,
                     icon(done ? 'check' : id) + label,
@@ -1583,6 +1573,33 @@
       <div class="build-actions">${upgrade}${btn('building', 'Gebäude', key)}</div>
     </div>`;
   }
+  function planRoad() {
+    const p = player();
+    if (!W.roads(game, p).length)
+      return modal(
+        'Straße bauen',
+        muted(
+          'Es gibt keine freie Kante an deinem Netz. Fremde Straßen und Siedlungen sperren ihre Eckpunkte.',
+        ),
+      );
+    if (p.bag.wood) return setMode('road');
+
+    const wood = !used('harvest') && W.harvests(game, p).wood;
+    modal(
+      'Straße bauen',
+      '<p>Dir fehlt 1 Holz. Deine Straßenbauaktion ist noch frei.</p>' +
+        (wood
+          ? command(
+              { type: 'harvest', key: 'wood' },
+              'Holz ernten · ' + amount('wood', '+' + wood.total) + ' · 0 AP',
+            )
+          : '') +
+        (used('trade') ? '' : btn('trade', 'Holz ertauschen · 0 AP', 'wood')) +
+        (!wood && used('trade')
+          ? muted('Du kannst in diesem Zug kein Holz mehr ernten oder ertauschen.')
+          : ''),
+    );
+  }
   function buildEntry(key) {
     const v = game.vertices[key],
       t = v.town;
@@ -1880,8 +1897,14 @@
       muted(W.spells[key][index][2]) + stack(list) + btn('spell', icon('back') + 'Zurück', key),
     );
   }
-  function trade() {
+  function trade(take = 'gold') {
     const p = player();
+    const give =
+      take === 'wood'
+        ? Object.keys(W.goods)
+            .filter((k) => k !== take)
+            .sort((a, b) => p.bag[b] - p.bag[a])[0]
+        : 'wood';
     const options = (initial) =>
       Object.entries(W.goods)
         .map(([k, label]) => `<option value="${k}" ${k === initial ? 'selected' : ''}>${label}</option>`)
@@ -1921,9 +1944,9 @@
         pairs.insertAdjacentHTML(
           'beforeend',
           `<div class="exchange">
-          ${rate === 2 ? '1' : rate} × <select name="give${i || ''}" aria-label="Abgabe ${i + 1}">${options(previous?.[0].value || 'wood')}</select>
+          ${rate === 2 ? '1' : rate} × <select name="give${i || ''}" aria-label="Abgabe ${i + 1}">${options(previous?.[0].value || give)}</select>
           ${rate === 2 ? `+<select name="second${i || ''}" aria-label="Zweite Ware ${i + 1}"><option value="">Wie erste</option>${options('')}</select>` : ''}
-          ${icon('arrow')} 1 × <select name="take${i || ''}" aria-label="Erhalt ${i + 1}">${options(previous?.[previous.length - 1].value || 'gold')}</select>
+          ${icon('arrow')} 1 × <select name="take${i || ''}" aria-label="Erhalt ${i + 1}">${options(previous?.[previous.length - 1].value || take)}</select>
         </div>`,
         );
       }
@@ -1946,8 +1969,8 @@
           '<div class="pairs stack"></div>';
       } else {
         offer.innerHTML = `
-        <div class="deal-row">Ich gebe <input type="number" min="1" max="99" name="amount" aria-label="Anzahl Abgabe" value="1"><select name="give" aria-label="Abgabe">${options('wood')}</select></div>
-        <div class="deal-row">Ich erhalte <input type="number" min="1" max="99" name="receive" aria-label="Anzahl Erhalt" value="1"><select name="take" aria-label="Erhalt">${options('gold')}</select></div>`;
+        <div class="deal-row">Ich gebe <input type="number" min="1" max="99" name="amount" aria-label="Anzahl Abgabe" value="1"><select name="give" aria-label="Abgabe">${options(give)}</select></div>
+        <div class="deal-row">Ich erhalte <input type="number" min="1" max="99" name="receive" aria-label="Anzahl Erhalt" value="1"><select name="take" aria-label="Erhalt">${options(take)}</select></div>`;
       }
       update();
     }
@@ -2210,7 +2233,7 @@
         aim(key);
         break;
       case 'trade':
-        trade();
+        trade(key || undefined);
         break;
       case 'harvest':
         modal(
@@ -2250,6 +2273,8 @@
         );
         break;
       case 'road':
+        planRoad();
+        break;
       case 'village':
       case 'siege':
         setMode(act);

@@ -335,6 +335,43 @@ def magic(page):
     load_state(page, original)
 
 
+def road_after_build(page):
+    original = state(page)
+    g = state(page)
+    p = g["players"][0]
+    p.update(ap=2, used=[])
+    p["bag"].update(food=7, gold=4, stone=6)
+    key = p["home"]
+    for action, wood in [("market", 2), ("upgrade", 2)]:
+        p["bag"]["wood"] = wood
+        load_state(page, g)
+        click(page, "build")
+        home = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
+        if action == "market":
+            home.locator('[data-do=building]').click()
+            command(page, "market")
+        else:
+            home.locator('[data-key*=upgrade]').click()
+        road = page.locator('.main-actions [data-do=road]')
+        assert road.is_enabled() and state(page)["players"][0]["ap"] == 1
+        road.click()
+        if action == "upgrade":
+            assert "Dir fehlt 1 Holz" in page.locator("dialog").inner_text()
+            page.locator("dialog [data-do=trade]").click()
+            assert page.locator("[name=take]").input_value() == "wood"
+            click(page, "close")
+            road.click()
+            command(page, "harvest")
+            assert state(page)["players"][0]["ap"] == 1
+            road.click()
+        edge = page.locator(".map [data-do=pick]").first
+        edge_key = edge.get_attribute("data-key")
+        edge.click()
+        command(page, "road")
+        assert state(page)["roads"][edge_key]["owner"] == p["id"]
+    load_state(page, original)
+
+
 def build_menu(page):
     original = state(page)
     g = state(page)
@@ -850,7 +887,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.15 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.16 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
@@ -859,6 +896,7 @@ def main():
         market_three(page)
         mixed_recruitment_and_movement(page)
         magic(page)
+        road_after_build(page)
         build_menu(page)
         settlements(page)
         ruins(page)

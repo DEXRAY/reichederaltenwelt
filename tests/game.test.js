@@ -279,6 +279,30 @@ test('one road per action and turn, then a different construction is legal', () 
   assert.equal(W.scores(g)[0].total, 3);
 });
 
+test('a building, tower, settlement or upgrade leaves road construction available as the second action', () => {
+  for (const type of ['building', 'tower', 'village', 'upgrade']) {
+    const g = game();
+    const [p] = g.players;
+    let key = p.home;
+    if (type === 'tower') {
+      settlement(g, p);
+      Object.assign(g.vertices[key].town, { level: 2, build: ['tower'] });
+    }
+    if (type === 'village') {
+      const first = W.roads(g, p);
+      g.roads[first[0]].owner = p.id;
+      g.roads[W.roads(g, p).find((e) => !first.includes(e))].owner = p.id;
+      key = W.sites(g, p)[0];
+    }
+    play(g, { type, key, ...(type === 'building' ? { item: 'market' } : {}) });
+    assert.equal(p.ap, 1);
+    const edge = W.roads(g, p)[0];
+    play(g, { type: 'road', edges: [edge] });
+    assert.equal(g.roads[edge].owner, p.id);
+    assert.equal(p.ap, 0);
+  }
+});
+
 test('production buildings need a local biome, pay on even rounds and cannot be stacked', () => {
   const g = game(1),
     [p] = g.players;
