@@ -108,7 +108,7 @@ function decide(g, p, opt) {
     );
     if (ts.length < 2 && opt.roads !== false) {
       const c = extension(g, p, opt.weights);
-      if (c) add(192, c, c.type === 'road' ? { wood: 1 } : W.villageCost(g, p));
+      if (c) add(192, c, c.type === 'road' ? W.roadCost : W.villageCost(g, p));
     }
     if (!p.army.slice(1).some(Boolean)) {
       build(191, 'barracks');
@@ -245,7 +245,7 @@ function decide(g, p, opt) {
       add(
         ts.length < 3 && !rush ? (c.type === 'village' ? 171 : 150) : c.type === 'village' ? 120 : 108,
         c,
-        c.type === 'village' ? W.villageCost(g, p) : { wood: 1 },
+        c.type === 'village' ? W.villageCost(g, p) : W.roadCost,
       );
   } else if (opt.roads !== false && used('road') && !used('village')) {
     const key = W.sites(g, p)[0];

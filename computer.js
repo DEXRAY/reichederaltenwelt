@@ -132,7 +132,7 @@ const Computer = ((W) => {
     // Expand to productive new fields, then upgrade and train troops.
     const expansion = extension(g, p, preferred);
     if (expansion?.type === 'village') plan(owned.length < 4 ? 160 : 111, expansion, W.villageCost(g, p));
-    if (expansion?.type === 'road') plan(owned.length < 3 ? 136 : 79, expansion, { wood: 1 });
+    if (expansion?.type === 'road') plan(owned.length < 3 ? 136 : 79, expansion, W.roadCost);
     for (const key of owned) {
       const town = g.vertices[key].town;
       if (town.level < 3 && !W.upgradeProblem(g, p, town.level + 1)) {

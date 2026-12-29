@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.23';
+  const version = '1.24';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -36,9 +36,9 @@ const World = (() => {
     return draw < flip ? !won : won;
   }
   const towers = [
-    { cost: { stone: 2, wood: 1, gold: 1 }, level: 1 },
-    { cost: { stone: 3, ore: 2, gold: 3 }, level: 2 },
-    { cost: { stone: 4, ore: 3, gold: 4 }, level: 3 },
+    { cost: { stone: 2, wood: 2, gold: 1 }, level: 1 },
+    { cost: { stone: 4, ore: 2, gold: 3 }, level: 2 },
+    { cost: { stone: 4, ore: 4, gold: 4 }, level: 3 },
   ];
   const requiredTower = {
     red: [0, 1, 2, 2, 3],
@@ -152,12 +152,12 @@ const World = (() => {
     return bag;
   }
   // The equipment budget determines base power, regardless of the mana color.
-  const value = { food: 10, wood: 10, ore: 16, gold: 14, mana: 14 };
+  const value = { wood: 10, ore: 16, gold: 14, mana: 14 };
   const units = [
-    { name: 'Miliz', cost: { food: 1 }, training: 'barracks', base: 1 },
+    { name: 'Miliz', cost: { gold: 1 }, training: 'barracks', base: 1 },
     {
       name: 'Bogenschütze',
-      cost: { wood: 1, ore: 1 },
+      cost: { wood: 1, gold: 1 },
       beats: [0],
       counter: 13,
       training: 'range',
@@ -165,7 +165,7 @@ const World = (() => {
     },
     {
       name: 'Ritter',
-      cost: { gold: 2, ore: 2 },
+      cost: { gold: 3, ore: 1 },
       beats: [0, 1],
       counter: 30,
       training: 'stable',
@@ -174,7 +174,7 @@ const World = (() => {
     },
     {
       name: 'Kampfmagier',
-      cost: { gold: 1, mana: 2 },
+      cost: { gold: 2, mana: 1 },
       training: 'tower',
       requires: ['barracks'],
       city: true,
@@ -182,8 +182,11 @@ const World = (() => {
   ].map((u) => ({ ...u, strength: Object.entries(u.cost).reduce((n, [k, q]) => n + value[k] * q, 0) }));
   const archerDefense = 10;
   const mageSiege = 20;
-  // All armies use the order militia, archers, knights, battle mages.
+  const trainingBonus = 5;
+  // Only the dragon uses the last slot. It cannot be recruited or countered as a regular unit.
+  const combatUnits = [...units, { name: 'Drache', strength: 554 }];
   const strongestFirst = units.map((_, i) => i).sort((a, b) => units[b].strength - units[a].strength);
+  const weakestFirst = [...strongestFirst].reverse();
   const monsterThemes = {
     undead: {
       name: 'Untote',
@@ -202,14 +205,14 @@ const World = (() => {
   function unitName(side, index) {
     if (side?.theme) return monsterThemes[side.theme].units[index];
     if (index === 3 && side?.race != null) return races[side.race].mage;
-    return units[index].name;
+    return combatUnits[index].name;
   }
   const expeditions = {
-    1: { name: 'Ruine I', count: 5, rolls: [3, 11], army: [3, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
-    2: { name: 'Ruine II', count: 4, rolls: [4, 10], army: [2, 5, 0, 0], xp: 4, fame: 2, gold: 3 },
-    3: { name: 'Ruine III', count: 3, rolls: [5, 9], army: [1, 2, 4, 1], xp: 7, fame: 3, gold: 4 },
-    4: { name: 'Ruine IV', count: 2, rolls: [6, 8], army: [2, 2, 5, 2], xp: 9, fame: 4, gold: 5 },
-    dragon: { name: 'Drachenhort', count: 1, army: [2, 3, 5, 3], xp: 10, fame: 5, gold: 5 },
+    1: { name: 'Ruine I', count: 5, rolls: [3, 11], army: [2, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
+    2: { name: 'Ruine II', count: 4, rolls: [4, 10], army: [6, 2, 0, 0], xp: 4, fame: 2, gold: 3 },
+    3: { name: 'Ruine III', count: 3, rolls: [5, 9], army: [3, 6, 1, 0], xp: 7, fame: 3, gold: 4 },
+    4: { name: 'Ruine IV', count: 2, rolls: [6, 8], army: [2, 2, 5, 1], xp: 9, fame: 4, gold: 5 },
+    dragon: { name: 'Drachenhort', count: 1, army: [0, 0, 0, 0, 1], xp: 10, fame: 5, gold: 5 },
   };
   const ruinRanks = [1, 2, 3, 4];
   const terrainCounts = {
@@ -228,7 +231,14 @@ const World = (() => {
     const site = expeditions[rank];
     const theme = c.type === 'dragon' ? null : Object.hasOwn(monsterThemes, c.theme) ? c.theme : 'undead';
     const title = theme ? site.name + ' · ' + monsterThemes[theme].name : site.name;
-    return { ...site, title, rank, theme, kind: theme ? 'Monster' : 'Wächter', army: c.guards || site.army };
+    return {
+      ...site,
+      title,
+      rank,
+      theme,
+      kind: theme ? 'Monster' : 'Drache',
+      army: theme && c.guards ? c.guards : site.army,
+    };
   }
   // Hex coordinates use x = 2q + r and y = 3r.
   function distance(a, b) {
@@ -285,20 +295,20 @@ const World = (() => {
   const buildings = {
     barracks: {
       name: 'Kaserne',
-      cost: { wood: 2, ore: 1 },
+      cost: { wood: 2, ore: 1, food: 1 },
       detail:
         'Mit Kaserne erhältst du jede dritte Runde 1 Miliz, solange das Heer weniger als 5 Einheiten hat. Erhöht das Limit für Milizen um 1.',
     },
     range: {
       name: 'Schießplatz',
       requires: ['barracks'],
-      cost: { wood: 2, stone: 1 },
+      cost: { wood: 3, stone: 1 },
       detail: 'Mit Kaserne kannst du 1 Bogenschützen je Schießplatz anwerben.',
     },
     stable: {
       name: 'Stall',
       requires: ['barracks', 'forge'],
-      cost: { wood: 2, food: 2, gold: 1 },
+      cost: { wood: 2, food: 3, gold: 1 },
       detail:
         'Mit zwei Siedlungen, darunter einer Stadt, Kaserne und Schmiede kannst du 1 Ritter je Stall anwerben.',
     },
@@ -308,23 +318,23 @@ const World = (() => {
       resource: 'mana',
       detail: 'Schaltet Zauber frei. Ab Turmstufe II mit Kaserne auch Kampfmagier.',
     },
-    market: { name: 'Marktplatz', cost: { wood: 1, gold: 1 } },
-    mill: { name: 'Sägewerk', cost: { wood: 2, stone: 1 }, resource: 'wood' },
-    quarry: { name: 'Steinbruch', cost: { wood: 2, food: 1 }, resource: 'stone' },
-    farm: { name: 'Bauernhof', cost: { wood: 1, stone: 1 }, resource: 'food' },
+    market: { name: 'Marktplatz', cost: { wood: 1, stone: 1, gold: 1 } },
+    mill: { name: 'Sägewerk', cost: { wood: 3, stone: 1 }, resource: 'wood' },
+    quarry: { name: 'Steinbruch', cost: { wood: 2, food: 2 }, resource: 'stone' },
+    farm: { name: 'Bauernhof', cost: { wood: 2, stone: 1 }, resource: 'food' },
     forge: {
       name: 'Schmiede',
-      cost: { wood: 2, stone: 2 },
+      cost: { wood: 2, stone: 3 },
       resource: 'ore',
       detail: 'Voraussetzung für Ritter.',
     },
-    mint: { name: 'Münzprägerei', cost: { stone: 2, ore: 2 }, resource: 'gold' },
+    mint: { name: 'Münzprägerei', cost: { stone: 3, ore: 2 }, resource: 'gold' },
     wall: {
       name: 'Stadtmauer',
-      cost: { stone: 3 },
+      cost: { stone: 4 },
       detail: '+40 bei der Verteidigung der eigenen Hauptstadt.',
     },
-    tavern: { name: 'Taverne', cost: { wood: 2, food: 2 }, detail: '+1 Erfahrung je Runde.' },
+    tavern: { name: 'Taverne', cost: { wood: 2, food: 3 }, detail: '+1 Erfahrung je Runde.' },
   };
   const product = (building, p) => (building.resource === 'mana' ? races[p.race].mana : building.resource);
   const branches = { economy: 'Wirtschaft', war: 'Militär', magic: 'Magie' };
@@ -335,7 +345,7 @@ const World = (() => {
       ['Bankwesen', '+1 Gold jede dritte Runde'],
     ],
     war: [
-      ['Berufssoldaten', '+30 Kampfkraft'],
+      ['Berufssoldaten', `+${trainingBonus} Kampfkraft je Einheit`],
       ['Logistik', 'Unterhalt um ein Drittel gesenkt, aufgerundet'],
       ['Belagerung', '+60 im Angriff auf Hauptstädte'],
     ],
@@ -385,11 +395,12 @@ const World = (() => {
   const buildingSlots = [0, 1, 2, 4];
   const fieldYield = [0, 1, 2, 2];
   const tier = ['', 'Dorf', 'Stadt', 'Metropole'];
+  const roadCost = { wood: 1, stone: 1 };
   const costs = [
     null,
-    { wood: 2, stone: 1, food: 1 },
-    { stone: 2, wood: 2, food: 2 },
-    { stone: 4, wood: 3, gold: 3 },
+    { wood: 2, stone: 1, food: 2 },
+    { stone: 3, wood: 2, food: 2 },
+    { stone: 4, wood: 4, gold: 3 },
   ];
 
   const signed = (n) => (n < 0 ? '−' + -n : '+' + n);
@@ -661,18 +672,18 @@ const World = (() => {
   }
   const level = (p) => Math.min(10, 1 + Math.floor(p.xp / 3));
   const size = (p) => sum(p.army);
-  const troopPower = (p) => sum(p.army.map((n, i) => n * units[i].strength));
+  const troopPower = (p) => sum(p.army.map((n, i) => n * combatUnits[i].strength));
+  const trainingPower = (p) => (p.tech?.war >= 1 ? trainingBonus * size(p) : 0);
   // Everything the hero contributes without any troops.
   const heroParts = (p) =>
     [
       ['Stufe ' + level(p), level(p) * 10],
       [races[p.race].name, races[p.race].power],
-      ['Berufssoldaten', p.tech.war >= 1 ? 30 : 0],
       ['Flammenschwert', p.effects.boost],
       ['Fluch', -p.effects.curse],
     ].filter(([, n]) => n);
-  const strength = (p) => Math.max(0, sum(heroParts(p).map(([, n]) => n)) + troopPower(p));
-  const heroPower = (p) => strength(p) - troopPower(p);
+  const strength = (p) => Math.max(0, sum(heroParts(p).map(([, n]) => n)) + troopPower(p) + trainingPower(p));
+  const heroPower = (p) => strength(p) - troopPower(p) - trainingPower(p);
   const control = (g, p) => g.homes.filter((k) => k && g.vertices[k].town.control === p.id);
   function supply(p) {
     const food = Math.ceil((size(p) + p.army[2] + p.army[3]) / 3);
@@ -725,7 +736,6 @@ const World = (() => {
       Object.assign(p, turnDefaults());
       if (g.round % 2 === 0) {
         const types = fieldTypes(g, p);
-        credit(p, 'Volksmana', races[p.race].mana);
         if (p.race === 1 && types.has('wood')) credit(p, 'Elfen · Wald', 'green');
         if (p.race === 2 && types.has('ore')) credit(p, 'Zwerge · Gebirge', 'ore');
       }
@@ -1035,14 +1045,18 @@ const World = (() => {
       return { parts, total: sum(Object.values(parts)) };
     });
   }
-  function casualties(p, n) {
-    const before = sum(p.army);
-    for (const i of [...strongestFirst].reverse()) {
-      const lost = Math.min(n, p.army[i]);
-      p.army[i] -= lost;
-      n -= lost;
+  function lossesByType(army, n) {
+    const lost = army.map(() => 0);
+    for (const i of weakestFirst) {
+      lost[i] = Math.min(n, army[i]);
+      n -= lost[i];
     }
-    return before - sum(p.army);
+    return lost;
+  }
+  function casualties(p, n) {
+    const lost = lossesByType(p.army, n);
+    p.army = p.army.map((count, i) => count - lost[i]);
+    return sum(lost);
   }
   function finishTurn(g, message, random) {
     const prev = g.active;
@@ -1194,6 +1208,7 @@ const World = (() => {
     const parts = [
       ['Held', hero],
       ['Truppen', base],
+      ['Berufssoldaten', trainingPower(side)],
       ['Konter', sum(counters)],
       ['Bogenschützen in Verteidigung', archers],
       ['Kampfmagier bei Belagerung', mages],
@@ -1233,24 +1248,20 @@ const World = (() => {
       defense: formation(other, p, defense, true, !!key),
     };
   }
-  // Estimate losses simultaneously. Vulnerable units take more of the damage.
-  // Allocate integer losses by largest remainder so rounding small stacks
-  // separately cannot turn a pitched battle into a bloodless victory.
-  function losses(army, side, opponent) {
+  // Round the combined quota once before assigning casualties to the weakest troops.
+  // Ignore floating point noise right above an integer, including in weighted forecasts.
+  const roundLoss = (n) => Math.ceil(Math.max(0, n - 1e-9));
+  function losses(army, side, opponent, reserve = 0) {
     const pressure = (0.4 * opponent.total) / side.total;
-    const quotas = army.map((n, i) => n * Math.min(1, pressure / side.factors[i]));
-    const counts = quotas.map(Math.floor);
-    const target = Math.min(sum(army), Math.max(1, Math.round(sum(quotas))));
-    const order = units
-      .map((_, i) => i)
-      .sort(
-        (a, b) => quotas[b] - counts[b] - (quotas[a] - counts[a]) || units[a].strength - units[b].strength,
-      );
-    for (const i of order) {
-      if (sum(counts) >= target) break;
-      if (counts[i] < army[i]) counts[i]++;
-    }
-    return counts;
+    const quota = sum(army.map((n, i) => n * Math.min(1, pressure / side.factors[i])));
+    return lossesByType(army, Math.min(roundLoss(quota), Math.max(0, sum(army) - reserve)));
+  }
+  // Apply the final outcome, including a possible reversal, before removing defenders.
+  function defenderLosses(other, result, won) {
+    if (other.rank && won) return other.army;
+    if (other.rank === 'dragon') return other.army.map(() => 0);
+    // A repelled expedition must leave a garrison for the next attack.
+    return losses(other.army, result.defense, result.attack, other.kind === 'Monster' ? 1 : 0);
   }
   const armyText = (army, side) =>
     army
@@ -1258,7 +1269,7 @@ const World = (() => {
       .filter(Boolean)
       .join(', ') || 'keine';
   // Use the same tie rule and integer casualties for the preview and the actual battle.
-  function battleOutcome(p, other, sides, attackRoll, defenseRoll) {
+  function battleOutcome(p, sides, attackRoll, defenseRoll) {
     const attack = { ...sides.attack, total: sides.attack.total + 10 * attackRoll };
     const defense = { ...sides.defense, total: sides.defense.total + 10 * defenseRoll };
     return {
@@ -1266,7 +1277,6 @@ const World = (() => {
       defense,
       won: attack.total > defense.total,
       ours: losses(p.army, attack, defense),
-      theirs: losses(other.army, defense, attack),
     };
   }
   function forecast(g, p, other, key) {
@@ -1276,20 +1286,23 @@ const World = (() => {
       defeats = { count: 0, ours: 0, theirs: 0 };
     for (let a = 1; a <= 6; a++) {
       for (let d = 1; d <= 6; d++) {
-        const result = battleOutcome(p, other, sides, a, d);
+        const result = battleOutcome(p, sides, a, d);
         const weight = winWeight(odds, result.won);
         for (const [group, chance] of [
           [wins, weight],
           [defeats, 1 - weight],
         ]) {
+          if (!chance) continue;
           group.count += chance;
           group.ours += chance * sum(result.ours);
-          group.theirs += chance * sum(result.theirs);
+          group.theirs += chance * sum(defenderLosses(other, result, group === wins));
         }
       }
     }
     const average = (group) =>
-      group.count ? { ours: group.ours / group.count, theirs: group.theirs / group.count } : null;
+      group.count
+        ? { ours: roundLoss(group.ours / group.count), theirs: roundLoss(group.theirs / group.count) }
+        : null;
     return {
       ...sides,
       chance: odds.chance,
@@ -1300,9 +1313,10 @@ const World = (() => {
   function resolveBattle(g, p, other, key, random) {
     const sides = matchup(g, p, other, key);
     const odds = battleOdds(sides.attack.total, sides.defense.total);
-    const result = battleOutcome(p, other, sides, die(random), die(random));
-    const { attack, defense, ours, theirs } = result;
+    const result = battleOutcome(p, sides, die(random), die(random));
+    const { attack, defense, ours } = result;
     const won = resolveRoll(odds, result.won, random());
+    const theirs = defenderLosses(other, result, won);
     p.army = p.army.map((n, i) => n - ours[i]);
     other.army = other.army.map((n, i) => n - theirs[i]);
     return {
@@ -1360,7 +1374,7 @@ const World = (() => {
     if (site) {
       const { won, report } = resolveBattle(g, p, site, null, random);
       if (!won) {
-        c.guards = site.army;
+        if (c.type === 'ruin') c.guards = site.army;
         return site.title + ' · Niederlage. ' + report;
       }
       p.pos = id;
@@ -1527,7 +1541,7 @@ const World = (() => {
           'Fremde Straße oder Siedlung am Eckpunkt. Hier ist kein Anschluss mehr möglich.',
         );
         check(roads(g, p).includes(cmd.edges[0]), 'Wähle genau eine angeschlossene Straße.');
-        pay(p, { wood: 1 });
+        pay(p, roadCost);
         g.roads[cmd.edges[0]].owner = p.id;
         message = 'Eine Straße gebaut.';
         break;
@@ -1663,6 +1677,8 @@ const World = (() => {
     unitName,
     monsterThemes,
     monsterBonus,
+    trainingBonus,
+    trainingPower,
     buildings,
     branches,
     tech,
@@ -1672,6 +1688,7 @@ const World = (() => {
     buildingSlots,
     fieldYield,
     costs,
+    roadCost,
     villageCost,
     version,
     difficulties,

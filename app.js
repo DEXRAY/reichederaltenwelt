@@ -1134,7 +1134,7 @@
   function instructions() {
     if (mode === 'move') return heroPanel();
     const data = {
-      road: ['Straße bauen', 'Wähle eine goldene Kante. Eine Straße kostet 1 Holz und 1 Aktion.'],
+      road: ['Straße bauen', `Wähle eine goldene Kante. Kosten · ${cost(W.roadCost)} und 1 AP.`],
       village: [
         'Dorf gründen',
         'Wähle ein goldenes Plus an deinem Straßennetz. Rote Kreuze markieren gesperrte Plätze. Halte mindestens zwei Straßen Abstand zu jeder Siedlung. Pro Kreuzung sind höchstens zwei Siedlungen erlaubt.',
@@ -1319,6 +1319,12 @@
           powerSplit(p) + '<br>' + W.armyText(p.army, p),
         ) +
           row('Kampfkraft des Helden', partList(W.heroParts(p))) +
+          (p.tech.war
+            ? row(
+                'Berufssoldaten',
+                `${W.size(p)} × ${W.trainingBonus} = +${W.trainingPower(p)} für die Truppen`,
+              )
+            : '') +
           row(
             'Gegen Monster',
             `Held +${W.monsterBonus.hero} Stärke · ${r.mage} +${W.monsterBonus.mage} je Einheit`,
@@ -1362,7 +1368,7 @@
   }
   const decimal = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
   const odds = (chance) => `<strong class="odds">Siegchance ${decimal.format(100 * chance)} %</strong>`;
-  const expected = (outcome, side) => (outcome ? decimal.format(outcome[side]) : '–');
+  const expected = (outcome, side) => outcome?.[side] ?? '–';
   function targetInfo(other, key) {
     const { chance, victory, defeat, attack, defense } = W.forecast(game, player(), other, key);
     const enemyHero = other.effects ? ' gegen ' + W.signed(defense.hero) : '';
@@ -1491,9 +1497,11 @@
         formationInfo('Dein Heer', p, attack) + formationInfo(npc ? other.kind : name(other), other, defense),
       ) +
       muted(
-        'Beide Seiten addieren 10 × W6. Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Beide Seiten erleiden Verluste.' +
+        'Beide Seiten addieren 10 × W6. Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Die schwächsten Einheiten fallen zuerst.' +
           (npc
-            ? ''
+            ? other.rank === 'dragon'
+              ? ' Der Drache fällt nur bei deinem Sieg.'
+              : ' Bei deinem Sieg fällt die gesamte Besatzung.'
             : key
               ? ' Bei Sieg übernimmst du die Hauptstadt.'
               : ' Bei Sieg bekommst du 2 Gold und besetzt das Feld.'),
@@ -1602,14 +1610,16 @@
           'Es gibt keine freie Kante an deinem Netz. Fremde Straßen und Siedlungen sperren ihre Eckpunkte.',
         ),
       );
-    if (p.bag.wood) return setMode('road');
+    if (W.enough(p, W.roadCost)) return setMode('road');
+    const missing = Object.entries(W.roadCost).filter(([k, n]) => p.bag[k] < n);
+    const wanted = missing[0][0];
 
     modal(
       'Straße bauen',
-      '<p>Dir fehlt 1 Holz. Deine Straßenbauaktion ist noch frei.</p>' +
+      `<p>Dir ${missing.length === 1 ? 'fehlt' : 'fehlen'} ${missing.map(([k, n]) => n - p.bag[k] + ' ' + resourceName(k)).join(' und ')}. Deine Straßenbauaktion ist noch frei.</p>` +
         (used('trade')
           ? muted('Du hast in diesem Zug bereits gehandelt.')
-          : btn('trade', 'Holz ertauschen · 0 AP', 'wood')),
+          : btn('trade', resourceName(wanted) + ' ertauschen · 0 AP', wanted)),
     );
   }
   function buildEntry(key) {
@@ -1784,6 +1794,7 @@
             : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
       const label = index === 3 ? W.unitName(p, index) + ' (Kampfmagier)' : unit.name;
       const traits = [];
+      if (p.tech.war) traits.push(`+${W.trainingBonus} durch Berufssoldaten`);
       if (unit.beats)
         traits.push(`+${unit.counter} gegen je 1 ${unit.beats.map((i) => plural[i]).join(' oder ')}`);
       if (index === 1) traits.push(`+${W.archerDefense} bei Verteidigung`);
@@ -1927,7 +1938,7 @@
   function trade(wanted) {
     const p = player();
     const goods = Object.keys(W.goods);
-    // Stable sorting breaks ties in stock bar order. Road construction requests wood explicitly.
+    // Stable sorting breaks ties in stock bar order. Road construction requests its missing resource explicitly.
     const give = goods.filter((k) => k !== wanted).sort((a, b) => p.bag[b] - p.bag[a])[0];
     const take = wanted || goods.filter((k) => k !== give).sort((a, b) => p.bag[a] - p.bag[b])[0];
     const options = (initial) =>
@@ -2089,7 +2100,7 @@
       ${chapter(
         'Online spielen',
         `<p>Der Host eröffnet einen Raum und teilt den vierstelligen Code. Jeder wählt sein Volk und klickt auf „Bereit“. Der Host startet, sobald alle bereit und verbunden sind. Es spielen 2 bis 6 Personen.</p>
-         <p>Alle ziehen gleichzeitig. Der Host würfelt und prüft Aktionen in der Reihenfolge ihres Eintreffens. Ist beispielsweise eine Straße schon belegt, behältst du Holz und Aktionspunkt. Handelsangebote kannst du in der Leiste oben annehmen oder ablehnen.</p>
+         <p>Alle ziehen gleichzeitig. Der Host würfelt und prüft Aktionen in der Reihenfolge ihres Eintreffens. Ist beispielsweise eine Straße schon belegt, behältst du Holz, Stein und Aktionspunkt. Handelsangebote kannst du in der Leiste oben annehmen oder ablehnen.</p>
          <p>Mit deiner zweiten Aktion oder beim Passen endet dein Zug sofort. Sobald alle fertig sind, beginnt die nächste Runde. Über den Raumcode siehst du, wer noch zieht. Auch während du wartest, bleiben Karte und Chronik zugänglich.</p>
          <p>Der Host speichert den Stand und muss zum Spielen verbunden bleiben. Bei Verbindungsverlust versucht das Spiel, euch wieder zu verbinden. Nach dem Schließen nutzt jeder im selben Browser „Wieder einsteigen“. Alle müssen dieselbe Spielversion verwenden. Ältere Spielstände lassen sich auch lokal nicht fortsetzen.</p>`,
       )}
@@ -2107,7 +2118,7 @@
       ${chapter(
         'Bauen und Forschen',
         `
-        <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. An keinem der beiden Eckpunkte darf eine fremde Straße oder Siedlung liegen. Das gilt auch bei der Gründung. Ein neues Dorf muss an dein Straßennetz angeschlossen sein. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
+        <p>Eine Straße kostet 1 Holz, 1 Stein und eine Aktion. Du kannst nur eine Straße pro Zug bauen. An keinem der beiden Eckpunkte darf eine fremde Straße oder Siedlung liegen. Das gilt auch bei der Gründung. Ein neues Dorf muss an dein Straßennetz angeschlossen sein. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
         <p>Zwischen zwei Siedlungen muss mindestens ein Eckpunkt frei bleiben. Das sind zwei Straßenlängen, auch wenn dort noch keine Straße gebaut wurde. Das gilt für Dörfer, Städte, Metropolen und Hauptstädte aller Reiche. An einer Y-Kreuzung dürfen nur zwei der drei benachbarten Eckpunkte besiedelt sein.</p>
         <p>Der Ausbau richtet sich nach der Zahl deiner eigenen Siedlungen. Von jeder kleineren Stufe brauchst du danach noch mindestens genauso viele. Für die erste Stadt brauchst du also ein weiteres Dorf, für die zweite Stadt zwei weitere. Für die erste Metropole müssen eine weitere Stadt und ein Dorf vorhanden sein, für die zweite zwei weitere Städte und zwei Dörfer. Der Abstand zu anderen Städten spielt dabei keine Rolle.</p>
         <p>Ein neues Dorf an zwei bisher unerschlossenen Produktionsfeldern erhält nach der Bezahlung 1 Holz. Bei drei neuen Feldern kommt 1 Ertrag eines zufällig gewählten neuen Feldes hinzu.</p>
@@ -2117,8 +2128,8 @@
       ${chapter(
         'Völker, Helden und Magie',
         `
-        ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 1 Gold und 2 ' + resourceName(r.mana))).join('')}
-        <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
+        ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 2 Gold und 1 ' + resourceName(r.mana))).join('')}
+        <p>Dein Held erhält nur das Startmana. Ein Magierturm liefert 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
         <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Bewegung.</p>
         <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und die Angriffsziele. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Auch ein erfolgloser Angriff verbraucht die Heldenaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Erst nächste Runde kannst du wieder ziehen oder angreifen.</p>
         <p>Jede Ruine trägt das Zeichen ihrer Bewohner. Benachbarte Ruinen gehören häufig derselben Fraktion an. Untote, Goblins und Räuber bewachen jeweils vier oder fünf Ruinen. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten in allen Ruinen. Nach einem Sieg entsteht dort ein zufälliges Rohstofffeld. Jede angrenzende Siedlung profitiert ab dem nächsten Treffer. Der Drachenhort bleibt nach dem Sieg leer.</p>
@@ -2149,11 +2160,11 @@
         `
         <p>Für 1 AP kannst du mehrere Truppenarten gleichzeitig anwerben. Die Höchstmengen gelten je Truppenart. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen um 1.</p>
         <p>Mit einer Kaserne kannst du pro Schießplatz 1 Bogenschützen anwerben. Ab zwei Siedlungen, darunter eine Stadt oder Metropole, kommen mit Kaserne pro Magierturm ab Stufe II 1 Kampfmagier und mit zusätzlicher Schmiede pro Stall 1 Ritter hinzu. Die Kosten fallen pro Einheit an.</p>
-        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Milizen haben keinen Bonus. Alle Boni sind feste Zahlen. Jeder Bogenschütze erhält +${W.units[1].counter}, wenn ihm eine gegnerische Miliz gegenübersteht, und bei jeder Verteidigung zusätzlich +${W.archerDefense}. Jeder Ritter erhält +${W.units[2].counter}, wenn ihm eine Miliz oder ein Bogenschütze gegenübersteht. Gezählt werden Paare. 5 Bogenschützen gegen 3 Milizen bringen also 3 × ${W.units[1].counter} = +${3 * W.units[1].counter}. Bogenschützen und Ritter zählen ihre Gegner getrennt.</p>
-        <p>Die Kampfkraft des Helden besteht aus +10 je Stufe, dem Volksbonus, Berufssoldaten und laufenden Zaubern. Die Kampfansicht zeigt sie golden hervorgehoben und getrennt von den Truppen.</p>
+        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Holz zählt 10, Erz 16, Gold und Mana 14 je Stück. Milizen haben keinen Bonus. Alle Boni sind feste Zahlen. Jeder Bogenschütze erhält +${W.units[1].counter}, wenn ihm eine gegnerische Miliz gegenübersteht, und bei jeder Verteidigung zusätzlich +${W.archerDefense}. Jeder Ritter erhält +${W.units[2].counter}, wenn ihm eine Miliz oder ein Bogenschütze gegenübersteht. Gezählt werden Paare. 5 Bogenschützen gegen 3 Milizen bringen also 3 × ${W.units[1].counter} = +${3 * W.units[1].counter}. Bogenschützen und Ritter zählen ihre Gegner getrennt.</p>
+        <p>Die Kampfkraft des Helden besteht aus +10 je Stufe, dem Volksbonus und laufenden Zaubern. Berufssoldaten bringen +${W.trainingBonus} Kampfkraft je Einheit im Heer. Die Kampfansicht zeigt sie golden hervorgehoben und getrennt von den Truppen.</p>
         <p>Kampfmagier erhalten je +${W.monsterBonus.mage} Stärke gegen Monster und +${W.mageSiege} bei Belagerungen, im Angriff wie in der Verteidigung. Die Vorschau enthält alle Boni, auch +20 für die Verteidigung im Gebirge. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände. Bei extremem Kräfteverhältnis kann eine Schicksalswende das Ergebnis drehen. Für beide Seiten liegt die Siegchance immer zwischen 5 und 95 %.</p>
-        <p>Die Vorschau wertet alle 36 Würfelpaare samt möglicher Schicksalswende aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen.</p>
-        <p>Bei gleicher Kampfkraft verlieren beide Seiten etwa 40 % ihrer Truppen, bei vorhandenen Truppen mindestens eine Einheit. Überlegenheit und günstige Konter reduzieren den Anteil. Der Verlierer eines Feldkampfs zieht sich zur eigenen Hauptstadt zurück.</p>
+        <p>Die Vorschau wertet alle 36 Würfelpaare samt möglicher Schicksalswende aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen. Vorschau und Ergebnis runden Verluste auf ganze Einheiten auf.</p>
+        <p>Bei gleicher Kampfkraft verlieren beide Seiten etwa 40 % ihrer Truppen, bei vorhandenen Truppen mindestens eine Einheit. Überlegenheit und günstige Konter reduzieren den Anteil. Auf beiden Seiten fallen zuerst Milizen, dann Bogenschützen, Kampfmagier und zuletzt Ritter. Nach einem gescheiterten Angriff auf eine Ruine bleibt mindestens ein Verteidiger zurück. Bei einem Sieg fällt die gesamte Besatzung. Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Der Verlierer eines Feldkampfs zieht sich zur eigenen Hauptstadt zurück.</p>
         <p>Für eine Belagerung stehe auf einem der drei Felder einer fremd kontrollierten Hauptstadt. Die verteidigende Armee hilft von überall, mit +40 je Siedlungsstufe und +40 je eigener Stadtmauer. Diese Boni gelten nur für die Verteidigung der eigenen Hauptstadt. Bei ihrer Rückeroberung bekommst du +20 Angriff. Bei Sieg wechselt die Kontrolle. Besitzer behalten Produktion und Bauplätze und können die Hauptstadt zurückerobern.</p>
         <p>Am Rundenende kostet jede angefangene Gruppe von drei Einheiten eine Nahrung. Ritter und Kampfmagier zählen dabei doppelt. Logistik reduziert die anschließend benötigte Nahrung auf zwei Drittel, aufgerundet. Je fehlender Nahrung geht eine Einheit verloren. Danach enden die vorübergehenden Zauber.</p>`,
       )}
@@ -2313,7 +2324,7 @@
         } else if (mode === 'road') {
           modal(
             'Straße bauen',
-            muted('Eine Kante für 1 Holz. In diesem Zug kannst du keine weitere Straße bauen.') +
+            muted(`Eine Kante für ${cost(W.roadCost)}. In diesem Zug kannst du keine weitere Straße bauen.`) +
               command({ type: 'road', edges: [key] }, 'Straße bauen · 1 AP'),
           );
         } else if (mode === 'village') {

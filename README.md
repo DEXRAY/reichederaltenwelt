@@ -12,7 +12,7 @@ Klickt vor dem Start auf den Schild neben dem Spielernamen. Wählt eine der sech
 
 1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
 2. Wählt **Partie starten**. Das Los bestimmt den Startplatz in der Reihenfolge. Wählt reihum einen goldenen Eckpunkt und daran eine freie Straße. Bestätigt beides gemeinsam. Das erste Dorf wird zur Hauptstadt. Nur Hauptstädte tragen ein Fähnchen. Haus und Zahl 1 stehen für ein Dorf, das Stadttor mit 2 für eine Stadt und die Burg mit 3 für eine Metropole. Der Held beginnt auf einem möglichst nahen freien Feld ohne Gegner. Der letzte Spieler gründet sofort das zweite Dorf mit Straße, dann geht es in umgekehrter Reihenfolge zurück. Das zweite Dorf braucht keine Verbindung zur Hauptstadt. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Auch im Solospiel setzt du zweimal.
-3. In Runde 1 beginnt der ausgeloste Spieler. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Pro Runde darf jeder einmal ziehen oder angreifen und höchstens eine Bauaktion ausführen. Dorfgründung, Siedlungsausbau, Gebäudebau und Magierturmausbau teilen sich die Bauaktion. Der Straßenbau zählt separat. Jede Straße kostet 1 Holz und eine Aktion. Hast du beim Bauen dein letztes Holz ausgegeben, kannst du über „Straße bauen“ noch Holz ertauschen, wenn dein Handel frei ist. Fremde Straßen oder Siedlungen sperren den gemeinsamen Eckpunkt für deine Straße. Damit könnt ihr einander den Weg abschneiden. Das gilt auch für beide kostenlosen Startstraßen.
+3. In Runde 1 beginnt der ausgeloste Spieler. Jeder hat zwei unterschiedliche Aktionen hintereinander. Baut zum Beispiel eine Straße und rekrutiert Truppen. Pro Runde darf jeder einmal ziehen oder angreifen und höchstens eine Bauaktion ausführen. Dorfgründung, Siedlungsausbau, Gebäudebau und Magierturmausbau teilen sich die Bauaktion. Der Straßenbau zählt separat. Jede Straße kostet 1 Holz, 1 Stein und eine Aktion. Fehlt Holz oder Stein, kannst du über „Straße bauen“ den fehlenden Rohstoff ertauschen, wenn dein Handel frei ist. Fremde Straßen oder Siedlungen sperren den gemeinsamen Eckpunkt für deine Straße. Damit könnt ihr einander den Weg abschneiden. Das gilt auch für beide kostenlosen Startstraßen.
 4. Pro Zug könnt ihr zusätzlich einmal kostenlos handeln. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
 5. **Am Ende jeder Runde** wird der Sieg geprüft. Solo genügt es, das Ruhmziel zu erreichen. Im Mehrspielermodus muss dein Reich für den Ruhmessieg außerdem allein führen.
 
@@ -66,7 +66,7 @@ Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt
 
 ### Völker und Startvorräte
 
-Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksfarbe und je 1 Mana der beiden benachbarten Farben. Die obere Leiste zeigt nur diese drei nutzbaren Farben. Das zweite Startdorf gibt zusätzlich je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder und eine Manaquelle bringen zusammen 2 Holz und 1 zufälliges Mana aus dem eigenen Manakreis. Mindestens eines der beiden Startdörfer muss ein Produktionsfeld erschließen. In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen.
+Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksfarbe und je 1 Mana der beiden benachbarten Farben. Die obere Leiste zeigt nur diese drei nutzbaren Farben. Das zweite Startdorf gibt zusätzlich je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder und eine Manaquelle bringen zusammen 2 Holz und 1 zufälliges Mana aus dem eigenen Manakreis. Mindestens eines der beiden Startdörfer muss ein Produktionsfeld erschließen. Der Held erhält sein Mana nur zum Start. Weitere Manaerträge kommen aus Manaquellen, Magiertürmen, dem Waldbonus der Elfen oder Ereignissen. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen.
 
 | Volk | Startbonus | Fähigkeit | Zusätzlicher Ruhm |
 | --- | --- | --- | --- |
@@ -101,6 +101,15 @@ Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksf
 
 Die Hauptstadt hat dieselben Werte wie jede andere Siedlung ihrer Stufe.
 
+| Bauvorhaben | Grundkosten |
+| --- | --- |
+| Straße | 1 Holz, 1 Stein |
+| Dorf | 2 Holz, 1 Stein, 2 Nahrung |
+| Stadt | 2 Holz, 3 Stein, 2 Nahrung |
+| Metropole | 4 Holz, 4 Stein, 3 Gold |
+
+Die beiden Startdörfer und ihre Straßen bleiben kostenlos.
+
 - **Baumenü** — „Bauen“ zeigt für jede Siedlung die freien Bauplätze, die Nachbarfelder und die vorhandenen Gebäude. „Ausbauen“ führt den Ausbau sofort für 1 AP zu den angezeigten Kosten aus. „Gebäude“ öffnet direkt die Auswahl einschließlich möglicher Magierturmausbauten.
 - **Gebäude** — Baue höchstens ein Produktionsgebäude je Rohstoff und einen Turm je Siedlung. Rohstoffgebäude liefern in jeder geraden Runde 1 Einheit. Die Siedlungsgröße ändert nur den Feldertrag und die Zahl der Bauplätze. Die grüne Markierung am Gebäudenamen zeigt das erforderliche Nachbarfeld mit Kartensymbol und Namen, etwa „Nur mit Wald“ beim Sägewerk. Ohne passendes Nachbarfeld erscheint das Gebäude gar nicht. Das gilt auch für die Schmiede, die ein Gebirge braucht. Magiertürme benötigen keine Manaquelle und haben ihren eigenen Ertragsplan. Für den Schießplatz brauchst du eine Kaserne im Reich, für den Stall zusätzlich eine Schmiede. Beide dürfen in verschiedenen eigenen Siedlungen stehen. Die Tabelle unter der Bauauswahl zeigt fehlende Voraussetzungen und Vorräte.
 - **Forschung** — Handelsgilden liefern in geraden Runden 1 Gold bei mindestens einem eigenen Feldtreffer. Bankwesen bringt alle drei Runden 1 Gold. Forstwirtschaft bringt 1 Holz bei einem Waldtreffer und 1 Stein bei einem Hügellandtreffer. Manaspeicher bringt 1 Mana bei einem Treffer auf einer Manaquelle. Jeder dieser Boni gilt einmal je Sorte und Runde.
@@ -122,9 +131,9 @@ Das Zaubermenü zeigt die für das Volk nötige Turmstufe an. Es zählt der höc
 
 | Turm | Standort und Reich | Kosten dieser Stufe | Ertrag |
 | --- | --- | --- | --- |
-| I | Ab Dorf | 1 Holz, 2 Stein, 1 Gold | 1 Volksmana in geraden Runden |
-| II | Stadt oder Metropole, mindestens 2 Siedlungen | 3 Stein, 2 Erz, 3 Gold | 1 Volksmana pro Runde, ermöglicht Kampfmagier |
-| III | Metropole, mindestens 3 Siedlungen | 4 Stein, 3 Erz, 4 Gold | 1 Volksmana pro Runde, stärkste Zauber, einmalig 2 Ruhm pro Reich |
+| I | Ab Dorf | 2 Holz, 2 Stein, 1 Gold | 1 Volksmana in geraden Runden |
+| II | Stadt oder Metropole, mindestens 2 Siedlungen | 4 Stein, 2 Erz, 3 Gold | 1 Volksmana pro Runde, ermöglicht Kampfmagier |
+| III | Metropole, mindestens 3 Siedlungen | 4 Stein, 4 Erz, 4 Gold | 1 Volksmana pro Runde, stärkste Zauber, einmalig 2 Ruhm pro Reich |
 
 ### Rekrutierung und Versorgung
 
@@ -137,15 +146,15 @@ Jedes Heer beginnt mit drei Milizen. Der Zauber **Wolfsrudel** ruft drei weitere
 | Kampfmagier | 2 Siedlungen, darunter eine Stadt oder Metropole, Kaserne und Magierturm II | 1 je Magierturm ab Stufe II |
 | Ritter | 2 Siedlungen, darunter eine Stadt oder Metropole, Kaserne, Schmiede und Stall | 1 je Stall |
 
-Ein **Kampfmagier** kostet 1 Gold und 2 Mana des eigenen Volkes. Alle fünf Varianten haben 42 Grundstärke.
+Ein **Kampfmagier** kostet 2 Gold und 1 Mana des eigenen Volkes. Alle fünf Varianten haben 42 Grundstärke.
 
 | Volk | Kampfmagier | Benötigtes Mana |
 | --- | --- | --- |
-| Menschen | Sonnenmagier | 2 Lichtmana |
-| Elfen | Dornensänger | 2 Naturmana |
-| Zwerge | Runenschmied | 2 Arkanmana |
-| Orks | Glutschamane | 2 Feuermana |
-| Schattenelfen | Nachtweber | 2 Schattenmana |
+| Menschen | Sonnenmagier | 1 Lichtmana |
+| Elfen | Dornensänger | 1 Naturmana |
+| Zwerge | Runenschmied | 1 Arkanmana |
+| Orks | Glutschamane | 1 Feuermana |
+| Schattenelfen | Nachtweber | 1 Schattenmana |
 
 Jede angefangene Gruppe aus drei Einheiten braucht am Rundenende 1 Nahrung. Ritter und Kampfmagier zählen dafür doppelt. Logistik reduziert den errechneten Bedarf auf zwei Drittel, aufgerundet. Je fehlender Nahrung verlierst du eine Einheit.
 
@@ -159,26 +168,30 @@ Die Karte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrig
 
 | Ziel | Anzahl | Milizen | Bogenschützen | Ritter | Kampfmagier | Verteidigung vor Kontern | Ruhm | Trefferzahl nach Sieg |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Ruine I | 5 | 3 | 0 | 0 | 0 | 30 | 1 | 3 oder 11 |
-| Ruine II | 4 | 2 | 5 | 0 | 0 | 200 | 2 | 4 oder 10 |
-| Ruine III | 3 | 1 | 2 | 4 | 1 | 364 | 3 | 5 oder 9 |
-| Ruine IV | 2 | 2 | 2 | 5 | 2 | 476 | 4 | 6 oder 8 |
-| Drachenhort | 1 | 2 | 3 | 5 | 3 | 554 | 5 | – |
+| Ruine I | 5 | 2 | 0 | 0 | 0 | 28 | 1 | 3 oder 11 |
+| Ruine II | 4 | 6 | 2 | 0 | 0 | 152 | 2 | 4 oder 10 |
+| Ruine III | 3 | 3 | 6 | 1 | 0 | 304 | 3 | 5 oder 9 |
+| Ruine IV | 2 | 2 | 2 | 5 | 1 | 428 | 4 | 6 oder 8 |
+| Drachenhort | 1 | – | – | – | – | 554 | 5 | – |
+
+Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Er behält nach einem abgewehrten Angriff seine gesamte Stärke.
 
 Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Ab dem nächsten Treffer profitieren **alle angrenzenden Siedlungen**, auch die anderer Spieler. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
 
-Die Verteidigung enthält bereits den Bonus der Bogenschützen. Gegen eine reine Miliztruppe verteidigt sich Ruine II mit **265 Stärke**. Bei gleicher Grundstärke der Truppen von 120 zeigt sich der Unterschied deutlich. Ein menschlicher Held der Stufe 1 ohne weitere Boni hat mit zwölf Milizen **5 %**, mit zwei Rittern **58,3 %** Siegchance gegen eine unversehrte Ruine II.
+Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Gegen Ruine I gewinnen die Starthelden mit drei Milizen bei den Elfen und Schattenelfen mit **91,7 %**, bei den Menschen, Zwergen und Orks mit **95 %** Wahrscheinlichkeit. Gegen Ruine II hat ein menschlicher Held der Stufe 1 ohne weitere Boni mit acht Milizen **8,3 %**, mit zwei Rittern **95 %** Siegchance.
 
-| Truppe | Grundstärke | Bonus |
-| --- | ---: | --- |
-| Miliz | 10 | keiner |
-| Bogenschütze | 26 | +13 gegen je 1 Miliz, zusätzlich +10 bei jeder Verteidigung |
-| Ritter | 60 | +30 gegen je 1 Miliz oder 1 Bogenschützen |
-| Kampfmagier | 42 | +10 gegen Monster und +20 bei Belagerungen auf beiden Seiten |
+| Truppe | Kosten | Grundstärke | Bonus |
+| --- | --- | ---: | --- |
+| Miliz | 1 Gold | 14 | keiner |
+| Bogenschütze | 1 Holz, 1 Gold | 24 | +13 gegen je 1 Miliz, zusätzlich +10 bei jeder Verteidigung |
+| Ritter | 3 Gold, 1 Erz | 58 | +30 gegen je 1 Miliz oder 1 Bogenschützen |
+| Kampfmagier | 2 Gold, 1 Volksmana | 42 | +10 gegen Monster und +20 bei Belagerungen auf beiden Seiten |
 
 - **Konter** — Alle Boni sind feste Zahlen. Jede Einheit kontert höchstens eine passende gegnerische Einheit. 5 Bogenschützen gegen 3 Milizen bringen 3 × 13 = +39. 2 Ritter gegen 2 Milizen und 5 Bogenschützen bringen 2 × 30 = +60. Bogenschützen und Ritter zählen ihre Gegner getrennt.
-- **Kampfkraft des Helden** — Dein Held bringt +10 je Stufe, dazu den Volksbonus, +30 durch Berufssoldaten und laufende Zauber wie Flammenschwert oder Fluch. Gegen Monster kommen +10 hinzu. Heldenprofil, Zielauswahl und Kampfansicht zeigen diesen Anteil golden und getrennt von den Truppen. Die Kampfansicht listet für beide Seiten alle Boni auf, die zusammen die Gesamtstärke vor dem Würfeln ergeben. Auch der Kampfbericht nennt den Anteil des Helden.
+- **Kampfkraft des Helden** — Dein Held bringt +10 je Stufe, dazu den Volksbonus und laufende Zauber wie Flammenschwert oder Fluch. Gegen Monster kommen +10 hinzu. Heldenprofil, Zielauswahl und Kampfansicht zeigen diesen Anteil golden und getrennt von den Truppen. Die Kampfansicht listet für beide Seiten alle Boni auf, die zusammen die Gesamtstärke vor dem Würfeln ergeben. Auch der Kampfbericht nennt den Anteil des Helden.
+- **Berufssoldaten** — Die Forschung bringt +5 Kampfkraft je eigener Einheit im Angriff und in der Verteidigung. Mit sechs Einheiten sind das +30. Ohne Truppen entfällt der Bonus.
 - **Siegchance** — Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
+- **Verluste** — Das Spiel rundet die Gesamtverluste je Seite und die Durchschnittswerte der Vorschau auf ganze Einheiten auf. Zuerst fallen Milizen, dann Bogenschützen, Kampfmagier und zuletzt Ritter. Bei einem Sieg über eine Ruine zählt die vollständige verbliebene Besatzung als Verlust. Nach einem abgewehrten Angriff bleibt mindestens ein Verteidiger zurück.
 - **Belagerung** — Dein Held kann angreifen, wenn er auf einem Feld an der fremd kontrollierten Hauptstadt steht. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff.
 - **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 3 Ruhm. Jeder abgeschlossene Forschungszweig bringt 3 Ruhm. Eroberte Hauptstädte zählen für die Mehrheit beim Militärsieg. Hinzu kommen Abenteuer, Ruhmzauber, der erste Turm III, Volks- und Rangboni.
 

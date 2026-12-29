@@ -137,6 +137,7 @@ test('simultaneous neighboring village orders keep only the first build and char
 
 test('both can alternate actions, finish on their second AP and advance only once', () => {
   const room = game();
+  for (const p of room.game.players) p.bag.gold = 3;
   play(room, guest, act('research', { key: 'war' }));
   play(room, null, act('research', { key: 'war' }));
   const recruit = act('recruit', { counts: [1, 0, 0, 0] });
@@ -181,6 +182,7 @@ test('a second action ends the turn but victory waits for all players', () => {
   const room = game();
   room.game.target = 2;
   room.game.players[0].honors.Auftrag = 3;
+  room.game.players[0].bag.gold = 3;
   play(room, null, act('research', { key: 'war' }));
   play(room, null, act('recruit', { counts: [1, 0, 0, 0] }));
   assert.equal(room.game.players[0].done, true);

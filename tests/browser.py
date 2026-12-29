@@ -160,7 +160,7 @@ def turns(page):
         bag = after["players"][i]["bag"]
         assert bag["wood"] == prev["wood"] + delta and bag["gold"] == prev["gold"] - delta
     click(page, "close")
-    after["players"][1]["bag"]["food"] = 2
+    after["players"][1]["bag"]["food"] = 1
     load_state(page, after)
     click(page, "recruit")
     page.locator('[data-unit="0"]').select_option("1")
@@ -223,7 +223,7 @@ def economy(page):
     click(page, "close")
     click(page, "recruit")
     assert page.locator('dialog .balance [title="Schattenmana"]').count() == 1
-    assert page.locator('dialog .balance .amount').count() == 5
+    assert page.locator('dialog .balance .amount').count() == 4
     mage = page.locator(".recruitment .row").filter(has=page.locator('[data-unit="3"]'))
     assert "Nachtweber (Kampfmagier)" in mage.inner_text()
     assert "+10 Stärke gegen Monster" in mage.inner_text()
@@ -232,11 +232,11 @@ def economy(page):
     assert "gegen Kampfmagier" not in militia.inner_text()
     assert "undefined" not in page.locator("dialog").inner_text()
     page.locator('[data-unit="3"]').select_option("2")
-    assert page.locator('.recruitment footer [title="Schattenmana"]').inner_text() == "4"
+    assert page.locator('.recruitment footer [title="Schattenmana"]').inner_text() == "2"
     command(page, "recruit")
     recruited = state(page)["players"][0]
     assert recruited["army"][3] == 2
-    assert [recruited["bag"][k] for k in ["gold", "red", "blue", "dark"]] == [5, 2, 2, 0]
+    assert [recruited["bag"][k] for k in ["gold", "red", "blue", "dark"]] == [3, 2, 2, 2]
     assert any("2 × Nachtweber" in row["text"] for row in state(page)["history"][:2])
     load_state(page, original)
 
@@ -292,7 +292,7 @@ def mixed_recruitment_and_movement(page):
     original = state(page)
     g = state(page)
     p = g["players"][0]
-    p["bag"].update(food=8, wood=3, ore=2, gold=2)
+    p["bag"].update(food=8, wood=3, ore=2, gold=3)
     p["army"] = [3, 0, 0, 0]
     g["vertices"][p["home"]]["town"].update(level=3, build=["barracks", "range", "forge", "stable"])
     load_state(page, g)
@@ -303,7 +303,7 @@ def mixed_recruitment_and_movement(page):
     for index in (0, 1, 2):
         page.locator(f'[data-unit="{index}"]').select_option("1")
     assert hire.is_disabled()
-    assert "1 Erz" in page.locator(".recruitment footer small.short").inner_text()
+    assert "2 Gold" in page.locator(".recruitment footer small.short").inner_text()
     assert state(page) == g
     page.locator('[data-unit="2"]').select_option("0")
     assert "Unterhalt 1 → 2" in page.locator(".recruitment footer").inner_text()
@@ -311,7 +311,7 @@ def mixed_recruitment_and_movement(page):
     hire.click()
     after = state(page)["players"][0]
     assert after["ap"] == 1 and after["army"] == [4, 1, 0, 0]
-    assert [after["bag"][k] for k in ("food", "wood", "ore")] == [7, 2, 1]
+    assert [after["bag"][k] for k in ("food", "wood", "ore", "gold")] == [8, 2, 2, 1]
     assert page.locator(".main-actions [data-do=recruit]").is_disabled()
     page.set_viewport_size({"width": 1280, "height": 720})
     g = state(page)
@@ -381,6 +381,13 @@ def road_after_build(page):
     p.update(ap=2, used=[])
     p["bag"].update(food=7, gold=4, stone=6, ore=4)
     key = p["home"]
+    p["bag"].update(wood=1, stone=0)
+    load_state(page, g)
+    click(page, "road")
+    assert "Dir fehlt 1 Stein" in page.locator("dialog").inner_text()
+    page.locator("dialog [data-do=trade]").click()
+    assert page.locator("[name=take]").input_value() == "stone"
+    p["bag"]["stone"] = 6
     for action, wood in [("market", 2), ("upgrade", 2)]:
         p["bag"]["wood"] = wood
         load_state(page, g)
@@ -457,7 +464,7 @@ def build_menu(page):
     p = g["players"][0]
     key = p["home"]
     p.update(ap=2, used=[])
-    p["bag"].update(wood=3, stone=4, gold=2)
+    p["bag"].update(wood=4, stone=4, gold=2)
     g["vertices"][key]["town"].update(level=2, build=["barracks", "market"])
     second = next(v["town"] for k, v in g["vertices"].items()
                   if k != key and v.get("town") and v["town"]["owner"] == p["id"])
@@ -591,12 +598,15 @@ def ruins(page):
     assert page.locator('.map use[href="#dragon"]').count() == 1
     click(page, "move")
     page.locator(f'.hero-panel [data-do=cell][data-key="{dragon["id"]}"]').click()
+    assert "1 × Drache" in page.locator("dialog").inner_text()
+    assert page.locator(".forecast tbody tr td:last-child").all_text_contents() == ["1","0"]
     page.evaluate("Math.random = () => 0.6")
     command(page, "move")
     assert state(page)["cells"][dragon["id"]]["cleared"]
+    assert "1 × Drache" in page.locator("dialog").inner_text()
     assert page.locator('.map use[href="#tile-dragon"]').count() == 1
     assert not page.locator('.map use[href="#dragon"]').count()
-    stronghold = next(c for c in g["cells"] if c.get("rank") == 3)
+    stronghold = next(c for c in g["cells"] if c.get("rank") == 4)
     stronghold["theme"] = "undead"
     p["army"] = [0, 0, 0, 0]
     p["pos"] = next(i for i in stronghold["near"] if i != g["players"][1]["pos"])
@@ -604,7 +614,7 @@ def ruins(page):
     click(page, "move")
     page.locator(f'.hero-panel [data-do=cell][data-key="{stronghold["id"]}"]').click()
     assert "Siegchance 5 %" in page.locator(".forecast").inner_text()
-    assert "Ruine III · Untote" in page.locator("#modal-heading").inner_text()
+    assert "Ruine IV · Untote" in page.locator("#modal-heading").inner_text()
     def power(label):
         return page.locator(".power-table tr").filter(
             has=page.get_by_role("rowheader", name=label, exact=True)).locator("td").all_text_contents()
@@ -618,7 +628,11 @@ def ruins(page):
     p["pos"] = next(i for i in target["near"] if i != g["players"][1]["pos"])
     p["army"][2] = 3
     p["army"][3] = 2
+    p["tech"]["war"] = 1
     load_state(page, g)
+    click(page, "profile")
+    assert "5 × 5 = +25 für die Truppen" in page.locator("dialog").inner_text()
+    click(page, "close")
     click(page, "move")
     listing = page.locator(".hero-panel").inner_text()
     assert "Ruine I · Goblins" in listing
@@ -634,16 +648,18 @@ def ruins(page):
     click(page, "close")
     page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]').click()
     assert "Siegchance 95 %" in page.locator(".forecast").inner_text()
-    assert power("Konter") == ["+90", "–"]
+    assert power("Berufssoldaten") == ["+25", "–"]
+    assert power("Konter") == ["+60", "–"]
     assert power("Kampfmagier gegen Monster") == ["+20", "–"]
     assert " %" not in page.locator(".power-table").inner_text()
+    assert page.locator(".forecast tbody tr").first.locator("td").last.inner_text() == "2"
     assert "Trefferzahl 3 oder 11" in page.locator("dialog").inner_text()
     assert "Goblinplünderer (Miliz)" in page.locator("dialog").inner_text()
     assert "gegen Monster +10" in page.locator("dialog").inner_text()
     page.evaluate("Math.random = () => 0.6")
     command(page, "move")
     assert "Gegenseite" in page.locator("dialog").inner_text()
-    assert "Goblinplünderer" in page.locator("dialog").inner_text()
+    assert "2 × Goblinplünderer" in page.locator("dialog").inner_text()
     converted = state(page)["cells"][target["id"]]
     assert converted["type"] == "ore" and converted["roll"] == 11
     tile = page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]')
@@ -822,7 +838,7 @@ def overview(page):
     assert values("Ruhmpunkte")[:2] == ["4", "3"]
     assert values("Herrschaftspunkte") == ["0"] * 6
     assert values("Heldenstufe")[:2] == ["3", "1"]
-    assert values("Armeestärke")[:2] == ["110", "40"]
+    assert values("Armeestärke")[:2] == ["122", "52"]
     assert values("Gebäude")[:2] == ["2", "0"]
     assert values("Höchste Turmstufe")[:2] == ["1", "–"]
     assert values("Straßen")[:2] == ["1", "0"]
@@ -1018,7 +1034,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.23 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.24 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

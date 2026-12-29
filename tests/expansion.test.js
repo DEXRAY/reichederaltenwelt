@@ -324,7 +324,7 @@ test('mana is rolled per unit on movement and settlement production without a ge
   W.act(g, { type: 'pass' }, () => rolls.shift());
   assert.deepEqual(rolls, []);
   assert.equal(p.income.green, 4);
-  assert.equal(p.income.white, 2);
+  assert.equal(p.income.white, 1);
   assert.equal(p.income.blue, 2);
   assert.deepEqual(p.gains.find((r) => r.source === 'Manaspeicher').items, { blue: 1 });
   assert.ok(!('mana' in p.bag));
