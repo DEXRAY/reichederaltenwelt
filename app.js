@@ -1893,14 +1893,12 @@
       muted(W.spells[key][index][2]) + stack(list) + btn('spell', icon('back') + 'Zurück', key),
     );
   }
-  function trade(take = 'gold') {
+  function trade(wanted) {
     const p = player();
-    const give =
-      take === 'wood'
-        ? Object.keys(W.goods)
-            .filter((k) => k !== take)
-            .sort((a, b) => p.bag[b] - p.bag[a])[0]
-        : 'wood';
+    const goods = Object.keys(W.goods);
+    // Stable sorting breaks ties in stock bar order. Road construction requests wood explicitly.
+    const give = goods.filter((k) => k !== wanted).sort((a, b) => p.bag[b] - p.bag[a])[0];
+    const take = wanted || goods.filter((k) => k !== give).sort((a, b) => p.bag[a] - p.bag[b])[0];
     const options = (initial) =>
       Object.entries(W.goods)
         .map(([k, label]) => `<option value="${k}" ${k === initial ? 'selected' : ''}>${label}</option>`)

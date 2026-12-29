@@ -164,6 +164,9 @@ def online(new_page):
     click(host, "research")
     click(guest, "trade")
     guest.select_option("[name=partner]", "0")
+    assert guest.locator("[name=give]").input_value() == "food"
+    guest.select_option("[name=give]", "wood")
+    guest.select_option("[name=take]", "gold")
     guest.locator("#deal button").click()
     expect(host.locator("dialog")).to_be_visible()
     click(host, "close")

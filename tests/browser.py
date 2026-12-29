@@ -68,7 +68,13 @@ def market(frame):
     assert 9 <= sum(before) <= 12
     assert [el.get_attribute("title") for el in amounts.all()[5:]] == ["Lichtmana","Naturmana","Arkanmana"]
     click(frame, "trade")
-    assert frame.locator("#deal button").is_disabled() == (before[0]<4)
+    goods = ["wood", "stone", "food", "ore", "gold"]
+    stock = dict(zip(goods, before))
+    give = max(stock, key=stock.get)
+    take = min((key for key in goods if key != give), key=stock.get)
+    assert frame.locator("[name=give]").input_value() == give
+    assert frame.locator("[name=take]").input_value() == take
+    assert frame.locator("#deal button").is_disabled() == (stock[give] < 4)
     click(frame, "close")
 
 
@@ -141,6 +147,10 @@ def turns(page):
     assert state(page) == before
     click(page, "trade")
     page.locator('[name="partner"]').select_option("0")
+    assert page.locator("[name=give]").input_value() == "food"
+    assert page.locator("[name=take]").input_value() == "ore"
+    page.select_option("[name=give]", "wood")
+    page.select_option("[name=take]", "gold")
     page.locator("#deal button").click()
     command(page, "trade")
     after = state(page)
@@ -199,6 +209,8 @@ def economy(page):
     command(page, "market")
     assert state(page)["vertices"][p["home"]]["town"]["build"].count("market") == 2
     click(page, "trade")
+    page.select_option("[name=give]", "wood")
+    page.select_option("[name=take]", "gold")
     page.locator('[name="receive"]').select_option("3")
     assert page.locator("#deal button").is_disabled()
     page.locator('[name="give2"]').select_option("food")
@@ -229,6 +241,28 @@ def economy(page):
     load_state(page, original)
 
 
+def trade_defaults(page):
+    original = state(page)
+    g = state(page)
+    bag = g["players"][0]["bag"]
+    for amounts, give, take in [
+        ([2, 0, 3, 5, 9], "gold", "stone"),
+        ([1, 7, 7, 1, 2], "stone", "wood"),
+        ([4, 4, 4, 4, 4], "wood", "stone"),
+    ]:
+        bag.update(zip(["wood", "stone", "food", "ore", "gold"], amounts))
+        bag.update(white=20, blue=0)
+        load_state(page, g)
+        click(page, "trade")
+        for partner in ("market", "1"):
+            page.select_option("[name=partner]", partner)
+            assert page.locator("[name=give]").input_value() == give
+            assert page.locator("[name=take]").input_value() == take
+        click(page, "close")
+        assert state(page) == g
+    load_state(page, original)
+
+
 def market_three(page):
     original = state(page)
     g = state(page)
@@ -238,6 +272,10 @@ def market_three(page):
     load_state(page, g)
     page.set_viewport_size({"width":360,"height":740})
     click(page, "trade")
+    assert page.locator("[name=give]").input_value() == "food"
+    assert page.locator("[name=take]").input_value() == "ore"
+    page.select_option("[name=give]", "wood")
+    page.select_option("[name=take]", "gold")
     page.select_option('[name=receive]', "3")
     for suffix, key in zip(["","1","2"], ["stone","food","stone"]):
         page.select_option(f'[name=second{suffix}]',key)
@@ -900,12 +938,13 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.17 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.18 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
         turns(page)
         economy(page)
+        trade_defaults(page)
         market_three(page)
         mixed_recruitment_and_movement(page)
         magic(page)
