@@ -48,7 +48,7 @@ test('hotseat skips multiple computers, retains the human result and stops befor
   for (const id of [1, 2]) {
     const p = g.players[id];
     assert.equal(p.ap, 0);
-    assert.equal(p.used.filter((k) => k === 'harvest').length, 1);
+    assert.ok(!p.used.includes('harvest'));
     assert.equal(g.handoff.computers.filter((row) => row.id === id).length, p.used.length);
     assert.ok(g.history.some((h) => h.text.startsWith(p.name + ' – ')));
   }
@@ -73,7 +73,6 @@ test('decisions are read-only and the harder level identifies a favorable siege'
   g.active = 1;
   p.pos = g.vertices[enemy.home].cells.find((i) => i !== enemy.pos);
   p.army = [4, 4, 1, 1];
-  p.used = ['harvest'];
   Object.values(g.vertices).find((v) => !v.town).town = { owner: 1, level: 1, build: [] };
   const before = structuredClone(g);
   assert.deepEqual(Computer.choose(g), { type: 'siege', key: enemy.home });
@@ -152,7 +151,6 @@ test('cleared ruins are safe as the only reachable tiles and a trapped computer 
   W.act(g, { type: 'pass' });
   g.handoff = null;
   const p = g.players[1];
-  p.used = ['harvest'];
   for (const key in p.bag) p.bag[key] = 0;
   const origin = g.cells[p.pos];
   const dest = origin.near.find((i) => !g.vertices[p.home].cells.includes(i));
@@ -172,8 +170,8 @@ test('hard computer combines surplus goods at market level three and protects up
   const g = local(bot('hard', 2));
   g.active = 1;
   const cpu = g.players[1];
-  cpu.used = ['harvest', 'road', 'village', 'upgrade', 'building', 'recruit', 'attack', 'move', 'spell'];
-  Object.assign(g.vertices[cpu.home].town, { level: 2, build: ['market', 'market', 'market'] });
+  cpu.used = ['road', 'village', 'upgrade', 'building', 'recruit', 'attack', 'move', 'spell'];
+  Object.assign(g.vertices[cpu.home].town, { level: 3, build: ['market', 'market', 'market'] });
   Object.assign(cpu.bag, { wood: 1, stone: 1, ore: 1, gold: 0, food: W.supply(cpu) + 1 });
   const cmd = Computer.choose(g, rng(81));
   assert.equal(cmd.partner, 'market');
@@ -194,7 +192,7 @@ test('all computer levels respect shared actions even with resources and a favor
     for (const key of Object.keys(W.goods)) cpu.bag[key] = 10;
     assert.ok(W.sieges(g, cpu).includes(enemy.home));
     for (const first of ['move', 'attack', 'village', 'upgrade', 'building']) {
-      cpu.used = ['harvest', 'trade', first];
+      cpu.used = ['trade', first];
       const random = rng(100);
       for (let i = 0; i < 10; i++) {
         const cmd = Computer.choose(g, random);

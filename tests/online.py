@@ -180,10 +180,7 @@ def online(new_page):
     click(guest, "recruit")
     guest.select_option('[data-unit="0"]', "1")
     command(guest, "recruit")
-    expect(guest.locator(".end-panel")).to_contain_text("Jetzt ernten")
-    expect(host.locator(".online-bar")).to_contain_text("0/2 fertig")
-    click(guest, "harvest")
-    command(guest, "wood")
+    expect(guest.locator(".end-panel")).to_contain_text("Runde beendet")
     expect(host.locator(".online-bar")).to_contain_text("1/2 fertig")
     expect(guest.locator(".end-panel")).to_contain_text("Noch am Zug · Alrik")
     guest.locator(".map [data-do=cell]").first.click()
@@ -191,9 +188,9 @@ def online(new_page):
     assert guest.locator('dialog [data-do=cmd]:enabled').count() == 0
     click(guest, "close")
     click(guest, "history")
-    click(host, "harvest")
-    command(host, "food")
-    expect(guest.locator("dialog")).to_contain_text("Alrik – Ernte")
+    click(host, "research")
+    command(host, "war")
+    expect(guest.locator("dialog")).to_contain_text("Alrik – Berufssoldaten erforscht")
     click(host, "pass")
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 2")
@@ -234,7 +231,7 @@ def contested_road(host, guest):
     click(host, "pass")
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 3")
-    expect(guest.locator(".prior-harvest")).to_contain_text("Automatische Ernte · Runde 2")
+    assert "Ernte" not in guest.locator("#minilog-body").inner_text()
     host.reload()
     edges = host.evaluate("""() => {
         const data = JSON.parse(localStorage['reiche-online'])
@@ -287,7 +284,7 @@ def computer_game(new_page):
     ready(host, "Nils", 0)
     found(host, guest)
     expect(guest.locator(".online-bar")).to_contain_text("0/3 fertig")
-    # Restart the host after the automatic harvest and continue the same seat.
+    # Restart the host after the first computer action and continue the same seat.
     host.wait_for_function("JSON.parse(localStorage['reiche-online']).room.game.players[2].used.length > 0")
     host.reload()
     click(host, "online-resume")
@@ -296,7 +293,7 @@ def computer_game(new_page):
     game = host_game(host)
     assert game["round"] == 1
     assert game["players"][2]["computer"] == "hard"
-    assert game["players"][2]["used"].count("harvest") == 1
+    assert game["players"][2]["done"] and game["players"][2]["ap"] == 0
     assert all(p["ap"] == 2 for p in game["players"][:2])
     click(guest, "online-roster")
     expect(guest.locator("dialog")).to_contain_text("KI Schwer")
@@ -308,7 +305,7 @@ def computer_game(new_page):
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 2")
     click(guest, "history")
-    expect(guest.locator("dialog")).to_contain_text("Computer 1 – Ernte")
+    expect(guest.locator("dialog")).to_contain_text("Computer 1 –")
     host.close()
     guest.close()
 
@@ -353,7 +350,7 @@ def main():
         computer_game(new_page)
         offline_tabs(new_page)
         assert not errors, errors
-        print("WebRTC, lobby, versions, trade, late harvest, waiting, rejoining, computer players and offline tabs passed.")
+        print("WebRTC, lobby, versions, trade, automatic turn ending, waiting, rejoining, computer players and offline tabs passed.")
 
 
 if __name__ == "__main__":

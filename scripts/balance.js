@@ -52,7 +52,7 @@ function decide(g, p, opt) {
     if (bc[item] >= count) return;
     const k = ts.find((k) => {
       const t = g.vertices[k].town;
-      return t.build.length < t.level * 2 && !W.buildingProblem(g, k, item);
+      return t.build.length < W.buildingSlots[t.level] && !W.buildingProblem(g, k, item);
     });
     if (k) add(n, { type: 'building', item, key: k }, W.buildings[item].cost);
   };
@@ -257,26 +257,8 @@ function decide(g, p, opt) {
     if (!rush) build(68, 'tower', 2);
   }
   option.sort((a, b) => b.priority - a.priority);
-  // Free harvest and market trades first cover the next action, then replenish stock.
+  // Market trades first cover the next action, then replenish stock.
   const goal = option.find((x) => x.priority >= 90 && x.cmd.type !== 'spell')?.cost || {};
-  if (!used('harvest')) {
-    const h = W.harvests(g, p);
-    const stock = (k) => bag[k === 'mana' ? W.races[p.race].mana : k];
-    const cap = W.capacity(g, p);
-    const key = maxBy(
-      Object.keys(h),
-      (k) =>
-        (stock(k) < (goal[k] || 0) ? 30 : 0) +
-        (k === 'food' && bag.food < W.supply(p) ? 25 : 0) +
-        (stock(k) >= (k in W.goods ? cap.goods : cap.mana) ? -20 : 0) +
-        (tower === 3 && k === 'mana' ? (magic ? 10 : 2) : 0) +
-        (h[k].total *
-          ({ food: bag.food < 3 ? 2 : 0.6, wood: 1.55, stone: 1.4, gold: 1.5, ore: study ? 1.6 : 0.7 }[k] ||
-            0.55)) /
-          (1 + stock(k) / 4),
-    );
-    if (key) return { type: 'harvest', key };
-  }
   if (!used('trade')) {
     const reserve = { wood: 2, stone: 2, food: W.supply(p) + 1, ore: study ? 2 : 0, gold: 1, ...goal };
     reserve.food = Math.max(reserve.food, W.supply(p));

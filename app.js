@@ -249,7 +249,6 @@
       !net ||
       !game ||
       ![
-        'harvest',
         'pass',
         'trade',
         'road',
@@ -269,7 +268,7 @@
       ].includes(action)
     )
       return false;
-    return player().done || (!player().ap && !['harvest', 'pass'].includes(action));
+    return player().done || !player().ap;
   }
   function onlineEntry() {
     return `<div class="online-entry">
@@ -442,23 +441,7 @@
       ${offers.length ? btn('online-offers', 'Handel (' + offers.length + ')', '', 'trade-alert') : ''}
       <span role="status">${esc(connectionText())}</span>`;
   }
-  function autoHint(p) {
-    const key = W.autoChoice(game, p);
-    return key
-      ? 'Beim Beenden erntest du automatisch ' +
-          resourceName(key) +
-          ' (+' +
-          W.harvests(game, p)[key].total +
-          ').'
-      : '';
-  }
-  function endPanel(p) {
-    if (!p.done)
-      return `<div class="end-panel"><h3>Kostenlose Ernte</h3>
-        <p>Beide Aktionen sind verbraucht. ${autoHint(p)}</p>
-        ${btn('harvest', icon('harvest') + 'Jetzt ernten', '', 'primary')}
-        ${storageWarningText(p)}
-        ${command({ type: 'pass' }, 'Automatisch ernten und beenden', false, '')}</div>`;
+  function endPanel() {
     return `<div class="end-panel"><h3>${icon('check')} Runde beendet</h3>
       <p>Noch am Zug · ${game.players
         .filter((o) => !o.done)
@@ -529,9 +512,7 @@
                   ? W.towns(game, p).length + ' von 2 Dörfern'
                   : p.done
                     ? 'Runde beendet'
-                    : p.ap
-                      ? p.ap + ' AP'
-                      : 'Ernte offen'),
+                    : p.ap + ' AP'),
             ),
           )
           .join(''),
@@ -1012,13 +993,12 @@
           ${mode === 'move' ? '' : status(p)}
           ${
             net && !p.ap
-              ? endPanel(p)
+              ? endPanel()
               : mode
                 ? instructions()
                 : `
             <h3>${line}Kostenlos${line}</h3>
             <div class="actions">
-              ${btn('harvest', icon(used('harvest') ? 'check' : 'harvest') + (used('harvest') ? 'Geerntet' : 'Ernten'), '', '', used('harvest'))}
               ${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}
             </div>
             <h3>${line}1 Aktionspunkt${line}</h3>
@@ -1264,12 +1244,8 @@
         return amounts ? `<li><span>${esc(source)}</span><b>${amounts}</b></li>` : '';
       })
       .join('');
-    const previous =
-      p.autoReceipt?.round === game.round - 1
-        ? `<li class="prior-harvest"><span>Automatische Ernte · Runde ${p.autoReceipt.round}</span><b>${gains(p.autoReceipt.items)}</b></li>`
-        : '';
     return `<div class="receipts"><strong>Zugänge</strong> ${gains(totals) || 'Keine'}
-      <ul>${previous}${rows}</ul></div>
+      <ul>${rows}</ul></div>
       <div class="forces"><strong>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'}</strong> · Unterhalt ${amount('food', W.supply(p))}
         <p>${W.armyText(p.army, p)}</p>
         <strong>Aktive Zauber</strong> ${activeMagic(p)}
@@ -1511,11 +1487,12 @@
       site = W.encounter(c);
     const other = game.players.find((o) => o.pos === id);
     const can = W.reach(game, p).includes(id);
+    const production = c.roll && W.productiveFields(game, p).get(id);
     const details = site
       ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp} EP · ${site.gold} ${terms.Gold}</p>` +
         muted('Nur bei Sieg betrittst du das Feld. Der Angriff verbraucht deine Heldenaktion.')
       : c.roll
-        ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${c.type === 'mana' ? muted(manaNote(p)) : ''}`
+        ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${production ? `<p class="stat">Dein Ertrag · ${amount(c.type, '+' + production)} je Treffer</p>` : ''}${c.type === 'mana' ? muted(manaNote(p)) : ''}`
         : muted('Abenteuer bereits abgeschlossen.');
     let body;
     if (other && other !== p && can) body = battle(p, other);
@@ -1561,21 +1538,25 @@
     );
   }
   function slots(t) {
-    const total = 2 * t.level;
+    const total = W.buildingSlots[t.level];
     const free = total - t.build.length;
-    return `<strong class="slots ${free ? 'gold' : 'muted'}">${free} von ${total} Bauplätzen frei</strong>`;
+    return `<strong class="slots ${free ? 'gold' : 'muted'}">${free} von ${total} ${total === 1 ? 'Bauplatz' : 'Bauplätzen'} frei</strong>`;
   }
   function townFields(v) {
-    return v.cells
-      .map((id) => game.cells[id])
-      .map((c) => W.terrain[c.type] + (c.roll ? ' (' + c.roll + ')' : ''))
-      .join(' · ');
+    return (
+      `${W.fieldYield[v.town.level]} je Feldtreffer · ` +
+      v.cells
+        .map((id) => game.cells[id])
+        .map((c) => W.terrain[c.type] + (c.roll ? ' (' + c.roll + ')' : ''))
+        .join(' · ')
+    );
   }
   function construction(key) {
     const p = player();
     const t = game.vertices[key].town;
     const next = t.level + 1;
     const price = W.costs[next];
+    const extra = price && W.buildingSlots[next] - W.buildingSlots[t.level];
     const reason =
       price &&
       (used('upgrade') ? 'Bauaktion in dieser Runde bereits genutzt.' : W.upgradeProblem(game, p, key, next));
@@ -1583,7 +1564,7 @@
       ? command({ type: 'upgrade', key }, 'Ausbauen', !!reason || !W.enough(p, price), '')
       : '';
     return `<div class="construction">
-      ${price ? `<small class="upgrade-info"><span>Ausbau zu ${terms[W.tier[next]]} · +2 Bauplätze · +1 ${terms.Ruhm}</span><span>${cost(price)}</span></small>` : ''}
+      ${price ? `<small class="upgrade-info"><span>Ausbau zu ${terms[W.tier[next]]} · +${extra} ${extra === 1 ? 'Bauplatz' : 'Bauplätze'} · ${W.fieldYield[next]} je Feldtreffer · +1 ${terms.Ruhm}</span><span>${cost(price)}</span></small>` : ''}
       ${reason ? `<small class="short">${reason}</small>` : ''}
       <div class="build-actions">${upgrade}${btn('building', 'Gebäude', key, '', used('build'))}</div>
     </div>`;
@@ -1599,20 +1580,12 @@
       );
     if (p.bag.wood) return setMode('road');
 
-    const wood = !used('harvest') && W.harvests(game, p).wood;
     modal(
       'Straße bauen',
       '<p>Dir fehlt 1 Holz. Deine Straßenbauaktion ist noch frei.</p>' +
-        (wood
-          ? command(
-              { type: 'harvest', key: 'wood' },
-              'Holz ernten · ' + amount('wood', '+' + wood.total) + ' · 0 AP',
-            )
-          : '') +
-        (used('trade') ? '' : btn('trade', 'Holz ertauschen · 0 AP', 'wood')) +
-        (!wood && used('trade')
-          ? muted('Du kannst in diesem Zug kein Holz mehr ernten oder ertauschen.')
-          : ''),
+        (used('trade')
+          ? muted('Du hast in diesem Zug bereits gehandelt.')
+          : btn('trade', 'Holz ertauschen · 0 AP', 'wood')),
     );
   }
   function buildEntry(key) {
@@ -1707,7 +1680,7 @@
     const p = player();
     const counts = W.buildingCounts(game, p);
     const town = game.vertices[key].town;
-    const free = 2 * town.level - town.build.length;
+    const free = W.buildingSlots[town.level] - town.build.length;
     const locked = [];
     const list = Object.entries(W.buildings)
       .filter(([id]) => W.buildingSite(game, key, id))
@@ -2087,14 +2060,13 @@
         'Online spielen',
         `<p>Der Host eröffnet einen Raum und teilt den vierstelligen Code. Jeder wählt sein Volk und klickt auf „Bereit“. Der Host startet, sobald alle bereit und verbunden sind. Es spielen 2 bis 6 Personen.</p>
          <p>Alle ziehen gleichzeitig. Der Host würfelt und prüft Aktionen in der Reihenfolge ihres Eintreffens. Ist beispielsweise eine Straße schon belegt, behältst du Holz und Aktionspunkt. Handelsangebote kannst du in der Leiste oben annehmen oder ablehnen.</p>
-         <p>Nach deiner zweiten Aktion kannst du selbst ernten oder die automatische Ernte bestätigen. Sobald alle fertig sind, beginnt die nächste Runde. Über den Raumcode siehst du, wer noch zieht. Auch während du wartest, bleiben Karte und Chronik zugänglich.</p>
+         <p>Mit deiner zweiten Aktion oder beim Passen endet dein Zug sofort. Sobald alle fertig sind, beginnt die nächste Runde. Über den Raumcode siehst du, wer noch zieht. Auch während du wartest, bleiben Karte und Chronik zugänglich.</p>
          <p>Der Host speichert den Stand und muss zum Spielen verbunden bleiben. Bei Verbindungsverlust versucht das Spiel, euch wieder zu verbinden. Nach dem Schließen nutzt jeder im selben Browser „Wieder einsteigen“. Alle müssen dieselbe Spielversion verwenden. Ältere Spielstände lassen sich auch lokal nicht fortsetzen.</p>`,
       )}
       ${chapter(
         'Rohstoffe und Handel',
         `
-        <p>Jeder beginnt mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Volksmana und je 1 Mana der beiden Nachbarfarben. Das zweite Dorf liefert einmalig je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder liefern dabei zusammen 2 Holz. Manaquellen liefern 1 zufälliges Mana. Mindestens eines deiner beiden Dörfer muss an ein Produktionsfeld grenzen. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Jeder Treffer bringt pro Feld und Reich 1 Einheit, unabhängig von Zahl und Größe der angrenzenden Siedlungen. Neue Dörfer erschließen weitere Felder. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
-        <p>Pro Zug darfst du einmal kostenlos eine Sorte ernten, auch Mana. Du brauchst ein passendes Feld an einer eigenen Siedlung. Jedes erschlossene Feld liefert 1 Einheit, plus 1 bei einem passenden Wurf. Beendest du deinen Zug ohne Ernte, wird vor dem Unterhalt die erschlossene Sorte mit dem kleinsten Vorrat geerntet. Bei Gleichstand hat Nahrung Vorrang, dann der höhere Ertrag. Mana zählt als Summe der drei nutzbaren Farben. Das Minilog der Folgerunde zeigt diese Ernte getrennt von den neuen Zugängen.</p>
+        <p>Jeder beginnt mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Volksmana und je 1 Mana der beiden Nachbarfarben. Das zweite Dorf liefert einmalig je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder liefern dabei zusammen 2 Holz. Manaquellen liefern 1 zufälliges Mana. Mindestens eines deiner beiden Dörfer muss an ein Produktionsfeld grenzen. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Bei jedem Treffer erhält jedes angrenzende Dorf 1 Einheit, jede Stadt und jede Metropole 2 Einheiten. Ein Dorf und eine Stadt am selben Wald bringen also zusammen 3 Holz pro Treffer. Das gilt auch bei wiederholten Würfen und für Manaquellen. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
         <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 4 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 3 gegen 1. Mit zwei Marktplätzen sind drei Tauschpaare möglich. Mit drei Marktplätzen gibst du pro Paar zwei frei kombinierbare Waren für eine andere ab, insgesamt bis zu sechs gegen drei. Wähle den Umfang und bestätige den gesamten Tausch.</p>
         <p>Mit Mitspielern vereinbart ihr eigene Mengen. Der Handelspartner muss zustimmen.</p>
         <p>Nach der Versorgung verfällt alles über dem Lagerlimit. Je Rohstoff passen 7 plus die Anzahl deiner Siedlungen ins Lager (maximal 16), je Manafarbe 5 plus 2 pro Stufe deines höchsten Magierturms. Bis zum Rundenende kannst du Überschüsse noch nutzen.</p>
@@ -2109,15 +2081,15 @@
         <p>Zwischen zwei Siedlungen muss mindestens ein Eckpunkt frei bleiben. Das sind zwei Straßenlängen, auch wenn dort noch keine Straße gebaut wurde. Das gilt für Dörfer, Städte, Metropolen und Hauptstädte aller Reiche. An einer Y-Kreuzung dürfen nur zwei der drei benachbarten Eckpunkte besiedelt sein.</p>
         <p>Städte brauchen untereinander 3 Straßen Abstand, Stadt und Metropole 4, zwei Metropolen 5. Der Abstand zählt auf dem kürzesten Weg über alle Kanten. Diese Abstände gelten für alle Reiche.</p>
         <p>Ein neues Dorf an zwei bisher unerschlossenen Produktionsfeldern erhält nach der Bezahlung 1 Holz. Bei drei neuen Feldern kommt 1 Ertrag eines zufällig gewählten neuen Feldes hinzu.</p>
-        <p>Siedlungen haben 2 Bauplätze je Stufe. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Rohstoffgebäude brauchen ein passendes Nachbarfeld und liefern in geraden Runden je 1 Einheit. Die Schmiede braucht ein Gebirge. Für den Schießplatz brauchst du eine Kaserne im Reich, für den Stall zusätzlich eine Schmiede. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
-        <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Die freie Ernte und der Handel helfen bei Engpässen. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
+        <p>Ein Dorf hat 1 Bauplatz, eine Stadt 2 und eine Metropole 4. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Rohstoffgebäude brauchen ein passendes Nachbarfeld und liefern in geraden Runden je 1 Einheit. Die Schmiede braucht ein Gebirge. Für den Schießplatz brauchst du eine Kaserne im Reich, für den Stall zusätzlich eine Schmiede. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
+        <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Bei Engpässen kannst du einmal pro Zug kostenlos handeln. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
       )}
       ${chapter(
         'Völker, Helden und Magie',
         `
         ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 1 Gold und 2 ' + resourceName(r.mana))).join('')}
         <p>In geraden Runden erhält jeder Held 1 Mana seiner Farbe. Ein Magierturm liefert zusätzlich 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
-        <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Ernte und Bewegung.</p>
+        <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Bewegung.</p>
         <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und die Angriffsziele. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Auch ein erfolgloser Angriff verbraucht die Heldenaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Erst nächste Runde kannst du wieder ziehen oder angreifen.</p>
         <p>Auf neuen Karten bewachen Untote, Goblins und Räuber je eine Ruine pro Stufe. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten nur in den markierten Ruinen.</p>
         ${Object.entries(W.monsterThemes)
@@ -2250,40 +2222,11 @@
       case 'trade':
         trade(key || undefined);
         break;
-      case 'harvest':
-        modal(
-          'Ernten',
-          muted(
-            'Wähle einen Rohstoff oder ein Manafeld an deinen Siedlungen. Jedes Feld liefert 1 Einheit und bei passendem Wurf 1 zusätzlich.',
-          ) +
-            stack(
-              Object.entries(W.harvests(game, p))
-                .map(([k, h]) => {
-                  const details = [
-                    h.fields && h.fields + (h.fields === 1 ? ' Feld' : ' Felder') + ' · Ertrag ' + h.fields,
-                    h.hits && 'Würfel +' + h.hits,
-                    h.research && 'Forschung +' + h.research,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ');
-                  return row(
-                    k === 'mana'
-                      ? 'Mana · zufällige Verteilung'
-                      : `${resourceName(k)} <span class="harvest-stock">${p.bag[k]} → ${p.bag[k] + h.total}</span>`,
-                    details + (k === 'mana' ? '<br>' + manaNote(p) : ''),
-                    command({ type: 'harvest', key: k }, amount(k, '+' + h.total), false, ''),
-                  );
-                })
-                .join(''),
-            ),
-        );
-        break;
       case 'pass':
         modal(
           'Runde passen',
           `<p>Du verzichtest auf ${p.ap === 1 ? 'deinen letzten Aktionspunkt' : 'deine ' + p.ap + ' verbleibenden Aktionspunkte'} in dieser Runde.</p>
         ${storageWarningText(p)}
-        ${used('harvest') ? '' : muted(autoHint(p)) + btn('harvest', 'Selbst ernten')}
         ${command({ type: 'pass' }, 'Jetzt passen')}${btn('close', 'Weiterspielen')}`,
         );
         break;
@@ -2342,9 +2285,10 @@
               if (!c.roll) return row(W.terrain[c.type], 'Keine Produktion');
               return row(
                 item(c.type) + ' ' + W.terrain[c.type] + ' · ' + c.roll,
-                known.has(id)
-                  ? 'Bereits erschlossen · kein doppelter Ertrag'
-                  : 'Neu · +1 ' + resourceName(c.type) + ' je Treffer und bei der Ernte',
+                (known.has(id) ? 'Bereits erschlossen' : 'Neu') +
+                  ' · +1 ' +
+                  resourceName(c.type) +
+                  ' je Treffer',
               );
             })
             .join('');

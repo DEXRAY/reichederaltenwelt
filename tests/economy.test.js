@@ -49,7 +49,7 @@ test('the second village pays once per adjacent field and draws exactly one mana
   assert.deepEqual(p.gains.at(-1), { source: 'Zweites Startdorf', items: bonus });
 });
 
-test('both start villages together must provide at least one valid harvest', () => {
+test('both start villages together must touch at least one productive field', () => {
   const g = create();
   const first = W.startSites(g)[0];
   W.act(g, { type: 'place', key: first, edge: W.startRoads(g, first)[0] });
@@ -57,11 +57,14 @@ test('both start villages together must provide at least one valid harvest', () 
   for (const k of [first, key]) for (const i of g.vertices[k].cells) delete g.cells[i].roll;
   assert.ok(!W.startSites(g).includes(key));
   const pair = { type: 'place', key, edge: W.startRoads(g, key)[0] };
-  assert.throws(() => W.act(g, pair), /Ernte/);
+  assert.throws(() => W.act(g, pair), /Produktionsfeld/);
   assert.equal(g.setup.step, 1);
   Object.assign(g.cells[g.vertices[key].cells[0]], { type: 'food', roll: 5 });
   W.act(g, pair);
-  assert.deepEqual(Object.keys(W.harvests(g, g.players[0])), ['food']);
+  assert.deepEqual(
+    [...W.productiveFields(g, g.players[0]).keys()].map((i) => g.cells[i].type),
+    ['food'],
+  );
 });
 
 test('a foreign road blocks both junctions during founding, including roads leading into it', () => {
@@ -82,55 +85,29 @@ test('a foreign road blocks both junctions during founding, including roads lead
   assert.equal(g.roads[edge(c, d)].owner, 1);
 });
 
-test('last AP harvests the lowest available stock, including hits and research, exactly once', () => {
+test('the removed action is rejected and passing with no hits cannot increase stocks', () => {
   const g = start(),
     p = g.players[0];
-  setFields(g, p, ['wood', 'wood', 'food', 'mana']);
-  g.rolls = [6, 6];
-  p.tech.economy = 2;
-  Object.assign(p.bag, { food: 6, wood: 2, stone: 0, gold: 3 });
-  W.act(g, { type: 'road', edges: [W.roads(g, p)[0]] }, low);
-  assert.equal(p.bag.wood, 1);
-  W.act(g, { type: 'research', key: 'war' }, low);
-  assert.equal(g.round, 2);
-  assert.deepEqual(p.autoReceipt, { round: 1, items: { wood: 5 } });
-  assert.equal(p.bag.wood, 6);
-  assert.ok(!p.gains.some((row) => row.items.wood));
-  const loaded = W.restore(JSON.parse(JSON.stringify(g)));
-  assert.deepEqual(loaded.players[0].autoReceipt, p.autoReceipt);
-  loaded.handoff = null;
-  W.act(loaded, { type: 'harvest', key: 'food' }, low);
-  W.act(loaded, pass, low);
-  assert.equal(loaded.players[0].autoReceipt, null);
-  assert.equal(loaded.players[0].bag.wood, 6);
-  assert.equal(loaded.history.filter((r) => r.text.includes('Automatische Ernte')).length, 1);
-});
-
-test('food wins ties and prevents starvation before upkeep, even with multiple other harvests', () => {
-  const g = start(),
-    p = g.players[0];
-  setFields(g, p, ['stone', 'stone', 'food', 'mana']);
-  Object.assign(p.bag, { food: 0, stone: 0 });
-  assert.equal(W.autoChoice(g, p), 'food');
-  const army = p.army.slice();
-  assert.deepEqual(W.foodRisks(g, pass), []);
+  setFields(g, p, ['wood', 'stone', 'food']);
+  p.bag.wood = 0;
+  const before = structuredClone(g);
+  assert.throws(() => W.act(g, { type: 'harvest', key: 'wood' }, low), /Unbekannte Aktion/);
+  assert.deepEqual(g, before);
   W.act(g, pass, low);
-  assert.deepEqual(p.autoReceipt.items, { food: 1 });
-  assert.deepEqual(p.army, army);
-  assert.equal(p.bag.food, 0);
+  assert.equal(p.bag.wood, 0);
+  assert.ok(!('autoReceipt' in p));
 });
 
-test('automatic mana uses the usable color total and remembers the actual random draws', () => {
+test('passing without enough food deducts upkeep before any next-round production', () => {
   const g = start(),
     p = g.players[0];
-  setFields(g, p, ['wood', 'mana', 'mana']);
-  Object.assign(p.bag, { wood: 3, white: 2, green: 1, blue: 1 });
-  assert.equal(W.autoChoice(g, p), 'wood');
-  p.bag.wood = 5;
-  assert.equal(W.autoChoice(g, p), 'mana');
-  const draws = [0.1, 0.7];
-  W.act(g, pass, () => draws.shift() ?? 0);
-  assert.deepEqual(p.autoReceipt.items, { white: 1, [W.affinities(p)[1]]: 1 });
+  setFields(g, p, ['food']);
+  p.bag.food = 0;
+  const size = W.size(p);
+  assert.equal(W.foodRisks(g, pass).length, 1);
+  W.act(g, pass, low);
+  assert.equal(W.size(p), size - 1);
+  assert.equal(p.bag.food, 0);
 });
 
 function tradingPartners() {

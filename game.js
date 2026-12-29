@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.20';
+  const version = '1.21';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -293,7 +293,7 @@ const World = (() => {
   const tech = {
     economy: [
       ['Handelsgilden', '+1 Gold in geraden Runden mit mindestens einem Feldtreffer'],
-      ['Forstwirtschaft', '+1 bei Holz- oder Steinernte'],
+      ['Forstwirtschaft', '+1 Holz bzw. Stein je Runde mit passendem Feldtreffer'],
       ['Bankwesen', '+1 Gold jede dritte Runde'],
     ],
     war: [
@@ -302,7 +302,7 @@ const World = (() => {
       ['Belagerung', '+60 im Angriff auf Hauptstädte'],
     ],
     magic: [
-      ['Manaspeicher', '+1 bei einer Manaernte'],
+      ['Manaspeicher', '+1 Mana je Runde mit Treffer auf einer Manaquelle'],
       ['Portale', '+2 Bewegung'],
       ['Meisterzauber', 'Zauber kosten 1 Mana weniger'],
     ],
@@ -344,6 +344,8 @@ const World = (() => {
       ['Armee der Toten', 9, '+3 Bogenschützen.'],
     ],
   };
+  const buildingSlots = [0, 1, 2, 4];
+  const fieldYield = [0, 1, 2, 2];
   const tier = ['', 'Dorf', 'Stadt', 'Metropole'];
   const costs = [
     null,
@@ -681,15 +683,11 @@ const World = (() => {
     g.events = [];
     for (const p of g.players) {
       Object.assign(p, turnDefaults());
-      // Keep the previous receipt visible even when waiting for other online players.
-      p.autoReceipt = p.pendingHarvest ?? null;
-      delete p.pendingHarvest;
-      const fields = productiveFields(g, p);
-      const has = (type) => [...fields.keys()].some((i) => g.cells[i].type === type);
       if (g.round % 2 === 0) {
+        const types = fieldTypes(g, p);
         credit(p, 'Volksmana', races[p.race].mana);
-        if (p.race === 1 && has('wood')) credit(p, 'Elfen · Wald', 'green');
-        if (p.race === 2 && has('ore')) credit(p, 'Zwerge · Gebirge', 'ore');
+        if (p.race === 1 && types.has('wood')) credit(p, 'Elfen · Wald', 'green');
+        if (p.race === 2 && types.has('ore')) credit(p, 'Zwerge · Gebirge', 'ore');
       }
       const counts = buildingCounts(g, p);
       buildingIncome(g, p, g.round, (label, key) => credit(p, label, key));
@@ -701,7 +699,7 @@ const World = (() => {
     }
     const events = [
       ['Goldrausch', { gold: 1 }],
-      ['Reiche Ernte', { food: 1 }],
+      ['Volle Kornspeicher', { food: 1 }],
       ['Wanderhändler', { wood: 1 }],
       ['Magischer Sturm', null],
     ];
@@ -727,88 +725,38 @@ const World = (() => {
       }
     }
     for (const p of g.players) {
-      let productive = false;
-      for (const id of productiveFields(g, p)) {
+      const produced = new Set();
+      for (const [id, quantity] of productiveFields(g, p)) {
         const c = g.cells[id];
         const hits = g.rolls.filter((r) => r === c.roll).length;
         if (!hits) continue;
-        fieldCredit(p, terrain[c.type] + ' · Wurf ' + c.roll, c.type, hits, random);
-        productive = true;
+        fieldCredit(p, terrain[c.type] + ' · Wurf ' + c.roll, c.type, hits * quantity, random);
+        produced.add(c.type);
       }
-      if (productive && p.tech.economy && g.round % 2 === 0) credit(p, 'Handelsgilden', 'gold');
+      if (p.tech.economy >= 2) {
+        for (const type of ['wood', 'stone']) {
+          if (produced.has(type)) credit(p, 'Forstwirtschaft', type);
+        }
+      }
+      if (p.tech.magic && produced.has('mana')) fieldCredit(p, 'Manaspeicher', 'mana', 1, random);
+      if (produced.size && p.tech.economy && g.round % 2 === 0) credit(p, 'Handelsgilden', 'gold');
       p.income = Object.fromEntries(Object.keys(resources).map((k) => [k, p.bag[k] - before[p.id][k]]));
     }
     log(g, 'Produktion ' + g.rolls.join(' · ') + (g.events.length ? ' – ' + g.events.join(', ') : ''));
   }
-  // Overlapping catchments never duplicate a field for the same player.
+  // The keys identify distinct fields for exploration. Values sum the yield of all adjacent settlements.
   function productiveFields(g, p) {
-    const fields = new Set();
+    const fields = new Map();
     for (const key of towns(g, p)) {
       const v = g.vertices[key];
-      for (const id of v.cells) if (g.cells[id].roll) fields.add(id);
+      for (const id of v.cells) {
+        if (g.cells[id].roll) fields.set(id, (fields.get(id) || 0) + fieldYield[v.town.level]);
+      }
     }
     return fields;
   }
-  function harvests(g, p) {
-    const fields = productiveFields(g, p);
-    const yields = {};
-    for (const key of [...Object.keys(goods), 'mana']) {
-      const source = {
-        fields: 0,
-        hits: 0,
-        research: 0,
-      };
-      for (const id of fields) {
-        const c = g.cells[id];
-        if (c.type !== key) continue;
-        source.fields++;
-        if (g.rolls.includes(c.roll)) source.hits++;
-      }
-      if (
-        (p.tech.economy >= 2 && (key === 'wood' || key === 'stone')) ||
-        (p.tech.magic >= 1 && key === 'mana')
-      )
-        source.research = Number(source.fields > 0);
-      source.total = source.fields + source.hits + source.research;
-      if (source.total) yields[key] = source;
-    }
-    return yields;
-  }
-  // Mana is a single harvest choice. Compare the total in the three usable colors.
-  function autoChoice(g, p) {
-    const options = harvests(g, p);
-    const stock = (k) => (k === 'mana' ? sum(affinities(p).map((color) => p.bag[color])) : p.bag[k]);
-    return Object.keys(options).sort(
-      (a, b) =>
-        stock(a) - stock(b) ||
-        Number(b === 'food') - Number(a === 'food') ||
-        options[b].total - options[a].total,
-    )[0];
-  }
-  function harvest(g, p, key, random) {
-    const available = harvests(g, p);
-    check(Object.hasOwn(available, key), 'Dieser Rohstoff ist noch nicht erschlossen.');
-    const { fields, hits, research, total } = available[key];
-    const before = p.bag[key];
-    fieldCredit(p, 'Ernte · ' + terrain[key], key, fields, random);
-    fieldCredit(p, 'Ernte · Würfelbonus', key, hits, random);
-    fieldCredit(p, key === 'mana' ? 'Manaspeicher' : 'Forstwirtschaft', key, research, random);
-    return key === 'mana'
-      ? 'Ernte · +' + total + ' Mana. Aufteilung im Minilog.'
-      : `Ernte · ${resources[key]} ${before} → ${p.bag[key]} (+${total})`;
-  }
-  function autoHarvest(g, p, random) {
-    if (p.used.includes('harvest')) return;
-    const key = autoChoice(g, p);
-    if (!key) return;
-    const before = { ...p.bag };
-    const message = harvest(g, p, key, random);
-    p.used.unshift('harvest');
-    // Keep an informational receipt across the next production, without re-crediting it.
-    const items = {};
-    for (const k in resources) if (p.bag[k] > before[k]) items[k] = p.bag[k] - before[k];
-    p.pendingHarvest = { round: g.round, items };
-    log(g, p.name + ' – Automatische ' + message);
+  function fieldTypes(g, p) {
+    return new Set([...productiveFields(g, p).keys()].map((id) => g.cells[id].type));
   }
   function foreignRoad(g, key, p) {
     return g.vertices[key].roads.some((e) => g.roads[e].owner !== undefined && g.roads[e].owner !== p.id);
@@ -869,7 +817,7 @@ const World = (() => {
     const problem = villageProblem(g, key, p, false);
     if (problem) return problem;
     if (p.home && !startTypes(g, p.home).length && !startTypes(g, key).length)
-      return 'Mindestens eines deiner Startdörfer braucht ein Feld für die Ernte.';
+      return 'Mindestens eines deiner Startdörfer braucht ein angrenzendes Produktionsfeld.';
     return '';
   }
   function startSites(g) {
@@ -1017,10 +965,8 @@ const World = (() => {
     switch (p.race) {
       case 0:
         return Math.min(3, Math.max(0, towns(g, p).filter((k) => g.vertices[k].town.level >= 2).length - 1));
-      case 1: {
-        const types = new Set([...productiveFields(g, p).keys()].map((i) => g.cells[i].type));
-        return Math.max(0, types.size - 3);
-      }
+      case 1:
+        return Math.max(0, fieldTypes(g, p).size - 3);
       case 2:
         return Object.values(p.tech).filter((n) => n === 3).length;
       case 3:
@@ -1076,9 +1022,6 @@ const World = (() => {
     log(g, g.players[prev].name + ' – ' + message);
     const actor = g.players[prev];
     if (actor.ap > 0) return;
-    // In simultaneous rounds the last free harvest is an explicit choice.
-    if (g.online && !actor.used.includes('pass') && !actor.used.includes('harvest')) return;
-    autoHarvest(g, actor, random);
     actor.done = true;
     if (g.players.every((p) => p.done)) {
       const hunger = [];
@@ -1167,7 +1110,7 @@ const World = (() => {
           result = unitName(p, i) + ' übernommen.';
         },
         () => {
-          for (const resource of Object.keys(harvests(g, p))) {
+          for (const resource of fieldTypes(g, p)) {
             if (resource in goods && p.bag[resource] < 3) credit(p, spell[0], resource);
           }
         },
@@ -1512,13 +1455,10 @@ const World = (() => {
     const town = g.vertices[key]?.town;
     let message;
     check(!p.done, 'Du hast diese Runde bereits beendet.');
-    check(p.ap > 0 || (g.online && (type === 'harvest' || type === 'pass')), 'Keine Aktionspunkte mehr.');
+    check(p.ap > 0, 'Keine Aktionspunkte mehr.');
     const action = actionType(g, cmd);
     check(!actionUsed(p, action), 'Diese Aktion hast du in diesem Zug bereits genutzt.');
     switch (type) {
-      case 'harvest':
-        message = harvest(g, p, key, random);
-        break;
       case 'trade':
         message = trade(g, p, cmd);
         break;
@@ -1566,7 +1506,7 @@ const World = (() => {
         break;
       }
       case 'building': {
-        check(town?.owner === p.id && town.build.length < town.level * 2);
+        check(town?.owner === p.id && town.build.length < buildingSlots[town.level]);
         check(Object.hasOwn(buildings, cmd.item));
         const problem = buildingProblem(g, key, cmd.item);
         check(!problem, problem);
@@ -1631,7 +1571,7 @@ const World = (() => {
         throw new Error('Unbekannte Aktion.');
     }
     p.used.push(action);
-    if (type !== 'harvest' && type !== 'trade') p.ap--;
+    if (type !== 'trade') p.ap--;
     return message;
   }
   function act(g, cmd, random = Math.random) {
@@ -1651,8 +1591,6 @@ const World = (() => {
     if (actionType(g, cmd) === 'attack') return active.ap === 1 && shortage(active) ? [active] : [];
     const preview = structuredClone(g);
     execute(preview, cmd, () => 0);
-    const actor = preview.players[g.active];
-    if (!actor.ap && (!g.online || cmd.type === 'pass')) autoHarvest(preview, actor, () => 0);
     return preview.players.filter(
       (p) =>
         shortage(p) > 0 &&
@@ -1676,6 +1614,8 @@ const World = (() => {
     tech,
     spells,
     tier,
+    buildingSlots,
+    fieldYield,
     costs,
     villageCost,
     version,
@@ -1722,9 +1662,8 @@ const World = (() => {
     rate: (g, p) => marketTerms(buildingCounts(g, p).market).rate,
     quoteTrade,
     enough,
-    harvests,
-    autoChoice,
     productiveFields,
+    fieldTypes,
     roads,
     roadClear,
     startTypes,

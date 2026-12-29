@@ -108,63 +108,61 @@ test('production applies three rolls to everyone, seven triggers a shared event'
   assert.equal(g.events.length, 1);
 });
 
-test('harvest counts shared tiles only once, ignores upgrades and includes production hits', () => {
+test('a shared field pays every adjacent village, city and metropolis to its own player', () => {
   const g = game(),
-    [p] = g.players;
-  const v = g.vertices[p.home],
-    c = g.cells[v.cells[2]];
-  const key = c.type;
-  assert.equal(W.harvests(g, p)[key].total, 1);
-  v.town.level = 2;
-  g.rolls = [c.roll, c.roll, 7];
-  const k = c.points.find(
-    (k) =>
-      !g.vertices[k].town &&
-      g.vertices[k].cells.length === 3 &&
-      g.vertices[k].cells.filter((i) => v.cells.includes(i)).length === 1,
-  );
-  g.vertices[k].town = { owner: p.id, level: 1, build: [] };
-  const others = g.vertices[k].cells.filter((i) => i !== c.id);
-  for (const id of others) {
-    g.cells[id].type = key;
-    g.cells[id].roll = 12;
-  }
-  assert.deepEqual(W.harvests(g, p)[key], { fields: 3, hits: 1, research: 0, total: 4 });
-  const old = p.bag[key];
-  play(g, { type: 'harvest', key });
-  assert.equal(p.bag[key], old + 4);
-  assert.throws(() => play(g, { type: 'harvest', key: 'stone' }));
-  assert.equal(p.ap, 2);
-  v.town.build.push('forge');
-  assert.equal(W.harvests(g, p).ore, undefined);
-  assert.equal(W.harvests(g, p)[key].total, 4);
+    [a, b] = g.players;
+  const c = g.cells[g.vertices[a.home].cells[0]];
+  for (const other of g.cells) if (other !== c && other.roll) other.roll = 12;
+  const start = c.points.indexOf(a.home);
+  const city = c.points[(start + 2) % 6],
+    metro = c.points[(start + 4) % 6];
+  g.vertices[city].town = { owner: a.id, level: 2, build: [] };
+  g.vertices[metro].town = { owner: b.id, level: 3, build: [] };
+  assert.equal(W.productiveFields(g, a).get(c.id), 3);
+  assert.equal(W.productiveFields(g, b).get(c.id), 2);
+  const rolls = [0, 0.5, 0, 0, 0, 0];
+  pass(g);
+  play(g, { type: 'pass' }, () => rolls.shift());
+  assert.equal(a.income.wood, 3);
+  assert.equal(b.income.wood, 2);
+  assert.deepEqual(a.gains.find((row) => row.source === 'Wald · Wurf 5').items, { wood: 3 });
 });
 
-test('only connected tiles yield harvests, including mana, and research rewards these fields', () => {
-  const g = game(),
+test('research adds a single bonus per matching resource and round regardless of repeat hits', () => {
+  const g = game(1),
     [p] = g.players;
   const v = g.vertices[p.home];
-  const c = g.cells[v.cells[0]];
-  c.type = 'mana';
-  v.town.level = 2;
-  v.town.build.push('tower', 'forge', 'forge');
-  p.tech.magic = 1;
-  p.tech.economy = 3;
-  g.rolls = [c.roll];
-  assert.equal(W.harvests(g, p).ore, undefined);
-  assert.equal(W.harvests(g, p).mana.total, 3);
-  for (const id of v.cells.slice(1)) {
-    const key = g.cells[id].type;
-    assert.equal(W.harvests(g, p)[key].total, key === 'food' ? 1 : 2);
-  }
-  play(g, { type: 'harvest', key: 'mana' });
-  assert.equal(p.bag.white, 5);
-  pass(g);
-  const rolls = [0, 0.5, 0, 0.5, 0, 0, 0, 0, 0, 0];
+  v.town.level = 3;
+  for (const id of v.cells) g.cells[id].roll = 5;
+  p.tech.economy = 2;
+  const rolls = [0, 0.5, 0, 0.5, 0, 0];
   play(g, { type: 'pass' }, () => rolls.shift());
-  assert.equal(p.income.gold, 1);
-  assert.equal(p.income.white, 4);
-  assert.equal(p.income.ore, 0);
+  assert.equal(p.income.wood, 5);
+  assert.equal(p.income.stone, 5);
+  assert.equal(p.income.food, 4);
+  assert.deepEqual(p.gains.find((row) => row.source === 'Forstwirtschaft').items, { wood: 1, stone: 1 });
+  pass(g);
+  assert.equal(p.income.wood + p.income.stone, 0);
+});
+
+test('building capacity is one, two or four by settlement tier and enforced before payment', () => {
+  for (const [level, slots] of [
+    [1, 1],
+    [2, 2],
+    [3, 4],
+  ]) {
+    const g = game(1),
+      [p] = g.players;
+    const t = g.vertices[p.home].town;
+    t.level = level;
+    t.build = ['wall', 'market', 'mill'].slice(0, slots - 1);
+    play(g, { type: 'building', key: p.home, item: 'barracks' });
+    assert.equal(t.build.length, slots);
+    pass(g);
+    const before = structuredClone(g);
+    assert.throws(() => play(g, { type: 'building', key: p.home, item: 'farm' }));
+    assert.deepEqual(g, before);
+  }
 });
 
 test('market uses the real rate, peer exchanges are atomic, either is free once per seat', () => {
@@ -313,12 +311,12 @@ test('every construction spends the shared build action but still permits a road
 test('production buildings need a local biome, pay on even rounds and cannot be stacked', () => {
   const g = game(1),
     [p] = g.players;
+  g.vertices[p.home].town.level = 2;
   const build = (item) => play(g, { type: 'building', item, key: p.home });
   assert.throws(() => build('mint'), /Feld/);
   build('mill');
   assert.throws(() => build('farm'), /bereits/);
   assert.equal(p.bag.wood, 2);
-  play(g, { type: 'harvest', key: 'food' });
   pass(g);
   assert.equal(p.bag.wood, 3);
   assert.throws(() => build('mill'), /vorhanden/);
@@ -337,7 +335,7 @@ test('production buildings need a local biome, pay on even rounds and cannot be 
   }
 });
 
-test('each field pays once per hit independent of settlement level and research depends on production', () => {
+test('repeated rolls pay both settlements each time and trading guilds pay once', () => {
   const g = game(1),
     [p] = g.players,
     v = g.vertices[p.home];
@@ -348,7 +346,7 @@ test('each field pays once per hit independent of settlement level and research 
   p.tech.economy = 1;
   const values = [0, 0.5, 0, 0.5, 0, 0];
   play(g, { type: 'pass' }, () => values.shift());
-  assert.equal(p.income[c.type], 2);
+  assert.equal(p.income[c.type], 6);
   assert.equal(p.income.gold, 1);
   pass(g);
   pass(g);
@@ -990,7 +988,6 @@ test('elite costs double in supply, logistics saves a third and missing food cos
   p.tech.war = 2;
   assert.equal(W.supply(p), 2);
   p.bag.food = 0;
-  play(g, { type: 'harvest', key: 'wood' });
   pass(g);
   pass(g);
   assert.deepEqual(p.army, [1, 0, 1, 1]);
@@ -1018,9 +1015,9 @@ test('tower levels require local upgrades and expansion, reuse one slot and unlo
   t.level = 3;
   assert.throws(() => play(g, tower), /Siedlungen/);
   settlement(g, p);
-  t.build.push('wall', 'stable', 'barracks', 'forge', 'range');
+  t.build.push('wall', 'barracks', 'forge');
   play(g, tower);
-  assert.equal(t.build.length, 6);
+  assert.equal(t.build.length, 4);
   assert.equal(W.maxTower(g, p), 3);
   assert.equal(W.scores(g)[0].parts['Magierturm III'], 2);
   assert.equal(p.bag.gold, 0);
@@ -1046,9 +1043,7 @@ test('food warning predicts recruitment and trade losses without executing the c
   assert.deepEqual(before, g);
   play(g, recruit);
   assert.equal(W.shortage(p), 1);
-  assert.equal(W.foodRisks(g, { type: 'pass' }).length, 0);
-  play(g, { type: 'harvest', key: 'food' });
-  assert.equal(W.shortage(p), 0);
+  assert.equal(W.foodRisks(g, { type: 'pass' }).length, 1);
   const trade = { type: 'trade', partner: 1, give: 'gold', take: 'food', amount: 1, receive: b.bag.food };
   assert.equal(W.foodRisks(g, trade)[0].id, 1);
 });
@@ -1059,7 +1054,7 @@ test('a saved turn remembers used actions and rejects mismatched or missing vers
   const loaded = W.restore(JSON.parse(JSON.stringify(g)));
   assert.equal(loaded.players[0].ap, 1);
   assert.throws(() => play(loaded, { type: 'research', key: 'war' }), /bereits/);
-  for (const version of [undefined, 2, '1.9', '1.18', '2.0']) {
+  for (const version of [undefined, 2, '1.9', '1.18', '1.20', '2.0']) {
     const old = { ...g, version };
     assert.throws(() => W.restore(old), /Spielversion/);
     assert.throws(() => play(old, { type: 'pass' }), /Spielversion/);
@@ -1331,13 +1326,11 @@ test('round receipts reconcile with production and keep gross gains after spendi
       n,
     );
   }
-  play(g, { type: 'harvest', key: 'wood' });
-  assert.ok(p.gains.some((row) => row.source === 'Ernte · Wald' && row.items.wood > 0));
   const before = structuredClone(p.gains);
   play(g, { type: 'road', edges: [W.roads(g, p)[0]] });
   assert.deepEqual(W.restore(JSON.parse(JSON.stringify(g))).players[0].gains, before);
   pass(g);
-  assert.ok(!p.gains.some((row) => row.source.startsWith('Ernte')));
+  assert.ok(!p.gains.some((row) => row.source === 'Wald · Wurf 5'));
   assert.deepEqual(p.view, { comparison: true, columns: ['wood'] });
 });
 

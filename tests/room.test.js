@@ -135,36 +135,25 @@ test('simultaneous neighboring village orders keep only the first build and char
   assert.ok(!W.sites(room.game, room.game.players[0]).includes(second));
 });
 
-test('both can alternate actions, finish with manual or automatic late harvest and advance only once', () => {
+test('both can alternate actions, finish on their second AP and advance only once', () => {
   const room = game();
   play(room, guest, act('research', { key: 'war' }));
   play(room, null, act('research', { key: 'war' }));
-  for (const token of [null, guest]) play(room, token, act('recruit', { counts: [1, 0, 0, 0] }));
-  assert.ok(room.game.players.every((p) => p.ap === 0 && !p.done));
-  assert.match(
-    request(
-      room,
-      guest,
-      act('move', { index: 1, intent: Room.intent({ ...room.game, active: 1 }, { type: 'move', index: 1 }) }),
-    ).error,
-    /Aktionspunkte/,
-  );
-  const expected = 4 + W.harvests(room.game, room.game.players[1]).wood.total;
-  play(room, guest, act('harvest', { key: 'wood' }));
-  assert.equal(room.game.players[1].bag.wood, expected);
+  const recruit = act('recruit', { counts: [1, 0, 0, 0] });
+  play(room, guest, recruit);
+  assert.equal(room.game.players[1].ap, 0);
+  assert.equal(room.game.players[1].bag.wood, 4);
   assert.equal(room.game.players[1].done, true);
   assert.match(request(room, guest, act('pass')).error, /beendet/);
   assert.equal(room.game.round, 1);
   let rolls = 0;
-  const final = packet(room, null, act('pass'));
+  const final = packet(room, null, recruit);
   Room.dispatch(room, null, final, new Set(), () => {
     rolls++;
     return 0;
   });
   assert.deepEqual(room.game.rolls, [2, 2, 2]);
   assert.equal(rolls, 6);
-  assert.equal(room.game.players[0].autoReceipt.round, 1);
-  assert.equal(room.game.players[1].autoReceipt, null);
   assert.equal(room.game.round, 2);
   assert.equal(room.game.handoff, null);
   assert.ok(room.game.players.every((p) => p.ap === 2 && !p.done));
@@ -175,30 +164,23 @@ test('both can alternate actions, finish with manual or automatic late harvest a
   );
   assert.match(request(resumed, guest, { ...act('pass'), round: 1 }).error, /vorbei/);
   assert.equal(resumed.game.players[1].ap, 2);
-  play(resumed, null, act('harvest', { key: 'food' }));
+  play(resumed, null, act('pass'));
   const next = structuredClone(resumed);
   assert.equal(Room.dispatch(resumed, null, final, new Set()), false);
   assert.deepEqual(resumed, next);
 });
 
-test('the previous auto harvest remains visible while waiting, including after reconnect', () => {
-  let room = game();
-  play(room, guest, act('pass'));
-  play(room, null, act('pass'));
-  const previous = room.game.players[1].autoReceipt;
-  assert.equal(previous.round, 1);
-  play(room, guest, act('pass'));
-  room = JSON.parse(JSON.stringify(room));
-  assert.deepEqual(room.game.players[1].autoReceipt, previous);
-  play(room, null, act('pass'));
-  assert.equal(room.game.players[1].autoReceipt.round, 2);
+test('the host rejects a removed action without changing the game', () => {
+  const room = game();
+  const before = structuredClone(room.game);
+  assert.ok(request(room, guest, act('harvest', { key: 'wood' })).error);
+  assert.deepEqual(room.game, before);
 });
 
-test('early harvest ends a turn with the second action, victory waits for all players', () => {
+test('a second action ends the turn but victory waits for all players', () => {
   const room = game();
   room.game.target = 2;
   room.game.players[0].honors.Auftrag = 3;
-  play(room, null, act('harvest', { key: 'food' }));
   play(room, null, act('research', { key: 'war' }));
   play(room, null, act('recruit', { counts: [1, 0, 0, 0] }));
   assert.equal(room.game.players[0].done, true);
@@ -318,7 +300,7 @@ test('computer moves interleave with network players, survive host reload and wa
   play(room, null, start);
   found(room);
   assert.ok(Room.playComputer(room, random));
-  assert.deepEqual(room.game.players[1].used, ['harvest']);
+  assert.equal(room.game.players[1].used.length, 1);
   play(room, guest, act('pass'));
   room = JSON.parse(JSON.stringify(room));
   assert.equal(join(room, guest), 2);
@@ -332,7 +314,7 @@ test('computer moves interleave with network players, survive host reload and wa
     room.game.players.map((p) => p.done),
     [false, true, true, true],
   );
-  assert.equal(room.game.players[1].used.filter((x) => x === 'harvest').length, 1);
+  assert.ok(!room.game.players[1].used.includes('harvest'));
   assert.equal(room.game.players[0].ap, 2);
   play(room, null, act('pass'));
   assert.equal(room.game.round, 2);
@@ -401,20 +383,19 @@ test('the host alone allocates random mana and retransmission never rolls it twi
     p = room.game.players[1];
   for (const c of room.game.cells) if (c.type === 'mana') c.type = 'wood';
   const c = room.game.cells[room.game.vertices[p.home].cells[0]];
-  Object.assign(c, { type: 'mana', roll: 5 });
-  const req = packet(room, guest, act('harvest', { key: 'mana' }));
-  let draws = 0;
-  Room.dispatch(room, guest, req, new Set(), () => {
-    draws++;
-    return 0.85;
-  });
-  assert.equal(draws, 1);
-  assert.equal(room.game.players[1].bag.green, 2);
+  Object.assign(c, { type: 'mana', roll: 2 });
+  const before = p.bag.green;
+  play(room, null, act('pass'));
+  const req = packet(room, guest, act('pass'));
+  const draws = [0, 0, 0, 0.5, 0, 0.5, 0.85];
+  Room.dispatch(room, guest, req, new Set(), () => draws.shift());
+  assert.deepEqual(draws, []);
+  assert.equal(room.game.players[1].bag.green, before + 1);
   assert.equal(
     Room.dispatch(room, guest, req, new Set(), () => assert.fail()),
     false,
   );
-  assert.equal(room.game.players[1].bag.green, 2);
+  assert.equal(room.game.players[1].bag.green, before + 1);
 });
 
 test('ready colors are exclusive across people, bots and rejoining seats', () => {

@@ -97,7 +97,7 @@ def exchange(frame):
 
 def turns(page):
     assert [(p["color"],p["emblem"]) for p in state(page)["players"]] == [(1,5),(0,1)]
-    # Give both players known harvest types for the subsequent economic tests.
+    # Give both players known production fields for the subsequent economic tests.
     g = state(page)
     for player in g["players"]:
         player["bag"].update(wood=4,stone=3,food=5,ore=2,gold=3,red=0,blue=0,dark=0)
@@ -106,13 +106,11 @@ def turns(page):
                 for i, cell in enumerate(v["cells"]):
                     g["cells"][cell].update(type=["wood","food","stone"][i] if key==player["home"] else "ore",
                                              roll=5+i,rank=None,theme=None)
+    g["players"][0]["bag"]["wood"] = 5
     load_state(page, g)
     exchange(page)
-    wood = state(page)["players"][0]["bag"]["wood"]
-    click(page, "harvest")
-    preview = page.locator("dialog .row").filter(has_text="Holz").locator(".harvest-stock").inner_text()
-    command(page, "wood")
-    assert preview == f"{wood} → {state(page)['players'][0]['bag']['wood']}"
+    assert not page.locator('[data-do="harvest"]').count()
+    assert state(page)["players"][0]["bag"]["wood"] == 1
     assert state(page)["players"][0]["ap"] == 2
     click(page, "road")
     click(page, "pick")
@@ -172,11 +170,10 @@ def turns(page):
     click(page, "confirm")
     assert "1 Einheit" in page.locator(".side .danger").inner_text()
     assert "4 Einheiten" in page.locator(".profile").inner_text()
-    click(page, "harvest")
-    command(page, "food")
-    assert page.locator(".danger:visible").count() == 0
     click(page, "pass")
     command(page, "pass")
+    click(page, "confirm")
+    assert sum(state(page)["players"][1]["army"]) == 3
     assert state(page)["round"] == 2
     click(page, "ready")
 
@@ -198,7 +195,7 @@ def economy(page):
     click(page, "build")
     home = page.locator('.build-entry').filter(has=page.locator(f'[data-do=building][data-key="{p["home"]}"]'))
     assert "Magierturm II" in home.inner_text()
-    assert home.locator(".slots").inner_text() == "3 von 6 Bauplätzen frei"
+    assert home.locator(".slots").inner_text() == "1 von 4 Bauplätzen frei"
     assert not home.locator('[data-key*=upgrade]').count()
     home.locator('[data-do=building]').click()
     assert page.locator("#modal-heading").inner_text() == "Gebäude"
@@ -271,7 +268,7 @@ def market_three(page):
     g = state(page)
     p = g["players"][0]
     p["bag"].update(wood=3, stone=2, food=4, ore=0, gold=0)
-    g["vertices"][p["home"]]["town"].update(level=2, build=["market"]*3)
+    g["vertices"][p["home"]]["town"].update(level=3, build=["market"]*3)
     load_state(page, g)
     page.set_viewport_size({"width":360,"height":740})
     click(page, "trade")
@@ -297,7 +294,7 @@ def mixed_recruitment_and_movement(page):
     p = g["players"][0]
     p["bag"].update(food=8, wood=3, ore=2, gold=2)
     p["army"] = [3, 0, 0, 0]
-    g["vertices"][p["home"]]["town"].update(level=2, build=["barracks", "range", "forge", "stable"])
+    g["vertices"][p["home"]]["town"].update(level=3, build=["barracks", "range", "forge", "stable"])
     load_state(page, g)
     page.set_viewport_size({"width": 360, "height": 740})
     assert page.locator(".stock").evaluate("el => el.scrollWidth <= el.clientWidth")
@@ -339,7 +336,7 @@ def magic(page):
     p = g["players"][0]
     p["bag"].update(gold=6, stone=6, ore=6, white=12)
     town = g["vertices"][p["home"]]["town"]
-    town.update(level=3, tower=2, build=["tower", "market", "wall", "stable", "barracks", "range"])
+    town.update(level=3, tower=2, build=["tower", "market", "wall", "stable"])
     vertices = [v for v in g["vertices"].values() if not v.get("town")]
     load_state(page, g)
     click(page, "stock")
@@ -366,7 +363,7 @@ def magic(page):
     load_state(page, g)
     click(page, "build")
     entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{p["home"]}"]'))
-    assert entry.locator(".slots").inner_text() == "0 von 6 Bauplätzen frei"
+    assert entry.locator(".slots").inner_text() == "0 von 4 Bauplätzen frei"
     entry.locator('[data-do=building]').click()
     tower.click()
     assert state(page)["vertices"][p["home"]]["town"]["tower"] == 3
@@ -382,7 +379,7 @@ def road_after_build(page):
     g = state(page)
     p = g["players"][0]
     p.update(ap=2, used=[])
-    p["bag"].update(food=7, gold=4, stone=6)
+    p["bag"].update(food=7, gold=4, stone=6, ore=4)
     key = p["home"]
     for action, wood in [("market", 2), ("upgrade", 2)]:
         p["bag"]["wood"] = wood
@@ -402,9 +399,9 @@ def road_after_build(page):
             assert "Dir fehlt 1 Holz" in page.locator("dialog").inner_text()
             page.locator("dialog [data-do=trade]").click()
             assert page.locator("[name=take]").input_value() == "wood"
+            page.select_option('[name="give"]', "ore")
+            page.get_by_role("button", name="Tauschen").click()
             click(page, "close")
-            road.click()
-            command(page, "harvest")
             assert state(page)["players"][0]["ap"] == 1
             road.click()
         edge = page.locator(".map [data-do=pick]").first
@@ -467,8 +464,9 @@ def build_menu(page):
     load_state(page, g)
     click(page, "build")
     entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
-    assert entry.locator(".slots").inner_text() == "2 von 4 Bauplätzen frei"
+    assert entry.locator(".slots").inner_text() == "0 von 2 Bauplätzen frei"
     assert page.locator("dialog .contents").evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert "+2 Bauplätze" in entry.locator(".upgrade-info").inner_text()
     assert entry.locator(".upgrade-info .short").inner_text() == "3"
     upgrade = entry.locator('[data-key*=upgrade]')
     assert upgrade.is_disabled()
@@ -482,7 +480,7 @@ def build_menu(page):
     assert all(after["players"][0]["bag"][k] == 0 for k in ("wood", "stone", "gold"))
     assert page.locator('.main-actions [data-do=build]').is_disabled()
     page.locator(f'.map [data-do=town][data-key="{key}"]').click()
-    assert page.locator("dialog .slots").inner_text() == "4 von 6 Bauplätzen frei"
+    assert page.locator("dialog .slots").inner_text() == "2 von 4 Bauplätzen frei"
     assert page.locator("dialog [data-do=building]").is_disabled()
     assert page.locator("dialog [data-do=build]").is_disabled()
     page.set_viewport_size(viewport)
@@ -529,7 +527,7 @@ def settlements(page):
     assert "zwei Straßen" in page.locator(".map .blocked-site").first.get_attribute("aria-label")
     assert page.locator(f'.map [data-do=pick][data-key="{corners[2]}"]').count() == 1
     page.locator(f'.map [data-do=pick][data-key="{key}"]').click()
-    assert "Bereits erschlossen" in page.locator("dialog").inner_text()
+    assert "Bereits erschlossen · +1" in page.locator("dialog").inner_text()
     command(page, "village")
     town = page.locator(f'.map [data-do=town][data-key="{key}"]')
     tile = page.locator(f'.map [data-do=cell][data-key="{cell["id"]}"]')
@@ -553,12 +551,14 @@ def settlements(page):
                 click(page, "ready")
             click(page, "build")
             entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
-            assert entry.locator(".slots").inner_text() == "2 von 2 Bauplätzen frei"
+            assert entry.locator(".slots").inner_text() == "1 von 1 Bauplatz frei"
+            assert "+1 Bauplatz" in entry.locator(".upgrade-info").inner_text()
             entry.locator('[data-key*=upgrade]').click()
             assert state(page)["vertices"][key]["town"]["level"] == 2
             assert page.locator('.main-actions [data-do=build]').is_disabled()
     page.mouse.click(roll["x"] + roll["width"] / 2, roll["y"] + roll["height"] / 2)
     assert "Produktion bei 12" in page.locator("dialog").inner_text()
+    assert page.locator("dialog .stat").filter(has_text="Dein Ertrag").locator(".amount").inner_text() == "+3"
     load_state(page, original)
 
 
@@ -693,7 +693,7 @@ def solo(page):
     click(page, "resume")
     assert "2 / 3" in page.locator(".ranking").inner_text()
     click(page, "ready")
-    assert "Automatische Ernte · Runde 1" in page.locator("#minilog-body").inner_text()
+    assert "Ernte" not in page.locator("#minilog-body").inner_text()
     click(page, "scores")
     assert "mindestens 3 Ruhm" in page.locator("dialog").inner_text()
     click(page, "close")
@@ -795,13 +795,11 @@ def overview(page):
     assert values("Debuffs")[1] == "–"
     assert state(page) == g
     click(page, "close")
-    click(page, "harvest")
-    command(page, "wood")
     click(page, "pass")
     command(page, "pass")
     page.set_viewport_size({"width": 360, "height": 640})
     click(page, "overview")
-    assert values("Holz")[0] == "11"
+    assert values("Holz")[0] == "10"
     assert "Spieler 2" in table.locator("tbody .current th").inner_text()
     panel = page.locator("dialog .contents")
     assert panel.evaluate("el => el.scrollWidth > el.clientWidth")
@@ -838,9 +836,7 @@ def dashboard(page):
     page.locator('.column-options input[value=wood]').check()
     click(page, "apply-columns")
     assert table.locator("tr.current .col-wood").inner_text() == str(first["bag"]["wood"])
-    click(page, "harvest")
-    command(page, "wood")
-    assert "Ernte · Wald" in log.inner_text()
+    assert "Ernte" not in log.inner_text()
     assert "Wald · Wurf 5" in log.inner_text()
     gained = sum(r["items"].get("wood", 0) for r in state(page)["players"][0]["gains"])
     assert log.locator('.receipts > .amount[title="Holz"]').inner_text() == f"+{gained}"
@@ -856,7 +852,7 @@ def dashboard(page):
     click(page, "ready")
     assert log.is_visible() and table.is_visible() and not table.locator(".col-wood").count()
     assert "Fluch · von Alva <I>" in log.inner_text()
-    assert "Ernte · Wald" not in log.inner_text()
+    assert "Ernte" not in log.inner_text()
     page.set_viewport_size({"width": 360, "height": 640})
     for _ in range(4):
         click(page, "pass")
@@ -875,7 +871,7 @@ def dashboard(page):
     comparison.click()
     minilog.click()
     assert table.locator("tr.current .col-wood").count() == 1
-    assert "Ernte · Wald" not in log.inner_text()
+    assert "Ernte" not in log.inner_text()
 
 
 def release_stamp(page, html):
@@ -979,7 +975,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.20 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.21 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

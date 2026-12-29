@@ -29,7 +29,7 @@ const Computer = ((W) => {
         v[k].cells.map((i) => {
           const c = g.cells[i],
             weight = weights[c.type] || 0;
-          return weight * (known.has(i) ? 0.38 : 1) * (c.roll ? 1 + (6 - Math.abs(7 - c.roll)) / 10 : 0);
+          return weight * (known.has(i) ? 0.8 : 1) * (c.roll ? 1 + (6 - Math.abs(7 - c.roll)) / 10 : 0);
         }),
       );
     const ready = !W.actionUsed(p, 'build') && maxBy(W.sites(g, p), score);
@@ -67,15 +67,14 @@ const Computer = ((W) => {
   function placement(g, random = Math.random) {
     const p = g.players[g.active],
       sites = W.startSites(g);
-    const known = W.productiveFields(g, p);
-    const types = new Set([...known.keys()].map((i) => g.cells[i].type));
+    const types = W.fieldTypes(g, p);
     const easy = p.computer === 'easy',
       hard = p.computer === 'hard';
     const value = (k) =>
       sum(
         g.vertices[k].cells.map((id) => {
           const c = g.cells[id];
-          if (!c.roll || known.has(id)) return 0;
+          if (!c.roll) return 0;
           const weight = {
             wood: 3,
             food: 3,
@@ -110,7 +109,7 @@ const Computer = ((W) => {
 
   // Higher priorities win. Easy samples three options, medium adds variation and
   // hard takes the highest priority after accounting for food.
-  // Generate plans before checking stocks: a harvest, movement or market trade can close a shortfall.
+  // Generate plans before checking stocks: movement or a market trade can close a shortfall.
   function choose(g, random = Math.random) {
     const p = g.players[g.active];
     if (!p.computer || p.done || g.win) return null;
@@ -120,12 +119,6 @@ const Computer = ((W) => {
     const used = (type) => W.actionUsed(p, type);
     const { bag, tech, race } = p;
     const supply = W.supply(p);
-    const harvests = W.harvests(g, p);
-    const crops = Object.keys(harvests);
-    const canHarvest = !used('harvest') && crops.length;
-    if (!p.ap)
-      return canHarvest ? { type: 'harvest', key: maxBy(crops, (k) => harvests[k].total) } : { type: 'pass' };
-    if (easy && canHarvest) return { type: 'harvest', key: crops[Math.floor(random() * crops.length)] };
     const owned = W.towns(g, p),
       counts = W.buildingCounts(g, p),
       tower = W.maxTower(g, p);
@@ -156,7 +149,7 @@ const Computer = ((W) => {
       if (counts[item] && !(hard && item === 'market' && counts.market < 3)) return;
       const legal = owned.filter((k) => {
         const t = g.vertices[k].town;
-        return t.build.length < t.level * 2 && !W.buildingProblem(g, k, item);
+        return t.build.length < W.buildingSlots[t.level] && !W.buildingProblem(g, k, item);
       });
       const key = maxBy(legal, (k) => g.vertices[k].town.level);
       if (key) plan(priority, { type: 'building', key, item }, W.buildings[item].cost);
@@ -275,10 +268,6 @@ const Computer = ((W) => {
     const deficit = (k) => Math.max(0, (goal[k] || 0) + (k === 'food' ? supply : 0) - (bag[k] || 0));
     const need = (k) =>
       deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k === 'mana' ? W.races[race].mana : k] || 0));
-    if (canHarvest) {
-      const key = maxBy(crops, (k) => need(k) * Math.min(harvests[k].total, 1 + deficit(k)));
-      return { type: 'harvest', key };
-    }
     if (hard && !used('trade')) {
       const goods = Object.keys(W.goods);
       const take = maxBy(goods, deficit);

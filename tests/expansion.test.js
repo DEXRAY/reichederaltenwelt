@@ -108,7 +108,7 @@ test('a founding order is atomic, cannot spend a turn or ignore distance or atta
   const before = structuredClone(g);
   for (const cmd of [
     { type: 'pass' },
-    { type: 'harvest', key: 'mana' },
+    { type: 'research', key: 'war' },
     { ...pair, edge: Object.keys(g.roads)[0] },
   ]) {
     assert.throws(() => W.act(g, cmd));
@@ -243,33 +243,26 @@ test('all five peoples only use their own school and the two neighbors at the co
   assert.equal(p.bag.green, 0);
 });
 
-test('mana is rolled per unit on movement, harvest and production without a generic stockpile', () => {
+test('mana is rolled per unit on movement and settlement production without a generic stockpile', () => {
   const g = started(),
     p = g.players[0];
   for (const c of g.cells) if (c.roll) c.roll = 10;
   const id = g.vertices[p.home].cells[0];
   Object.assign(g.cells[id], { type: 'mana', roll: 2, rank: null });
   g.vertices[p.home].town.level = 3;
-  g.rolls = [2];
   p.tech.magic = 1;
-  const cmd = { type: 'harvest', key: 'mana' };
-  const before = structuredClone(g);
-  W.foodRisks(g, cmd);
-  assert.deepEqual(g, before);
-  const draws = [0.499, 0.5, 0.75];
-  W.act(g, cmd, () => draws.shift());
-  assert.deepEqual(
-    W.affinities(p).map((k) => p.bag[k]),
-    [3, 2, 2],
-  );
+  const prior = p.bag.blue;
   const dest = g.cells[g.cells[p.pos].near[0]];
   Object.assign(dest, { type: 'mana', roll: 8, rank: null });
   W.act(g, { type: 'move', index: dest.id }, () => 0.95);
-  assert.equal(p.bag.blue, 4);
-  const rolls = [0, 0, 0, 0, 0, 0, ...Array(3).fill(0.7)];
+  assert.equal(p.bag.blue, prior + 2);
+  const rolls = [0, 0, 0, 0, 0, 0, 0.499, 0.5, 0.75, 0.7, 0.7, 0.7, 0.75];
   W.act(g, { type: 'pass' }, () => rolls.shift());
-  assert.equal(p.income.green, 3);
-  assert.equal(p.income.white, 1);
+  assert.deepEqual(rolls, []);
+  assert.equal(p.income.green, 4);
+  assert.equal(p.income.white, 2);
+  assert.equal(p.income.blue, 2);
+  assert.deepEqual(p.gains.find((r) => r.source === 'Manaspeicher').items, { blue: 1 });
   assert.ok(!('mana' in p.bag));
   assert.equal(p.bag.red + p.bag.dark, 0);
 });
