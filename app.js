@@ -1647,13 +1647,20 @@
     );
     if (returnKey) dialog.querySelector(`[data-do="building"][data-key="${returnKey}"]`)?.focus();
   }
+  function terrainBadge(id) {
+    const type = W.requiredTerrain(id);
+    if (!type) return '';
+    const biome = W.terrain[type];
+    return ` <span class="terrain-badge" title="Nur bei angrenzendem Feld vom Typ ${biome} baubar">
+      <svg viewBox="-51 -59 102 118" aria-hidden="true"><use href="#tile-${type}"/></svg>Nur mit ${biome}</span>`;
+  }
   function buildingNames(town) {
     const ids = town.build;
     return [...new Set(ids)]
       .map((id) => {
         const count = ids.filter((k) => k === id).length;
         const name = id === 'tower' ? towerName(W.towerLevel(town)) : W.buildings[id].name;
-        return (count > 1 ? count + ' × ' : '') + name;
+        return (count > 1 ? count + ' × ' : '') + name + terrainBadge(id);
       })
       .join(', ');
   }
@@ -1704,8 +1711,10 @@
     const locked = [];
     const list = Object.entries(W.buildings)
       .filter(([id]) => W.buildingSite(game, key, id))
+      .sort(([a], [b]) => Number(!!W.requiredTerrain(b)) - Number(!!W.requiredTerrain(a)))
       .map(([id, building]) => {
-        const { name, cost: price } = building;
+        const name = building.name + terrainBadge(id);
+        const price = building.cost;
         const product = W.product(building, p);
         let detail = building.detail || '';
         if (id === 'market') {

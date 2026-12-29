@@ -2447,6 +2447,38 @@ dialog.overview {
   pointer-events:none;
 }
 
+.terrain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  vertical-align: middle;
+  padding: .12em .5em .12em .3em;
+  color: #c4f2c5;
+  background: #193d35;
+  border: 1px solid #51856b;
+  border-radius: .45em;
+  font-size: max(.84em, 12px);
+  line-height: 1.25;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.terrain-badge svg {
+  flex: none;
+  width: 1.35em;
+  height: 1.55em;
+}
+.locked-buildings .terrain-badge {
+  display: flex;
+  width: fit-content;
+  margin-top: .2em;
+}
+@media (max-width: 380px) {
+  .locked-buildings .terrain-badge {
+    white-space: normal;
+    max-width: 7.5em;
+    overflow-wrap: normal;
+  }
+}
 .locked-buildings { width:100%;margin:1em 0;font-size:.86em;text-align:left;border-collapse:collapse; }
 .locked-buildings caption { text-align:left;color:var(--gold);font-weight:700;margin-bottom:.4em; }
 .locked-buildings th,.locked-buildings td { padding:.35em;border-bottom:1px solid #53657085;overflow-wrap:anywhere; }

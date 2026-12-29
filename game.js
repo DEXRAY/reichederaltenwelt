@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.19';
+  const version = '1.20';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -521,9 +521,10 @@ const World = (() => {
   function hasTile(g, key, type) {
     return g.vertices[key].cells.some((i) => g.cells[i].type === type);
   }
+  const requiredTerrain = (id) => (id === 'tower' ? undefined : buildings[id].resource);
   function buildingSite(g, key, id) {
-    const { resource } = buildings[id];
-    return !resource || id === 'tower' || hasTile(g, key, resource);
+    const type = requiredTerrain(id);
+    return !type || hasTile(g, key, type);
   }
   function buildingProblem(g, key, id) {
     const town = g.vertices[key].town;
@@ -1697,6 +1698,7 @@ const World = (() => {
     startBonus,
     buildingCounts,
     buildingIncome,
+    requiredTerrain,
     buildingSite,
     buildingProblem,
     towerLevel,

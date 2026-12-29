@@ -415,6 +415,45 @@ def road_after_build(page):
     load_state(page, original)
 
 
+def building_biomes(page):
+    original = state(page)
+    g = state(page)
+    p = g["players"][0]
+    key = p["home"]
+    v = g["vertices"][key]
+    p.update(ap=2, used=[])
+    p["bag"].update(wood=5, stone=5, food=5, ore=5, gold=5)
+    v["town"].update(level=2, build=[])
+    viewport = page.viewport_size
+    for width, fields, built, expected in [
+        (1280, ["wood", "stone", "food"], [], ["Wald", "Hügelland", "Kornfeld"]),
+        (320, ["ore", "gold", "mana"], ["mint"], ["Gebirge"]),
+    ]:
+        page.set_viewport_size({"width": width, "height": 720})
+        v["town"]["build"] = built
+        for i, terrain in zip(v["cells"], fields):
+            g["cells"][i]["type"] = terrain
+        load_state(page, g)
+        click(page, "build")
+        home = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
+        if built:
+            assert home.locator(".terrain-badge").inner_text() == "Nur mit Goldmine"
+        home.locator('[data-do=building]').click()
+        rows = page.locator("dialog .stack")
+        assert rows.locator(".terrain-badge").all_inner_texts() == ["Nur mit " + b for b in expected]
+        assert rows.locator(".row").first.locator(".terrain-badge").count() == 1
+        for terrain in fields:
+            if terrain != "mana":
+                assert page.locator(f'dialog .terrain-badge use[href="#tile-{terrain}"]').count() == 1
+        if built:
+            assert page.locator(".locked-buildings .terrain-badge").inner_text() == "Nur mit Goldmine"
+            assert "Sägewerk" not in page.locator("dialog").inner_text()
+            assert "Nur mit Gebirge" in rows.locator(".row").filter(has_text="Schmiede").inner_text()
+        assert page.locator("dialog .contents").evaluate("e => e.scrollWidth <= e.clientWidth")
+    page.set_viewport_size(viewport)
+    load_state(page, original)
+
+
 def build_menu(page):
     original = state(page)
     g = state(page)
@@ -940,7 +979,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.19 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.20 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
@@ -951,6 +990,7 @@ def main():
         mixed_recruitment_and_movement(page)
         magic(page)
         road_after_build(page)
+        building_biomes(page)
         build_menu(page)
         settlements(page)
         ruins(page)
