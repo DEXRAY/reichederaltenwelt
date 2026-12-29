@@ -137,7 +137,7 @@ Das Zaubermenü zeigt die für das Volk nötige Turmstufe an. Es zählt der höc
 
 ### Rekrutierung und Versorgung
 
-Jedes Heer beginnt mit drei Milizen. Der Zauber **Wolfsrudel** ruft drei weitere Milizen. Für **1 Aktionspunkt** kannst du mehrere Truppenarten gleichzeitig anwerben. Wähle je Typ eine Anzahl aus. Die Obergrenzen gelten für jede Truppenart einzeln und berücksichtigen alle eigenen Siedlungen. Vor dem Bestätigen siehst du die Gesamtkosten, fehlende Vorräte und den künftigen Unterhalt. Orks erhalten pro Aktion eine zusätzliche Miliz. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
+Jedes Heer beginnt mit zwei Milizen. Der Zauber **Wolfsrudel** ruft drei weitere Milizen. Für **1 Aktionspunkt** kannst du mehrere Truppenarten gleichzeitig anwerben. Wähle je Typ eine Anzahl aus. Die Obergrenzen gelten für jede Truppenart einzeln und berücksichtigen alle eigenen Siedlungen. Vor dem Bestätigen siehst du die Gesamtkosten, fehlende Vorräte und den künftigen Unterhalt. Orks erhalten pro Aktion eine zusätzliche Miliz. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
 
 | Truppenart | Voraussetzung | Höchstmenge je Aktion |
 | --- | --- | --- |
@@ -168,7 +168,7 @@ Die Karte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrig
 
 | Ziel | Anzahl | Milizen | Bogenschützen | Ritter | Kampfmagier | Verteidigung vor Kontern | Ruhm | Trefferzahl nach Sieg |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Ruine I | 5 | 2 | 0 | 0 | 0 | 28 | 1 | 3 oder 11 |
+| Ruine I | 5 | 3 | 0 | 0 | 0 | 42 | 1 | 3 oder 11 |
 | Ruine II | 4 | 6 | 2 | 0 | 0 | 152 | 2 | 4 oder 10 |
 | Ruine III | 3 | 3 | 6 | 1 | 0 | 304 | 3 | 5 oder 9 |
 | Ruine IV | 2 | 2 | 2 | 5 | 1 | 428 | 4 | 6 oder 8 |
@@ -178,7 +178,7 @@ Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Er behä
 
 Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Ab dem nächsten Treffer profitieren **alle angrenzenden Siedlungen**, auch die anderer Spieler. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
 
-Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Gegen Ruine I gewinnen die Starthelden mit drei Milizen bei den Elfen und Schattenelfen mit **91,7 %**, bei den Menschen, Zwergen und Orks mit **95 %** Wahrscheinlichkeit. Gegen Ruine II hat ein menschlicher Held der Stufe 1 ohne weitere Boni mit acht Milizen **8,3 %**, mit zwei Rittern **95 %** Siegchance.
+Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Mit zwei Startmilizen beträgt die Siegchance gegen Ruine I bei Elfen und Schattenelfen **58,3 %**, bei Menschen, Zwergen und Orks **72,2 %**. Im Mittel über alle fünf Völker sind es **66,7 %**. Gegen Ruine II hat ein menschlicher Held der Stufe 1 ohne weitere Boni mit acht Milizen **8,3 %**, mit zwei Rittern **95 %** Siegchance.
 
 | Truppe | Kosten | Grundstärke | Bonus |
 | --- | --- | ---: | --- |

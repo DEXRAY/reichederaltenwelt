@@ -160,6 +160,8 @@ def turns(page):
         bag = after["players"][i]["bag"]
         assert bag["wood"] == prev["wood"] + delta and bag["gold"] == prev["gold"] - delta
     click(page, "close")
+    # Recruiting a fourth unit crosses the first upkeep threshold.
+    after["players"][1]["army"][0] = 3
     after["players"][1]["bag"]["food"] = 1
     load_state(page, after)
     click(page, "recruit")
@@ -649,17 +651,17 @@ def ruins(page):
     page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]').click()
     assert "Siegchance 95 %" in page.locator(".forecast").inner_text()
     assert power("Berufssoldaten") == ["+25", "–"]
-    assert power("Konter") == ["+60", "–"]
+    assert power("Konter") == ["+90", "–"]
     assert power("Kampfmagier gegen Monster") == ["+20", "–"]
     assert " %" not in page.locator(".power-table").inner_text()
-    assert page.locator(".forecast tbody tr").first.locator("td").last.inner_text() == "2"
+    assert page.locator(".forecast tbody tr").first.locator("td").last.inner_text() == "3"
     assert "Trefferzahl 3 oder 11" in page.locator("dialog").inner_text()
     assert "Goblinplünderer (Miliz)" in page.locator("dialog").inner_text()
     assert "gegen Monster +10" in page.locator("dialog").inner_text()
     page.evaluate("Math.random = () => 0.6")
     command(page, "move")
     assert "Gegenseite" in page.locator("dialog").inner_text()
-    assert "2 × Goblinplünderer" in page.locator("dialog").inner_text()
+    assert "3 × Goblinplünderer" in page.locator("dialog").inner_text()
     converted = state(page)["cells"][target["id"]]
     assert converted["type"] == "ore" and converted["roll"] == 11
     tile = page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]')
@@ -838,7 +840,7 @@ def overview(page):
     assert values("Ruhmpunkte")[:2] == ["4", "3"]
     assert values("Herrschaftspunkte") == ["0"] * 6
     assert values("Heldenstufe")[:2] == ["3", "1"]
-    assert values("Armeestärke")[:2] == ["122", "52"]
+    assert values("Armeestärke")[:2] == ["108", "38"]
     assert values("Gebäude")[:2] == ["2", "0"]
     assert values("Höchste Turmstufe")[:2] == ["1", "–"]
     assert values("Straßen")[:2] == ["1", "0"]
@@ -889,7 +891,7 @@ def dashboard(page):
     comparison = page.locator("[data-do=fold][data-key=comparison]")
     minilog = page.locator("[data-do=fold][data-key=minilog]")
     assert table.locator("tbody tr").count() == 6
-    assert "3 Einheiten" in log.inner_text()
+    assert "2 Einheiten" in log.inner_text()
     assert log.locator('.forces .amount[title="Nahrung"]').inner_text() == "1"
     click(page, "columns")
     page.locator('.column-options input[value=wood]').check()
@@ -1034,7 +1036,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.24 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.25 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

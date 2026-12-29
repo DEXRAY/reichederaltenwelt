@@ -52,7 +52,7 @@ test('the base stock is one of every good and two affinity mana and one per neig
   );
   assert.deepEqual(g.rolls, []);
   for (const p of g.players) {
-    assert.deepEqual(p.army, [3, 0, 0, 0]);
+    assert.deepEqual(p.army, [2, 0, 0, 0]);
     for (const k in W.goods) assert.equal(p.bag[k], 1);
     for (const k in W.schools)
       assert.equal(p.bag[k], k === W.races[p.race].mana ? 2 : Number(W.affinities(p).includes(k)));
@@ -451,7 +451,7 @@ test('mixed recruitment pays the combined cost once and grants the Orc bonus onc
   const before = structuredClone(g);
   const [risk] = W.foodRisks(g, cmd);
   assert.deepEqual(g, before);
-  assert.deepEqual(risk.army, [6, 1, 1, 1]);
+  assert.deepEqual(risk.army, [5, 1, 1, 1]);
   assert.equal(W.supply(risk), 4);
   assert.equal(W.shortage(risk), 2);
   play(g, cmd);
@@ -538,7 +538,7 @@ test('magic accumulates across rounds and barriers block hostile spells without 
   assert.equal(a.bag.white, 3);
   assert.ok(!a.effects.barrier);
   play(g, { type: 'spell', key: 'red', index: 0, enemy: 0 });
-  assert.equal(a.army[0], 2);
+  assert.equal(a.army[0], 1);
   assert.equal(b.bag.red, 0);
   assert.deepEqual(a.activeSpells, []);
   assert.equal(a.hits[0].caster, 1);
@@ -573,10 +573,10 @@ test('all 25 spells consume the specified mana and exactly one action', () => {
 
 test('summoning and mind control select the right units in the new roster', () => {
   for (const [key, index, expected] of [
-    ['green', 2, [6, 0, 0, 0]],
-    ['white', 3, [3, 0, 1, 0]],
-    ['dark', 4, [3, 3, 0, 0]],
-    ['blue', 3, [3, 0, 1, 0]],
+    ['green', 2, [5, 0, 0, 0]],
+    ['white', 3, [2, 0, 1, 0]],
+    ['dark', 4, [2, 3, 0, 0]],
+    ['blue', 3, [2, 0, 1, 0]],
   ]) {
     const g = game(),
       [p, b] = g.players;
@@ -948,15 +948,14 @@ test('hero power is itemized and all listed parts add up to the battle strength 
   assert.equal(W.heroPower(p), 0);
 });
 
-test('the starting hero wins at least 80% of first-tier battles for every people', () => {
+test('starting armies average two wins in three against tier I across the five peoples', () => {
   const g = game(5);
   for (const p of g.players) {
-    assert.deepEqual(p.army, [3, 0, 0, 0]);
+    assert.deepEqual(p.army, [2, 0, 0, 0]);
     for (const theme of Object.keys(W.monsterThemes)) {
       const f = W.forecast(g, p, W.encounter({ type: 'ruin', rank: 1, theme }));
-      assert.ok(f.chance >= 0.8 && f.chance <= 0.95);
-      assert.equal(f.chance, W.races[p.race].power ? 0.95 : 33 / 36);
-      assert.equal(f.victory.theirs, 2);
+      assert.equal(f.chance, [26, 21, 26, 26, 21][p.race] / 36);
+      assert.equal(f.victory.theirs, 3);
     }
   }
 });
@@ -966,7 +965,7 @@ test('ruins progress from militia to archers to knights and a single mage', () =
     [p] = g.players;
   p.army = [0, 0, 1, 0];
   for (const [rank, army, total] of [
-    [1, [2, 0, 0, 0], 28],
+    [1, [3, 0, 0, 0], 42],
     [2, [6, 2, 0, 0], 152],
     [3, [3, 6, 1, 0], 304],
     [4, [2, 2, 5, 1], 428],
@@ -1288,6 +1287,7 @@ test('tower levels require local upgrades and expansion, reuse one slot and unlo
 test('food warning predicts recruitment and trade losses without executing the command', () => {
   const g = game(),
     [p, b] = g.players;
+  p.army[0] = 3; // Recruiting the fourth soldier increases upkeep.
   p.bag.food = 1;
   const recruit = { type: 'recruit', index: 0, count: 1 };
   const before = structuredClone(g);
@@ -1307,7 +1307,7 @@ test('a saved turn remembers used actions and rejects mismatched or missing vers
   const loaded = W.restore(JSON.parse(JSON.stringify(g)));
   assert.equal(loaded.players[0].ap, 1);
   assert.throws(() => play(loaded, { type: 'research', key: 'war' }), /bereits/);
-  for (const version of [undefined, 2, '1.9', '1.18', '1.21', '1.23', '2.0']) {
+  for (const version of [undefined, 2, '1.9', '1.18', '1.21', '1.23', '1.24', '2.0']) {
     const old = { ...g, version };
     assert.throws(() => W.restore(old), /Spielversion/);
     assert.throws(() => play(old, { type: 'pass' }), /Spielversion/);
@@ -1543,7 +1543,7 @@ test('a barely capped ruin battle matches the preview over all 36 dice pairs', (
   const index = g.cells[p.pos].near[0];
   const c = g.cells[index];
   Object.assign(c, { type: 'ruin', rank: 1, roll: null, theme: undefined });
-  p.army = [3, 0, 0, 0];
+  p.army = [4, 0, 0, 0];
   const site = W.encounter(c),
     preview = W.forecast(g, p, site);
   assert.equal(preview.chance, 0.95);

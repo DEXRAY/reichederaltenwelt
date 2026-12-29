@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.24';
+  const version = '1.25';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -208,7 +208,7 @@ const World = (() => {
     return combatUnits[index].name;
   }
   const expeditions = {
-    1: { name: 'Ruine I', count: 5, rolls: [3, 11], army: [2, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
+    1: { name: 'Ruine I', count: 5, rolls: [3, 11], army: [3, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
     2: { name: 'Ruine II', count: 4, rolls: [4, 10], army: [6, 2, 0, 0], xp: 4, fame: 2, gold: 3 },
     3: { name: 'Ruine III', count: 3, rolls: [5, 9], army: [3, 6, 1, 0], xp: 7, fame: 3, gold: 4 },
     4: { name: 'Ruine IV', count: 2, rolls: [6, 8], army: [2, 2, 5, 1], xp: 9, fame: 4, gold: 5 },
@@ -486,7 +486,7 @@ const World = (() => {
     hits: [],
     effects: { boost: 0, curse: 0, shield: 0, speed: 0 },
   });
-  const startingArmy = [3, 0, 0, 0];
+  const startingArmy = [2, 0, 0, 0];
   function create(
     config,
     board = map(config.length),
