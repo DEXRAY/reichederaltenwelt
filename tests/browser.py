@@ -124,11 +124,11 @@ def turns(page):
     assert not page.locator('dialog [data-do=road]').count()
     click(page, "close")
     click(page, "recruit")
-    assert "+50 %" in page.locator("dialog").inner_text()
-    assert "−30 %" not in page.locator("dialog").inner_text()
+    assert "+13 gegen je 1 Miliz" in page.locator("dialog").inner_text()
+    assert " %" not in page.locator("dialog").inner_text()
     assert "Speerträger" not in page.locator("dialog").inner_text()
     assert "+10 bei Verteidigung" in page.locator("dialog").inner_text()
-    assert "+50 % gegen Miliz und Bogenschützen" in page.locator("dialog").inner_text()
+    assert "+30 gegen je 1 Miliz oder Bogenschützen" in page.locator("dialog").inner_text()
     assert page.locator(".recruitment select:disabled").count() == 3
     assert "grayscale" in page.locator(".recruitment select:disabled").first.evaluate("s=>getComputedStyle(s.closest('.row')).filter")
     assert page.locator(".recruitment [data-do=cmd]").is_disabled()
@@ -459,6 +459,9 @@ def build_menu(page):
     p.update(ap=2, used=[])
     p["bag"].update(wood=3, stone=4, gold=2)
     g["vertices"][key]["town"].update(level=2, build=["barracks", "market"])
+    second = next(v["town"] for k, v in g["vertices"].items()
+                  if k != key and v.get("town") and v["town"]["owner"] == p["id"])
+    second["level"] = 1
     viewport = page.viewport_size
     page.set_viewport_size({"width": 320, "height": 680})
     load_state(page, g)
@@ -473,6 +476,15 @@ def build_menu(page):
     p["bag"]["gold"] = 3
     load_state(page, g)
     click(page, "build")
+    # A first metropolis needs another city and a village, which can be anywhere in the realm.
+    assert upgrade.is_disabled()
+    assert "1. Metropole braucht außer diesem Ort mindestens 1 Stadt und 1 Dorf" in entry.inner_text()
+    free = [v for v in g["vertices"].values() if not v.get("town")]
+    free[0]["town"] = dict(owner=p["id"], level=2, build=[])
+    load_state(page, g)
+    click(page, "build")
+    assert [s.strip() for s in page.locator(".tier-balance .stat").all_text_contents()] == ["1", "2", "0"]
+    assert page.locator("dialog .contents").evaluate("e => e.scrollWidth <= e.clientWidth")
     upgrade.click()
     after = state(page)
     assert after["vertices"][key]["town"]["level"] == 3
@@ -576,7 +588,11 @@ def ruins(page):
     page.locator(f'.hero-panel [data-do=cell][data-key="{stronghold["id"]}"]').click()
     assert "Siegchance 5 %" in page.locator(".forecast").inner_text()
     assert "Ruine III · Untote" in page.locator("#modal-heading").inner_text()
-    assert "Verteidigung durch Bogenschützen +20" in page.locator("dialog").inner_text()
+    def power(label):
+        return page.locator(".power-table tr").filter(
+            has=page.get_by_role("rowheader", name=label, exact=True)).locator("td").all_text_contents()
+    assert power("Bogenschützen in Verteidigung") == ["–", "+20"]
+    assert power("Held")[1] == "–"
     assert "Nekromant (Kampfmagier)" in page.locator("dialog").inner_text()
     assert "Todesritter (Ritter)" in page.locator("dialog").inner_text()
     assert page.locator('dialog [data-do=cmd]').is_enabled()
@@ -601,9 +617,11 @@ def ruins(page):
     click(page, "close")
     page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]').click()
     assert "Siegchance 95 %" in page.locator(".forecast").inner_text()
-    assert "Kontereffekt" in page.locator("dialog").inner_text()
+    assert power("Konter") == ["+90", "–"]
+    assert power("Kampfmagier gegen Monster") == ["+20", "–"]
+    assert " %" not in page.locator(".power-table").inner_text()
     assert "Goblinplünderer (Miliz)" in page.locator("dialog").inner_text()
-    assert "Gegen Monster +30 · Held +10 · Sonnenmagier +20" in page.locator("dialog").inner_text()
+    assert "gegen Monster +10" in page.locator("dialog").inner_text()
     page.evaluate("Math.random = () => 0.6")
     command(page, "move")
     assert "Gegenseite" in page.locator("dialog").inner_text()
@@ -634,7 +652,8 @@ def siege(page):
     click(page, "pick")
     assert "Bei Niederlage" in page.locator(".forecast").inner_text()
     page.evaluate("Math.random = () => 0.6")
-    assert "Belagerungsbonus +20" in page.locator("dialog").inner_text()
+    assert "Kampfmagier bei Belagerung" in page.locator(".power-table").inner_text()
+    assert "als Hauptstadt" in page.locator(".power-table").inner_text()
     command(page, "siege")
     assert "Gegenseite" in page.locator("dialog").inner_text()
     click(page, "close")
@@ -975,7 +994,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.21 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.22 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

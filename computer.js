@@ -24,7 +24,6 @@ const Computer = ((W) => {
     const known = new Set(own.flatMap((k) => v[k].cells));
     const score = (k) =>
       W.pioneer(g, p, k, known).fresh.length * 2 +
-      W.maxTier(g, p, k) +
       sum(
         v[k].cells.map((i) => {
           const c = g.cells[i],
@@ -137,7 +136,7 @@ const Computer = ((W) => {
     if (expansion?.type === 'road') plan(owned.length < 3 ? 136 : 79, expansion, { wood: 1 });
     for (const key of owned) {
       const town = g.vertices[key].town;
-      if (town.level < 3 && !W.upgradeProblem(g, p, key, town.level + 1)) {
+      if (town.level < 3 && !W.upgradeProblem(g, p, town.level + 1)) {
         const value = town.level === 1 ? (key === p.home ? 120 : 103) : 69;
         plan(value + (hard && race === 0 ? 9 : 0), { type: 'upgrade', key }, W.costs[town.level + 1]);
       }

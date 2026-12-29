@@ -151,35 +151,66 @@ test('road award counts one trail, including rings, never isolated roads, all br
   );
 });
 
-test('upgrading either settlement obeys 3/4/5 distances through empty edges, including rival cities', () => {
-  for (const level of [2, 3])
-    for (const existing of [2, 3])
-      for (const gap of [2, 3, 4, 5]) {
-        const g = started(),
-          p = g.players[0],
-          key = '0,-2';
-        const d = new Map([[key, 0]]);
-        for (const [at, n] of d)
-          for (const e of g.vertices[at].roads)
-            for (const k of g.roads[e].ends) if (!d.has(k)) d.set(k, n + 1);
-        const other = [...d.keys()].find((k) => d.get(k) === gap);
-        g.vertices[other].town = { level: existing, owner: 0, build: [] };
-        g.vertices[key].town = { level: level - 1, owner: 0, build: [] };
-        Object.assign(p.bag, { wood: 8, stone: 8, gold: 8 });
-        const cmd = { type: 'upgrade', key };
-        if (gap < level + existing - 1) {
-          const before = structuredClone(g);
-          assert.throws(() => W.act(g, cmd), /Straßen/);
-          assert.deepEqual(g, before);
-          g.vertices[other].town.owner = 1;
-          assert.throws(() => W.act(g, cmd), /fremden/);
-          assert.ok(W.maxTier(g, p, key) < level);
-          continue;
-        }
-        g.vertices[other].town.owner = 1;
-        W.act(g, cmd);
-        assert.equal(g.vertices[key].town.level, level);
-      }
+test('an upgrade leaves at least as many own settlements of every smaller tier, at any distance', () => {
+  // Counts include the settlement to upgrade: [villages, cities, metropolises].
+  for (const [counts, level, allowed] of [
+    [[1, 0, 0], 2, false],
+    [[2, 0, 0], 2, true],
+    [[2, 1, 0], 2, false],
+    [[3, 1, 0], 2, true],
+    [[3, 2, 0], 2, false],
+    [[4, 2, 0], 2, true],
+    [[2, 1, 0], 3, false],
+    [[0, 2, 0], 3, false],
+    [[1, 2, 0], 3, true],
+    [[3, 2, 1], 3, false],
+    [[1, 3, 1], 3, false],
+    [[2, 3, 1], 3, true],
+  ]) {
+    const g = create(2),
+      p = g.players[0];
+    g.setup = null;
+    p.home = g.homes[0] = '0,-2';
+    const near = [p.home];
+    for (const k of near)
+      for (const e of g.vertices[k].roads)
+        for (const end of g.roads[e].ends) if (!near.includes(end) && near.length < 40) near.push(end);
+    // Pack the realm tightly to prove that the old 3/4/5 distances are gone.
+    const tiers = counts.flatMap((n, i) => Array(n).fill(i + 1));
+    tiers.splice(tiers.indexOf(level - 1), 1);
+    const place = (key, owner, tier) => (g.vertices[key].town = { owner, level: tier, build: [] });
+    place(p.home, 0, level - 1);
+    const free = near.filter((k) => !g.vertices[k].town);
+    for (const tier of tiers) place(free.shift(), 0, tier);
+    // Rival settlements never count.
+    for (const tier of [1, 1, 1, 2, 2, 2]) place(free.shift(), 1, tier);
+    assert.deepEqual(W.tierCounts(g, p).slice(1), counts);
+    Object.assign(p.bag, { wood: 8, stone: 8, food: 8, gold: 8 });
+    const cmd = { type: 'upgrade', key: p.home };
+    if (allowed) {
+      W.act(g, cmd);
+      assert.equal(g.vertices[p.home].town.level, level);
+    } else {
+      const before = structuredClone(g);
+      assert.throws(() => W.act(g, cmd), /außer diesem Ort mindestens/);
+      assert.deepEqual(g, before);
+    }
+  }
+});
+
+test('the upgrade hint names the required and the existing settlements', () => {
+  const g = started(),
+    p = g.players[0];
+  assert.equal(W.upgradeProblem(g, p, 2), '');
+  g.vertices[p.home].town.level = 2;
+  assert.equal(
+    W.upgradeProblem(g, p, 2),
+    'Die 2. Stadt braucht außer diesem Ort mindestens 2 Dörfer. Derzeit 0 Dörfer.',
+  );
+  assert.equal(
+    W.upgradeProblem(g, p, 3),
+    'Die 1. Metropole braucht außer diesem Ort mindestens 1 Stadt und 1 Dorf. Derzeit 0 Städte und 1 Dorf.',
+  );
 });
 
 test('pioneer awards count new productive tiles only, pay after purchase, and use the gain log', () => {

@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.21';
+  const version = '1.22';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -169,6 +169,7 @@ const World = (() => {
       name: 'Bogenschütze',
       cost: { wood: 1, ore: 1 },
       beats: [0],
+      counter: 13,
       training: 'range',
       requires: ['barracks'],
     },
@@ -176,6 +177,7 @@ const World = (() => {
       name: 'Ritter',
       cost: { gold: 2, ore: 2 },
       beats: [0, 1],
+      counter: 30,
       training: 'stable',
       requires: ['barracks', 'forge'],
       city: true,
@@ -188,7 +190,6 @@ const World = (() => {
       city: true,
     },
   ].map((u) => ({ ...u, strength: Object.entries(u.cost).reduce((n, [k, q]) => n + value[k] * q, 0) }));
-  const advantage = 50;
   const archerDefense = 10;
   const mageSiege = 20;
   // All armies use the order militia, archers, knights, battle mages.
@@ -354,6 +355,7 @@ const World = (() => {
     { stone: 4, wood: 3, gold: 3 },
   ];
 
+  const signed = (n) => (n < 0 ? '−' + -n : '+' + n);
   const sum = (list) => list.reduce((a, b) => a + b, 0);
   const die = (random) => 1 + Math.floor(random() * 6);
   function shuffle(list, random) {
@@ -623,16 +625,17 @@ const World = (() => {
   const level = (p) => Math.min(10, 1 + Math.floor(p.xp / 3));
   const size = (p) => sum(p.army);
   const troopPower = (p) => sum(p.army.map((n, i) => n * units[i].strength));
-  const strength = (p) =>
-    Math.max(
-      0,
-      level(p) * 10 +
-        races[p.race].power +
-        troopPower(p) +
-        (p.tech.war >= 1 ? 30 : 0) +
-        p.effects.boost -
-        p.effects.curse,
-    );
+  // Everything the hero contributes without any troops.
+  const heroParts = (p) =>
+    [
+      ['Stufe ' + level(p), level(p) * 10],
+      [races[p.race].name, races[p.race].power],
+      ['Berufssoldaten', p.tech.war >= 1 ? 30 : 0],
+      ['Flammenschwert', p.effects.boost],
+      ['Fluch', -p.effects.curse],
+    ].filter(([, n]) => n);
+  const strength = (p) => Math.max(0, sum(heroParts(p).map(([, n]) => n)) + troopPower(p));
+  const heroPower = (p) => strength(p) - troopPower(p);
   const control = (g, p) => g.homes.filter((k) => k && g.vertices[k].town.control === p.id);
   function supply(p) {
     const food = Math.ceil((size(p) + p.army[2] + p.army[3]) / 3);
@@ -854,37 +857,24 @@ const World = (() => {
     return message;
   }
 
-  // Distances on the map ignore ownership and construction. Stop after the largest required radius.
-  function nearby(g, key, radius) {
-    const result = new Map([[key, 0]]);
-    for (const [k, d] of result) {
-      if (d === radius) break;
-      for (const next of neighbors(g, k)) if (!result.has(next)) result.set(next, d + 1);
-    }
-    return result;
+  const tierPlural = ['', 'Dörfer', 'Städte', 'Metropolen'];
+  function tierCounts(g, p) {
+    const counts = [0, 0, 0, 0];
+    for (const key of towns(g, p)) counts[g.vertices[key].town.level]++;
+    return counts;
   }
-  function upgradeProblem(g, p, key, level) {
-    // The minimum for two developed settlements is the sum of their levels minus one.
-    for (const [k, d] of nearby(g, key, level + 1)) {
-      const t = g.vertices[k].town;
-      if (k === key || !t || t.level < 2) continue;
-      const minimum = level + t.level - 1;
-      if (d < minimum)
-        return (
-          (t.owner === p.id ? 'Zur eigenen ' : 'Zur fremden ') +
-          tier[t.level] +
-          ' sind es ' +
-          d +
-          ' Straßen. Eine ' +
-          tier[level] +
-          ' braucht mindestens ' +
-          minimum +
-          '.'
-        );
-    }
-    return '';
+  // After an upgrade, a realm needs at least as many settlements of every smaller tier.
+  // The upgraded settlement itself no longer counts towards its previous tier.
+  function upgradeProblem(g, p, level) {
+    const counts = tierCounts(g, p);
+    counts[level - 1]--;
+    const goal = counts[level] + 1;
+    const smaller = [2, 1].filter((n) => n < level);
+    if (smaller.every((n) => counts[n] >= goal)) return '';
+    const list = (count) =>
+      smaller.map((n) => count(n) + ' ' + (count(n) === 1 ? tier : tierPlural)[n]).join(' und ');
+    return `Die ${goal}. ${tier[level]} braucht außer diesem Ort mindestens ${list(() => goal)}. Derzeit ${list((n) => counts[n])}.`;
   }
-  const maxTier = (g, p, key) => (upgradeProblem(g, p, key, 2) ? 1 : upgradeProblem(g, p, key, 3) ? 2 : 3);
   function pioneer(g, p, key, fields = productiveFields(g, p)) {
     const fresh = g.vertices[key].cells.filter((i) => g.cells[i].roll && !fields.has(i));
     return { fresh, wood: Number(fresh.length >= 2), extra: fresh.length === 3 };
@@ -1003,7 +993,7 @@ const World = (() => {
       };
       for (const k of towns(g, p)) {
         const n = g.vertices[k].town.level;
-        parts[['', 'Dörfer', 'Städte', 'Metropolen'][n]] += n;
+        parts[tierPlural[n]] += n;
       }
       return { parts, total: sum(Object.values(parts)) };
     });
@@ -1149,43 +1139,57 @@ const World = (() => {
     if (spell[3] && target.activeSpells.length === prior) target.hits.push({ ...castInfo, result });
     return spell[0] + (spell[3] ? ' gegen ' + other.name : '') + ' · ' + result;
   }
-  // The target types share one bonus, weighted by their share of enemy power.
-  function formation(side, enemy, extra, defending, siege) {
-    const opposing = troopPower(enemy);
-    const factors = units.map((unit) => {
-      if (!opposing || !unit.beats) return 1;
-      const vulnerable = sum(unit.beats.map((j) => units[j].strength * enemy.army[j]));
-      return 1 + (advantage / 100) * (vulnerable / opposing);
-    });
+  // Each unit counters one matching enemy, so every bonus is a fixed number per pair.
+  // The parts always add up to the total, unless curses would push it below zero.
+  function formation(side, enemy, extras, defending, siege) {
+    const counters = units.map((unit, i) =>
+      unit.beats ? unit.counter * Math.min(side.army[i], sum(unit.beats.map((j) => enemy.army[j]))) : 0,
+    );
+    const factors = units.map((unit, i) =>
+      side.army[i] ? 1 + counters[i] / (side.army[i] * unit.strength) : 1,
+    );
+    const monsters = side.effects && enemy.kind === 'Monster';
+    const base = troopPower(side);
+    const hero = side.effects ? heroPower(side) + (monsters ? monsterBonus.hero : 0) : 0;
     const archers = defending ? side.army[1] * archerDefense : 0;
     const mages = siege ? side.army[3] * mageSiege : 0;
-    const base = troopPower(side);
-    const adjusted = Math.round(sum(side.army.map((n, i) => n * units[i].strength * factors[i])));
-    const leaders = side.effects ? strength(side) - base : 0;
-    const vsMonsters =
-      side.effects && enemy.kind === 'Monster' ? monsterBonus.hero + side.army[3] * monsterBonus.mage : 0;
+    const monsterMages = monsters ? side.army[3] * monsterBonus.mage : 0;
+    const parts = [
+      ['Held', hero],
+      ['Truppen', base],
+      ['Konter', sum(counters)],
+      ['Bogenschützen in Verteidigung', archers],
+      ['Kampfmagier bei Belagerung', mages],
+      ['Kampfmagier gegen Monster', monsterMages],
+      ...extras,
+    ].filter(([, n]) => n);
     return {
       factors,
+      counters,
       base,
-      adjusted,
-      vsMonsters,
+      hero,
+      vsMonsters: monsters ? monsterBonus.hero + monsterMages : 0,
       archers,
       mages,
-      total: Math.max(0, adjusted + leaders + extra + vsMonsters + archers + mages),
+      parts,
+      total: Math.max(0, sum(parts.map(([, n]) => n))),
     };
   }
   function matchup(g, p, other, key) {
-    const attack = key ? (p.tech.war === 3 ? 60 : 0) + (key === p.home ? 20 : 0) : 0;
-    let defense = 0;
+    const attack = [],
+      defense = [];
+    if (key && p.tech.war === 3) attack.push(['Forschung Belagerung', 60]);
+    if (key && key === p.home) attack.push(['Rückeroberung', 20]);
     if (other.effects) {
-      defense = other.effects.shield;
+      defense.push(['Heiliges Schild', other.effects.shield]);
       if (key) {
         const town = g.vertices[key].town;
-        if (town.owner === other.id) defense += town.level * 40 + buildingCounts(g, other).wall * 40;
-      } else {
-        const type = g.cells[other.pos].type;
-        if (type === 'ore') defense += 20;
-      }
+        if (town.owner === other.id)
+          defense.push(
+            [tier[town.level] + ' als Hauptstadt', town.level * 40],
+            ['Stadtmauern', buildingCounts(g, other).wall * 40],
+          );
+      } else if (g.cells[other.pos].type === 'ore') defense.push(['Gebirge', 20]);
     }
     return {
       attack: formation(p, other, attack, false, !!key),
@@ -1270,7 +1274,10 @@ const World = (() => {
         attack.total +
         ' gegen ' +
         defense.total +
-        (attack.vsMonsters ? ' · darin +' + attack.vsMonsters + ' gegen Monster' : '') +
+        ' · Held ' +
+        signed(attack.hero) +
+        (other.effects ? ' gegen ' + signed(defense.hero) : '') +
+        (attack.vsMonsters ? ' · insgesamt +' + attack.vsMonsters + ' gegen Monster' : '') +
         (won !== result.won ? ' · Schicksalswende' : '') +
         '. Eigene Verluste · ' +
         armyText(ours, p) +
@@ -1499,7 +1506,7 @@ const World = (() => {
       }
       case 'upgrade': {
         check(town?.owner === p.id && town.level < 3);
-        const problem = upgradeProblem(g, p, key, town.level + 1);
+        const problem = upgradeProblem(g, p, town.level + 1);
         check(!problem, problem);
         pay(p, costs[town.level + 1]);
         message = 'Ausbau zur ' + tier[++town.level] + '.';
@@ -1614,6 +1621,7 @@ const World = (() => {
     tech,
     spells,
     tier,
+    signed,
     buildingSlots,
     fieldYield,
     costs,
@@ -1654,6 +1662,8 @@ const World = (() => {
     moveYield,
     level,
     strength,
+    heroPower,
+    heroParts,
     control,
     supply,
     price,
@@ -1675,7 +1685,7 @@ const World = (() => {
     startSites,
     startRoads,
     upgradeProblem,
-    maxTier,
+    tierCounts,
     pioneer,
     longestRoad,
     speed,
@@ -1685,7 +1695,6 @@ const World = (() => {
     restore,
     actionType,
     actionUsed,
-    advantage,
     archerDefense,
     mageSiege,
     size,

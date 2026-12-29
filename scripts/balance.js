@@ -231,7 +231,7 @@ function decide(g, p, opt) {
   if (opt.upgrades !== false) {
     for (const k of ts) {
       const t = g.vertices[k].town;
-      if (t.level < 3 && !W.upgradeProblem(g, p, k, t.level + 1))
+      if (t.level < 3 && !W.upgradeProblem(g, p, t.level + 1))
         add(
           t.level === 1 ? (k === p.home ? 143 : 117) : magic && k === p.home && ts.length >= 3 ? 159 : 104,
           { type: 'upgrade', key: k },

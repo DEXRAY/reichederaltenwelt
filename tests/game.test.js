@@ -283,6 +283,7 @@ test('every construction spends the shared build action but still permits a road
     const g = game();
     const [p] = g.players;
     let key = p.home;
+    if (type === 'upgrade') settlement(g, p);
     if (type === 'tower') {
       settlement(g, p);
       Object.assign(g.vertices[key].town, { level: 2, build: ['tower'] });
@@ -769,8 +770,65 @@ test('each troop pairing grants only its specified bonuses in attack and defense
   a.army = [0, 1, 1, 0];
   b.army = [1, 1, 0, 0];
   const { attack } = W.matchup(g, a, b);
-  assert.equal(attack.factors[1], 1 + 0.5 * (10 / 36));
-  assert.equal(attack.factors[2], 1.5);
+  assert.deepEqual(attack.counters, [0, 13, 30, 0]);
+  assert.deepEqual(attack.factors, [1, 1.5, 1.5, 1]);
+});
+
+test('counters add a fixed number per pair and never depend on enemy strength shares', () => {
+  const g = game(),
+    [a, b] = g.players;
+  for (const [ours, theirs, counters] of [
+    [[0, 5, 0, 0], [3, 0, 0, 0], [0, 39, 0, 0]],
+    [[0, 5, 0, 0], [3, 0, 9, 9], [0, 39, 0, 0]],
+    [[0, 2, 0, 0], [9, 0, 0, 0], [0, 26, 0, 0]],
+    [[0, 0, 4, 0], [1, 2, 5, 0], [0, 0, 90, 0]],
+    [[3, 2, 2, 3], [2, 0, 0, 0], [0, 26, 60, 0]],
+    [[3, 2, 2, 3], [0, 0, 0, 0], [0, 0, 0, 0]],
+  ]) {
+    a.army = ours;
+    b.army = theirs;
+    assert.deepEqual(W.matchup(g, a, b).attack.counters, counters);
+    assert.deepEqual(W.matchup(g, b, a).defense.counters, counters);
+  }
+});
+
+test('hero power is itemized and all listed parts add up to the battle strength of both sides', () => {
+  const g = game(),
+    [p, enemy] = g.players;
+  p.race = 0;
+  p.xp = 7;
+  p.tech.war = 3;
+  p.effects.boost = 80;
+  p.effects.curse = 40;
+  p.army = [2, 2, 1, 1];
+  enemy.army = [3, 1, 1, 1];
+  enemy.effects.shield = 100;
+  g.vertices[enemy.home].town.build.push('wall');
+  assert.deepEqual(W.heroParts(p), [
+    ['Stufe 3', 30],
+    ['Menschen', 10],
+    ['Berufssoldaten', 30],
+    ['Flammenschwert', 80],
+    ['Fluch', -40],
+  ]);
+  assert.equal(W.heroPower(p), 110);
+  assert.equal(W.strength(p), 110 + 174);
+  const monster = W.encounter({ type: 'ruin', rank: 3, theme: 'undead' });
+  for (const [other, key] of [[enemy], [enemy, enemy.home], [monster]]) {
+    for (const side of Object.values(W.matchup(g, p, other, key)))
+      assert.equal(
+        side.parts.reduce((n, [, value]) => n + value, 0),
+        side.total,
+      );
+  }
+  assert.equal(W.matchup(g, p, monster).attack.hero, 120);
+  assert.equal(W.matchup(g, p, monster).defense.hero, 0);
+  // A curse can cancel the hero but never drags the total below zero.
+  Object.assign(p, { xp: 0, army: [0, 0, 0, 0] });
+  p.tech.war = 0;
+  p.effects.boost = 0;
+  assert.equal(W.strength(p), 0);
+  assert.equal(W.heroPower(p), 0);
 });
 
 test('ruin tiers specialize in militia, archers and knights and gain strength from their troops', () => {
@@ -902,6 +960,8 @@ test('solo play awards no ranking bonuses or capital victory and checks glory at
   const g = game(1, 2);
   const [p] = g.players;
   assert.equal(W.scores(g)[0].total, 1);
+  g.target = 3;
+  settlement(g, p);
   play(g, { type: 'upgrade', key: p.home });
   assert.equal(g.win, null);
   pass(g);
@@ -958,7 +1018,8 @@ test('glory targets must be positive integers', () => {
 test('24 glory wins only at the end of a round with a sole leader', () => {
   const g = game();
   assert.equal(g.target, 24);
-  for (const p of g.players) p.honors.Lebensbaum = 23;
+  for (const p of g.players) p.honors.Lebensbaum = 22;
+  for (const p of g.players) settlement(g, p);
   pass(g);
   pass(g);
   assert.equal(g.win, null);
@@ -1054,7 +1115,7 @@ test('a saved turn remembers used actions and rejects mismatched or missing vers
   const loaded = W.restore(JSON.parse(JSON.stringify(g)));
   assert.equal(loaded.players[0].ap, 1);
   assert.throws(() => play(loaded, { type: 'research', key: 'war' }), /bereits/);
-  for (const version of [undefined, 2, '1.9', '1.18', '1.20', '2.0']) {
+  for (const version of [undefined, 2, '1.9', '1.18', '1.21', '2.0']) {
     const old = { ...g, version };
     assert.throws(() => W.restore(old), /Spielversion/);
     assert.throws(() => play(old, { type: 'pass' }), /Spielversion/);

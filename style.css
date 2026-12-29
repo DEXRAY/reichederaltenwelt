@@ -619,8 +619,7 @@ body:not(.setup) .compass {
 .side h3,
 .curtain h3,
 .ranking,
-.options,
-.duel {
+.options {
   display: flex;
   align-items: center;
 }
@@ -1134,15 +1133,6 @@ dialog .tool:has(.icon:only-child) {
 .options button .amount {
   margin: 0;
 }
-.duel {
-  justify-content: space-evenly;
-  color: var(--gold);
-  font-weight: bold;
-  gap: 0.35em;
-}
-.duel .crest {
-  width: 2em;
-}
 .legend,
 .inventory {
   display: grid;
@@ -1647,6 +1637,45 @@ details summary {
 }
 .forecast tbody tr {
   border-top: 1px solid #375161;
+}
+.hero-power {
+  color: var(--gold);
+  font-weight: 700;
+}
+.power-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94em;
+  font-variant-numeric: tabular-nums;
+}
+.power-table th,
+.power-table td {
+  padding: 0.18em 0.4em;
+  text-align: center;
+}
+.power-table th {
+  font-weight: 500;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.power-table th:first-child {
+  text-align: left;
+}
+.power-table tbody tr,
+.power-table tfoot tr {
+  border-top: 1px solid #375161;
+}
+.power-table .hero-power {
+  background: #d9b56a1f;
+}
+.power-table .hero-power th,
+.power-table tfoot :is(th, td) {
+  color: var(--gold);
+  font-weight: 700;
+}
+.tier-balance {
+  display: flex;
+  gap: 1.2em;
 }
 .forecast td[colspan] {
   color: var(--muted);

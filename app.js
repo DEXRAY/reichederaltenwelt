@@ -884,7 +884,7 @@
       ${action ? `<p class="used">Genutzt · ${action}</p>` : ''}
       ${btn(
         'profile',
-        `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${p.xp} EP</small></span>
+        `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${p.xp} EP</small><small>${powerSplit(p)}</small></span>
       <span class="stat" title="Kampfkraft">${terms.Kampfkraft}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${p.effects.roots ? 0 : W.speed(p)}</span>`,
         p.id,
         'profile',
@@ -1302,6 +1302,9 @@
         .join(''),
     );
   }
+  const partList = (parts) => parts.map(([label, n]) => label + ' ' + W.signed(n)).join(' · ');
+  const powerSplit = (p) =>
+    `<span class="hero-power">Held ${W.signed(W.heroPower(p))}</span> · Truppen ${W.signed(W.strength(p) - W.heroPower(p))}`;
   function profile(p) {
     const r = W.races[p.race];
     modal(
@@ -1311,7 +1314,11 @@
       <p>Stufe ${W.level(p)} · ${p.xp} EP · ${p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
       ${muted(r.name + ' · ' + symbols(r.bonus))}<p class="race-start">Startbonus ${bonusLine(r)}</p>
       ${stack(
-        row('Armee · ' + W.size(p) + ' Einh. · Stärke ' + W.strength(p), W.armyText(p.army, p)) +
+        row(
+          'Kampfkraft ' + W.strength(p) + ' · ' + W.size(p) + ' Einh.',
+          powerSplit(p) + '<br>' + W.armyText(p.army, p),
+        ) +
+          row('Kampfkraft des Helden', partList(W.heroParts(p))) +
           row(
             'Gegen Monster',
             `Held +${W.monsterBonus.hero} Stärke · ${r.mage} +${W.monsterBonus.mage} je Einheit`,
@@ -1357,14 +1364,16 @@
   const odds = (chance) => `<strong class="odds">Siegchance ${decimal.format(100 * chance)} %</strong>`;
   const expected = (outcome, side) => (outcome ? decimal.format(outcome[side]) : '–');
   function targetInfo(other, key) {
-    const { chance, victory, defeat } = W.forecast(game, player(), other, key);
-    return `${odds(chance)}<br>Ø eigene Verluste · bei&nbsp;Sieg&nbsp;${expected(victory, 'ours')} · bei&nbsp;Niederlage&nbsp;${expected(defeat, 'ours')}`;
+    const { chance, victory, defeat, attack, defense } = W.forecast(game, player(), other, key);
+    const enemyHero = other.effects ? ' gegen ' + W.signed(defense.hero) : '';
+    return `${odds(chance)}<br>Kampfkraft ${attack.total} gegen ${defense.total} · <span class="hero-power">Held ${W.signed(attack.hero)}${enemyHero}</span><br>Ø eigene Verluste · bei&nbsp;Sieg&nbsp;${expected(victory, 'ours')} · bei&nbsp;Niederlage&nbsp;${expected(defeat, 'ours')}`;
   }
   function heroPanel() {
     const p = player();
     return `<div class="hero-panel">
       <div class="hero-heading"><strong>${W.races[p.race].hero} · Stufe ${W.level(p)}</strong>${btn('cancel', 'Zurück')}</div>
       <p class="stat">${terms.Kampfkraft} ${W.strength(p)} · ${icon('move')} ${W.speed(p)} · ${p.ap} AP</p>
+      <p>${powerSplit(p)}</p>
       <p>${W.armyText(p.army, p)}</p>
       ${muted('Wähle ein helles Feld oder ein Angriffsziel. Pro Runde hast du eine Heldenaktion.')}
       <h3>${icon('swords')} Angriffsziele</h3>
@@ -1388,7 +1397,7 @@
       .map((o) =>
         row(
           name(o) + ' · ' + W.size(o) + ' Einh. · Stärke ' + W.strength(o),
-          range.includes(o.pos) ? targetInfo(o) : 'Außer Reichweite',
+          range.includes(o.pos) ? targetInfo(o) : powerSplit(o) + '<br>Außer Reichweite',
           btn('cell', 'Angreifen', o.pos, '', !range.includes(o.pos)),
         ),
       )
@@ -1439,25 +1448,35 @@
         .join(', ') || 'keine'
     );
   }
+  // The hero line names each source, so it is clear what the hero adds without troops.
   function formationInfo(label, p, side) {
-    const diff = side.adjusted - side.base;
-    const match = diff === 0 ? 'neutral' : '+' + diff;
-    const bonus = side.vsMonsters
-      ? `<br><span class="good">Gegen Monster +${side.vsMonsters} · Held +${W.monsterBonus.hero}${p.army[3] ? ' · ' + W.unitName(p, 3) + ' +' + p.army[3] * W.monsterBonus.mage : ''}</span>`
+    const parts = p.effects ? W.heroParts(p) : [];
+    if (side.vsMonsters) parts.push(['gegen Monster', W.monsterBonus.hero]);
+    const hero = p.effects
+      ? `<br><span class="hero-power">${W.races[p.race].hero} ${W.signed(side.hero)}</span> · ${partList(parts)}`
       : '';
+    const counters = side.counters
+      .map((n, i) => (n ? W.unitName(p, i) + ' +' + n : ''))
+      .filter(Boolean)
+      .join(' · ');
     return row(
       label + ' · ' + W.size(p) + ' Einh.',
-      roster(p) +
-        bonus +
-        (side.archers
-          ? `<br><span class="good">Verteidigung durch Bogenschützen +${side.archers}</span>`
-          : '') +
-        (side.mages ? `<br><span class="good">Belagerungsbonus +${side.mages}</span>` : '') +
-        '<br>Kontereffekt ' +
-        match +
-        ' · Gesamtstärke ' +
-        side.total,
+      roster(p) + hero + (counters ? `<br><span class="good">Konter · ${counters}</span>` : ''),
     );
+  }
+  // Both columns list fixed numbers that add up to the strength before the dice.
+  function powerTable(attack, defense, opponent) {
+    const sides = [attack, defense].map((side) => new Map(side.parts));
+    const labels = new Set(['Held', 'Truppen', ...sides.flatMap((side) => [...side.keys()])]);
+    const line = (label) =>
+      `<tr${label === 'Held' ? ' class="hero-power"' : ''}><th scope="row">${label}</th>${sides
+        .map((side) => `<td>${side.has(label) ? W.signed(side.get(label)) : '–'}</td>`)
+        .join('')}</tr>`;
+    return `<table class="power-table">
+      <thead><tr><th>Kampfkraft</th><th>Dein Heer</th><th>${opponent}</th></tr></thead>
+      <tbody>${[...labels].map(line).join('')}</tbody>
+      <tfoot><tr><th scope="row">Gesamt vor dem Würfeln</th><td>${attack.total}</td><td>${defense.total}</td></tr></tfoot>
+    </table>`;
   }
   function battle(p, other, key, siteId) {
     const npc = siteId !== undefined;
@@ -1466,19 +1485,19 @@
     const cmd = key ? { type: 'siege', key } : { type: 'move', index: npc ? siteId : other.pos };
     return (
       battlePreview(prediction) +
+      powerTable(attack, defense, npc ? other.kind : name(other)) +
+      command(cmd, 'Angreifen · 1 AP') +
       stack(
         formationInfo('Dein Heer', p, attack) + formationInfo(npc ? other.kind : name(other), other, defense),
       ) +
-      `<div class="duel">${attack.total} + 10 × W6 <small>gegen</small> ${defense.total} + 10 × W6</div>` +
       muted(
-        'Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Beide Seiten erleiden Verluste.' +
+        'Beide Seiten addieren 10 × W6. Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Beide Seiten erleiden Verluste.' +
           (npc
             ? ''
             : key
               ? ' Bei Sieg übernimmst du die Hauptstadt.'
               : ' Bei Sieg bekommst du 2 Gold und besetzt das Feld.'),
-      ) +
-      command(cmd, 'Angreifen · 1 AP')
+      )
     );
   }
   function cell(id) {
@@ -1501,7 +1520,7 @@
       body =
         row(
           name(other),
-          W.races[other.race].hero + ' · Stärke ' + W.strength(other),
+          W.races[other.race].hero + ' · Stärke ' + W.strength(other) + '<br>' + powerSplit(other),
           btn('profile', 'Details', other.id),
         ) +
         (other === p
@@ -1559,7 +1578,7 @@
     const extra = price && W.buildingSlots[next] - W.buildingSlots[t.level];
     const reason =
       price &&
-      (used('upgrade') ? 'Bauaktion in dieser Runde bereits genutzt.' : W.upgradeProblem(game, p, key, next));
+      (used('upgrade') ? 'Bauaktion in dieser Runde bereits genutzt.' : W.upgradeProblem(game, p, next));
     const upgrade = price
       ? command({ type: 'upgrade', key }, 'Ausbauen', !!reason || !W.enough(p, price), '')
       : '';
@@ -1598,6 +1617,11 @@
       ${construction(key)}
     </section>`;
   }
+  function tierBalance(p) {
+    const counts = W.tierCounts(game, p);
+    return `<p class="tier-balance">${[1, 2, 3].map((n) => `<span class="stat">${terms[W.tier[n]]} ${counts[n]}</span>`).join('')}</p>
+      ${muted('Nach jedem Ausbau brauchst du mindestens so viele Dörfer wie Städte und so viele Städte wie Metropolen.')}`;
+  }
   function build(returnKey) {
     const p = player();
     const canSettle = W.sites(game, p).length;
@@ -1615,6 +1639,7 @@
           ),
         ) +
         '<h3>Ausbau und Gebäude</h3>' +
+        tierBalance(p) +
         `<div class="stack build-list">${W.towns(game, p).map(buildEntry).join('')}</div>`,
       true,
     );
@@ -1755,7 +1780,7 @@
       const label = index === 3 ? W.unitName(p, index) + ' (Kampfmagier)' : unit.name;
       const traits = [];
       if (unit.beats)
-        traits.push(`+${W.advantage} % gegen ${unit.beats.map((i) => plural[i]).join(' und ')}`);
+        traits.push(`+${unit.counter} gegen je 1 ${unit.beats.map((i) => plural[i]).join(' oder ')}`);
       if (index === 1) traits.push(`+${W.archerDefense} bei Verteidigung`);
       if (index === 3)
         traits.push(`+${W.monsterBonus.mage} Stärke gegen Monster · +${W.mageSiege} bei Belagerungen`);
@@ -1879,7 +1904,7 @@
       .map((p) =>
         row(
           name(p),
-          p.effects.barrier ? 'Geschützt' : 'Stärke ' + W.strength(p),
+          p.effects.barrier ? 'Geschützt' : 'Stärke ' + W.strength(p) + ' · ' + powerSplit(p),
           command(
             { type: 'spell', key, index, enemy: p.id },
             'Wirken',
@@ -2079,7 +2104,7 @@
         `
         <p>Eine Straße kostet 1 Holz und eine Aktion. Du kannst nur eine Straße pro Zug bauen. An keinem der beiden Eckpunkte darf eine fremde Straße oder Siedlung liegen. Das gilt auch bei der Gründung. Ein neues Dorf muss an dein Straßennetz angeschlossen sein. Ab der vierten Siedlung kostet die Gründung 1 Gold extra, ab der siebten kommt 1 Erz hinzu.</p>
         <p>Zwischen zwei Siedlungen muss mindestens ein Eckpunkt frei bleiben. Das sind zwei Straßenlängen, auch wenn dort noch keine Straße gebaut wurde. Das gilt für Dörfer, Städte, Metropolen und Hauptstädte aller Reiche. An einer Y-Kreuzung dürfen nur zwei der drei benachbarten Eckpunkte besiedelt sein.</p>
-        <p>Städte brauchen untereinander 3 Straßen Abstand, Stadt und Metropole 4, zwei Metropolen 5. Der Abstand zählt auf dem kürzesten Weg über alle Kanten. Diese Abstände gelten für alle Reiche.</p>
+        <p>Der Ausbau richtet sich nach der Zahl deiner eigenen Siedlungen. Von jeder kleineren Stufe brauchst du danach noch mindestens genauso viele. Für die erste Stadt brauchst du also ein weiteres Dorf, für die zweite Stadt zwei weitere. Für die erste Metropole müssen eine weitere Stadt und ein Dorf vorhanden sein, für die zweite zwei weitere Städte und zwei Dörfer. Der Abstand zu anderen Städten spielt dabei keine Rolle.</p>
         <p>Ein neues Dorf an zwei bisher unerschlossenen Produktionsfeldern erhält nach der Bezahlung 1 Holz. Bei drei neuen Feldern kommt 1 Ertrag eines zufällig gewählten neuen Feldes hinzu.</p>
         <p>Ein Dorf hat 1 Bauplatz, eine Stadt 2 und eine Metropole 4. Jede Siedlung kann je ein Produktionsgebäude pro Rohstoff bauen. Rohstoffgebäude brauchen ein passendes Nachbarfeld und liefern in geraden Runden je 1 Einheit. Die Schmiede braucht ein Gebirge. Für den Schießplatz brauchst du eine Kaserne im Reich, für den Stall zusätzlich eine Schmiede. Tippe auf die Siedlung, um sie auszubauen. Erforsche drei Stufen je Zweig für dauerhafte Vorteile.</p>
         <p>Rote Zahlen bei Kosten zeigen fehlende Vorräte. Bei Engpässen kannst du einmal pro Zug kostenlos handeln. Klicke oben auf die Vorräte, um deine Erträge zu sehen.</p>`,
@@ -2110,7 +2135,8 @@
         `
         <p>Für 1 AP kannst du mehrere Truppenarten gleichzeitig anwerben. Die Höchstmengen gelten je Truppenart. Alle eigenen Siedlungen zählen zusammen. Du kannst immer 1 Miliz anwerben. Jede Kaserne erhöht das Limit für Milizen um 1.</p>
         <p>Mit einer Kaserne kannst du pro Schießplatz 1 Bogenschützen anwerben. Ab zwei Siedlungen, darunter eine Stadt oder Metropole, kommen mit Kaserne pro Magierturm ab Stufe II 1 Kampfmagier und mit zusätzlicher Schmiede pro Stall 1 Ritter hinzu. Die Kosten fallen pro Einheit an.</p>
-        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Milizen haben keinen Bonus. Bogenschützen erhalten gegen Milizen bis zu +${W.advantage} % und bei jeder Verteidigung zusätzlich +${W.archerDefense} Stärke pro Schütze. Ritter erhalten gegen Milizen und Bogenschützen zusammen bis zu +${W.advantage} %. Der prozentuale Bonus richtet sich nach dem Anteil dieser Gegner an der Grundstärke des feindlichen Heeres.</p>
+        <p>Einheiten erhalten Stärke nach den eingesetzten Rohstoffen. Nahrung und Holz zählen 10, Erz 16, Gold und Mana 14 je Stück. Milizen haben keinen Bonus. Alle Boni sind feste Zahlen. Jeder Bogenschütze erhält +${W.units[1].counter}, wenn ihm eine gegnerische Miliz gegenübersteht, und bei jeder Verteidigung zusätzlich +${W.archerDefense}. Jeder Ritter erhält +${W.units[2].counter}, wenn ihm eine Miliz oder ein Bogenschütze gegenübersteht. Gezählt werden Paare. 5 Bogenschützen gegen 3 Milizen bringen also 3 × ${W.units[1].counter} = +${3 * W.units[1].counter}. Bogenschützen und Ritter zählen ihre Gegner getrennt.</p>
+        <p>Die Kampfkraft des Helden besteht aus +10 je Stufe, dem Volksbonus, Berufssoldaten und laufenden Zaubern. Die Kampfansicht zeigt sie golden hervorgehoben und getrennt von den Truppen.</p>
         <p>Kampfmagier erhalten je +${W.monsterBonus.mage} Stärke gegen Monster und +${W.mageSiege} bei Belagerungen, im Angriff wie in der Verteidigung. Die Vorschau enthält alle Boni, auch +20 für die Verteidigung im Gebirge. Beide Seiten addieren je einen W6 × 10. Die Verteidigung gewinnt Gleichstände. Bei extremem Kräfteverhältnis kann eine Schicksalswende das Ergebnis drehen. Für beide Seiten liegt die Siegchance immer zwischen 5 und 95 %.</p>
         <p>Die Vorschau wertet alle 36 Würfelpaare samt möglicher Schicksalswende aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen.</p>
         <p>Bei gleicher Kampfkraft verlieren beide Seiten etwa 40 % ihrer Truppen, bei vorhandenen Truppen mindestens eine Einheit. Überlegenheit und günstige Konter reduzieren den Anteil. Der Verlierer eines Feldkampfs zieht sich zur eigenen Hauptstadt zurück.</p>
@@ -2295,7 +2321,6 @@
           modal(
             'Dorf gründen',
             stack(fields) +
-              muted('Derzeit ausbaubar bis ' + terms[W.tier[W.maxTier(game, p, key)]]) +
               muted(
                 bonus.extra
                   ? 'Pionierbonus · +1 Holz und 1 Ertrag eines zufälligen neuen Feldes'

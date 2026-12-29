@@ -80,7 +80,16 @@ Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksf
 
 - **Karte und Dörfer** — Gemischt werden 15 Wälder, 12 Hügelländer, 15 Kornfelder, 11 Gebirge, 7 Goldminen, 15 Manaquellen, 15 Ruinen und 1 Drachenhort. Auf den 75 Produktionsfeldern liegen je viermal die 2 und 12, die übrigen Zahlen von 3 bis 11 außer der 7 jeweils acht- oder neunmal. Ab Runde 2 fallen dreimal zwei Würfel. Bei jedem Treffer erhält jede angrenzende Siedlung ihren eigenen Ertrag. Das gilt auch für mehrere Siedlungen desselben Reichs und für wiederholte Treffer. Eine 7 löst ein Ereignis aus. Ab der vierten eigenen Siedlung kostet eine Gründung 1 Gold extra, ab der siebten zusätzlich 1 Erz.
 - **Siedlungsabstand** — Dörfer, Städte, Metropolen und Hauptstädte aller Reiche müssen mindestens zwei Straßenlängen auseinanderliegen. Auch unbebaute Kanten zählen. Von den drei Eckpunkten rund um eine Y-Kreuzung dürfen höchstens zwei besiedelt sein. Beim Gründen markiert ein goldenes Plus freie Bauplätze am eigenen Netz und ein rotes Kreuz gesperrte Plätze. Die Regeln gelten auch für Computerspieler.
-- **Städte und Metropolen** — Für den Ausbau zählen die kürzesten Abstände über alle Kartenkanten, auch über fremde Straßen und zu fremden Orten. Stadt zu Stadt erfordert 3 Straßenlängen, Stadt zu Metropole 4 und Metropole zu Metropole 5. Sobald einer der beiden Orte ein Dorf ist, reichen 2. Die Gründungsvorschau zeigt, welche Stufe aktuell erreichbar ist.
+- **Städte und Metropolen** — Der Ausbau richtet sich nach der Zahl deiner eigenen Siedlungen. Nach jedem Ausbau brauchst du von jeder kleineren Stufe noch mindestens genauso viele. Die ausgebaute Siedlung selbst zählt nicht mehr als kleinere Stufe. Der Abstand zu anderen Städten und die Orte der Mitspieler spielen dabei keine Rolle. Das Baumenü zeigt deinen Bestand und bei gesperrtem Ausbau, was noch fehlt. Dieselbe Regel gilt für Computerspieler.
+
+| Ausbau zur | Außer diesem Ort mindestens vorhanden |
+| --- | --- |
+| 1. Stadt | 1 Dorf |
+| 2. Stadt | 2 Dörfer |
+| 3. Stadt | 3 Dörfer |
+| 1. Metropole | 1 Stadt und 1 Dorf |
+| 2. Metropole | 2 Städte und 2 Dörfer |
+
 - **Pionierdörfer** — Bei zwei neuen Produktionsfeldern bekommst du nach der Bezahlung 1 Holz. Bei drei neuen Feldern erhältst du zusätzlich 1 Ertrag eines zufällig ausgewählten neuen Feldes. Nur erstmals für dein Reich erschlossene Felder mit Würfelzahl zählen.
 - **Feldertrag** — Ein Dorf und eine Stadt am selben Wald bringen bei einem Treffer 3 Holz, bei zwei Treffern 6 Holz. Grenzt außerdem eine fremde Metropole an diesen Wald, erhält deren Reich pro Treffer 2 Holz. Die Erträge zählen auch bei bereits erschlossenen Feldern. Klicke auf ein Feld, um unter **Dein Ertrag** die Summe deiner angrenzenden Siedlungen pro Treffer zu sehen.
 
@@ -153,16 +162,17 @@ Schon in der ersten Runde darf dein Held jedes erreichbare Ziel auch allein angr
 | Ruine III | 1 | 2 | 4 | 1 | 364 | 3 |
 | Drachenhort | 2 | 3 | 5 | 3 | 554 | 5 |
 
-Die Verteidigung enthält bereits den Bonus der Bogenschützen. Gegen eine reine Miliztruppe verteidigt sich Ruine II mit **265 Stärke**. Bei gleicher Grundstärke des Angreifers von 120 zeigt sich der Unterschied deutlich. Ein menschlicher Held der Stufe 1 ohne weitere Boni hat mit zwölf Milizen **5 %**, mit zwei Rittern **41,7 %** Siegchance gegen die unversehrte Ruine II mit normalen Wächtern.
+Die Verteidigung enthält bereits den Bonus der Bogenschützen. Gegen eine reine Miliztruppe verteidigt sich Ruine II mit **265 Stärke**. Bei gleicher Grundstärke der Truppen von 120 zeigt sich der Unterschied deutlich. Ein menschlicher Held der Stufe 1 ohne weitere Boni hat mit zwölf Milizen **5 %**, mit zwei Rittern **41,7 %** Siegchance gegen die unversehrte Ruine II mit normalen Wächtern.
 
 | Truppe | Grundstärke | Bonus |
 | --- | ---: | --- |
 | Miliz | 10 | keiner |
-| Bogenschütze | 26 | bis zu +50 % gegen Milizen, zusätzlich +10 bei jeder Verteidigung |
-| Ritter | 60 | insgesamt bis zu +50 % gegen Milizen und Bogenschützen |
+| Bogenschütze | 26 | +13 gegen je 1 Miliz, zusätzlich +10 bei jeder Verteidigung |
+| Ritter | 60 | +30 gegen je 1 Miliz oder 1 Bogenschützen |
 | Kampfmagier | 42 | +10 gegen Monster und +20 bei Belagerungen auf beiden Seiten |
 
-- **Konter** — Der prozentuale Bonus richtet sich nach dem Anteil der passenden gegnerischen Truppen an der Grundstärke ihres Heeres. Stellen Milizen die Hälfte der Stärke, bekommen Bogenschützen +25 %. Alle Truppen behalten mindestens ihre Grundstärke.
+- **Konter** — Alle Boni sind feste Zahlen. Jede Einheit kontert höchstens eine passende gegnerische Einheit. 5 Bogenschützen gegen 3 Milizen bringen 3 × 13 = +39. 2 Ritter gegen 2 Milizen und 5 Bogenschützen bringen 2 × 30 = +60. Bogenschützen und Ritter zählen ihre Gegner getrennt.
+- **Kampfkraft des Helden** — Dein Held bringt +10 je Stufe, dazu den Volksbonus, +30 durch Berufssoldaten und laufende Zauber wie Flammenschwert oder Fluch. Gegen Monster kommen +10 hinzu. Heldenprofil, Zielauswahl und Kampfansicht zeigen diesen Anteil golden und getrennt von den Truppen. Die Kampfansicht listet für beide Seiten alle Boni auf, die zusammen die Gesamtstärke vor dem Würfeln ergeben. Auch der Kampfbericht nennt den Anteil des Helden.
 - **Siegchance** — Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
 - **Belagerung** — Dein Held kann angreifen, wenn er auf einem Feld an der fremd kontrollierten Hauptstadt steht. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff.
 - **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 3 Ruhm. Jeder abgeschlossene Forschungszweig bringt 3 Ruhm. Eroberte Hauptstädte zählen für die Mehrheit beim Militärsieg. Hinzu kommen Abenteuer, Ruhmzauber, der erste Turm III, Volks- und Rangboni.
