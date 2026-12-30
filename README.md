@@ -30,11 +30,13 @@ Für den **Militärsieg** zählen Ruhm und Herrschaftspunkte zusammen. Wer am Ru
 
 | Spielstärke | Spielweise |
 | --- | --- |
-| Leicht | Probiert verschiedene bezahlbare Aktionen aus. |
-| Mittel | Erschließt neue Gebiete und schätzt vor Kämpfen die Stärke der Gegner ein. |
-| Schwer | Berücksichtigt zusätzlich Versorgung und Marktgeschäfte, greift gezielt führende Reiche an und plant Feldzüge gegen verwundbare Hauptstädte. |
+| Leicht | Probiert verschiedene bezahlbare Aktionen aus. Blockaden entstehen zufällig. |
+| Mittel | Erschließt neue Gebiete, schätzt die Kampfstärke ein und blockiert bevorzugt Felder mit hohem gegnerischem Würfelertrag. |
+| Schwer | Beachtet bei Blockaden auch Vorräte, Ersatzquellen, Armeebedarf und Siegchancen der Gegner. Plant Marktgeschäfte und Feldzüge gegen verwundbare Hauptstädte. |
 
-Alle haben dieselben Startbedingungen für ihr Volk, Kosten, Aktionspunkte und Würfelchancen. Auf **Schwer** handeln Computer selbstständig am Markt. Sie unterbreiten anderen Reichen keine Angebote. Sie nehmen einen Tausch nur an, wenn sie mehr einlagern können, als sie abgeben. Sie bieten nur Waren über dem Durchschnitt ihrer fünf Grundvorräte und nehmen nur Waren unter diesem Durchschnitt an. Mindestens 80 % des bisherigen Durchschnitts müssen von der abgegebenen Ware übrig bleiben. Gold und Nahrung für den Armeeunterhalt bleiben reserviert. Wer mit Truppen an einer ihrer Siedlungen steht, ihren Helden direkt angreifen kann oder ihre Hauptstadt besetzt, erhält eine Absage. Ihre Spielstärke siehst du in der Spielerübersicht, ihre Aktionen in der Chronik.
+Alle haben dieselben Startbedingungen für ihr Volk, Kosten, Aktionspunkte und Würfelchancen. Auf jeder Stufe können Computer mehrere Einheiten und unterschiedliche Truppenarten in einer Aktion anwerben. Die [Entscheidungen der Computerspieler](docs/COMPUTER.md) sind mit Beispielen beschrieben.
+
+Auf **Schwer** handeln Computer selbstständig am Markt. Sie unterbreiten anderen Reichen keine Angebote. Sie nehmen einen Tausch nur an, wenn sie mehr einlagern können, als sie abgeben. Sie bieten nur Waren über dem Durchschnitt ihrer fünf Grundvorräte und nehmen nur Waren unter diesem Durchschnitt an. Mindestens 80 % des bisherigen Durchschnitts müssen von der abgegebenen Ware übrig bleiben. Gold und Nahrung für den Armeeunterhalt bleiben reserviert. Wer mit Truppen an einer ihrer Siedlungen steht, ihren Helden direkt angreifen kann oder ihre Hauptstadt besetzt, erhält eine Absage. Ihre Spielstärke siehst du in der Spielerübersicht, ihre Aktionen in der Chronik.
 
 Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den aktuellen Stand. Sind alle Menschen fertig, ziehen die übrigen Computer schneller. Beim Wiedereinstieg bleiben ihre Spielstärken und die bereits verbrauchten Aktionen erhalten.
 

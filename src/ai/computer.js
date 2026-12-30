@@ -59,7 +59,7 @@ const Computer = (() => {
     const p = g.players[g.active];
     if (!p.computer || p.done || g.win) return null;
     if (g.setup) return placement(g, random);
-    const { plans, free, move, upkeep, markets } = candidates(g, p);
+    const { plans, free, move, upkeep, markets, blockades } = candidates(g, p);
     const { bag } = p;
     const hard = p.computer === 'hard';
     plans.sort((a, b) => b.priority - a.priority);
@@ -73,9 +73,19 @@ const Computer = (() => {
       if (offer) return offer;
     }
     if (free.length) {
-      const dest = maxBy(free, (i) => need(g.cells[i].type));
-      const resource = g.cells[dest].type;
-      move(hard && deficit(resource) > 0 ? 91 : 40, dest);
+      // One expected resource denied is worth 80 priority points. Compare
+      // destinations before capping the action below a favorable ruin attack.
+      const current = blockades.get(p.pos) || 0;
+      const priority = (i) => {
+        const key = g.cells[i].type;
+        const gain = (blockades.get(i) || 0) - current;
+        if (hard && bag[key] < upkeep[key]) return 148 + Math.max(0, gain) * 80;
+        return (hard && deficit(key) > 0 ? 91 : 40) + gain * 80;
+      };
+      // Break ties with the realm's own needs. A valuable blockade may be
+      // worth keeping instead of walking to a low-value resource.
+      const dest = maxBy(free, (i) => priority(i) + need(g.cells[i].type) / 100);
+      move(Math.min(148, priority(dest)), dest);
     }
     const choices = plans.filter((x) => W.enough(p, x.cost));
     return select(choices, p, random);

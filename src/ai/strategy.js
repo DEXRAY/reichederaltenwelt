@@ -2,8 +2,50 @@
 const ComputerStrategy = (() => {
   'use strict';
   const W = typeof module === 'undefined' ? World : require('../game/game.js');
-  const { extension, dist, maxBy, preferred } =
+  const { extension, dist, maxBy, preferred, blockadeValues } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
+
+  // Compare whole orders. Only the best affordable formation competes with the
+  // other actions, so unlocking more combinations doesn't bias the random choice.
+  function planRecruitment(g, p, invader, plan) {
+    const hard = p.computer === 'hard';
+    const limits = W.recruitment(g, p);
+    const counts = W.units.map(() => 0);
+    const priorities = [38, 97, 102, 102].map(
+      (base, i) =>
+        base + (invader ? 64 : 0) + (p.race === 3 ? 10 : 0) + (hard && i >= 1 && p.army[1] < 3 ? 28 : 0),
+    );
+    let best;
+
+    // Visit each order once, strongest types first. Adding another unit cannot
+    // reduce the price or the upkeep, so a failed budget check ends that branch.
+    function extend(start, priority) {
+      for (let j = start; j < W.strongestFirst.length; j++) {
+        const i = W.strongestFirst[j];
+        const score = Math.max(priority, priorities[i]);
+        for (counts[i] = 1; counts[i] <= limits[i].limit; counts[i]++) {
+          const { cost, army, total } = W.recruitPlan(p, counts);
+          const after = { ...p, army };
+          const due = W.upkeep(after);
+          if (p.computer !== 'easy' && p.bag.food < due.food) break;
+          if (!W.enough(p, cost)) {
+            // A missing component can still guide market trades and resource moves.
+            if (total === 1) plan(score, { type: 'recruit', counts: [...counts] }, cost, due);
+            break;
+          }
+          if (hard && p.bag.gold - cost.gold < due.gold) break;
+          const power = W.strength(after) + (invader ? W.archerDefense * counts[1] : 0);
+          if (!best || power > best.power || (power === best.power && cost.gold < best.cost.gold)) {
+            best = { power, cost, due, counts: [...counts], score: score + Math.min(20, 5 * (total - 1)) };
+          }
+          extend(j + 1, score);
+        }
+        counts[i] = 0;
+      }
+    }
+    extend(0, 0);
+    if (best) plan(best.score, { type: 'recruit', counts: best.counts }, best.cost, best.due);
+  }
 
   function candidates(g, p) {
     const easy = p.computer === 'easy',
@@ -66,22 +108,7 @@ const ComputerStrategy = (() => {
       const priority = tech[key] === 2 ? 130 : research[key];
       plan(priority + (hard && race === 2 ? 14 : 0), { type: 'research', key }, W.price(p, key));
     }
-    const limits = W.recruitment(g, p);
-    if (W.size(p) < 10 || invader) {
-      for (const i of W.strongestFirst) {
-        if (!limits[i].limit) continue;
-        const order = W.units.map((_, index) => Number(index === i));
-        const { cost, army } = W.recruitPlan(p, order);
-        const due = W.upkeep({ ...p, army });
-        if (!easy && bag.food < due.food) continue;
-        const priority =
-          [38, 97, 102, 102][i] +
-          (invader ? 64 : 0) +
-          (race === 3 ? 10 : 0) +
-          (hard && i >= 1 && p.army[1] < 3 ? 28 : 0);
-        plan(priority, { type: 'recruit', counts: order }, cost, due);
-      }
-    }
+    if (!used('recruit')) planRecruitment(g, p, invader, plan);
 
     const reach = W.reach(g, p);
     const free = reach.filter((i) => !W.encounter(g.cells[i]) && !opponents.some((o) => o.pos === i));
@@ -146,8 +173,8 @@ const ComputerStrategy = (() => {
           );
       }
     }
-    if (hard && opponents.length) {
-      const scores = W.scores(g);
+    const scores = hard && opponents.length ? W.scores(g) : null;
+    if (scores) {
       const rival = invader || maxBy(opponents, (o) => scores[o.id].total + o.dominion);
       if (rival.bag.gold && bag.gold < 4) spell(89, 'dark', 1, rival);
       if (W.size(rival)) {
@@ -155,7 +182,8 @@ const ComputerStrategy = (() => {
         spell(invader ? 162 : 53, 'red', tower && p.bag.red >= 4 ? 1 : 0, rival);
       }
     }
-    return { plans, free, move, upkeep, markets: counts.market };
+    const blockades = blockadeValues(g, p, free, scores);
+    return { plans, free, move, upkeep, markets: counts.market, blockades };
   }
   return { candidates };
 })();

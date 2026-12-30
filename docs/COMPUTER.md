@@ -23,9 +23,27 @@ Die Zufallskomponente bei der Gründung ist auf Leicht am größten und auf Schw
 
 Computer eröffnen keine Handelsangebote an andere Reiche. Für eingehende Angebote gelten auf allen Stufen die [Handelsregeln](../README.md#mit-computerspielern-spielen).
 
+## Feldblockaden
+
+Ein Held kann beim nächsten Produktionswurf die Erträge gegnerischer Siedlungen auf seinem Feld verhindern. Eigene Siedlungen und Gebäude produzieren weiter. Wer den Helden auf ein anderes Feld zieht, gibt die bisherige Blockade auf.
+
+- **Leicht** achtet bei der Rohstoffsuche auf den eigenen Bedarf. Eine Blockade ergibt sich dabei zufällig.
+- **Mittel** vergleicht den erwarteten Würfelertrag auf den erreichbaren freien Feldern. Es zählt der gesamte Ertrag aller angrenzenden gegnerischen Siedlungen. Vorräte und alternative Bezugsquellen der Gegner spielen dabei keine Rolle.
+- **Schwer** gewichtet den entgangenen Ertrag für jedes betroffene Reich einzeln. Eine Blockade lohnt sich besonders, wenn der Vorrat nach dem Unterhalt klein ist, andere Felder wenig liefern oder das Reich kurz vor dem Sieg steht. Sichere Einnahmen aus Gebäuden in der nächsten Runde mildern einen Engpass. Bei Mana zählen die drei nutzbaren Farben mit ihrer jeweiligen Wahrscheinlichkeit.
+
+Eine Stadt an einer 6 erhält im Schnitt 0,83 Rohstoffe pro Runde. Bei drei Würfen gibt es je fünf passende Würfelpaare von 36, und jeder Treffer liefert zwei Rohstoffe. Zwei Dörfer an einer 5 kommen zusammen auf 0,67. Mittel bevorzugt bei der Blockade die Stadt. Hat ihr Besitzer bereits reichlich Holz, während die beiden Dörfer die einzige Getreidequelle für ein großes Heer sind, kann Schwer stattdessen das Kornfeld wählen.
+
+Mittel und Schwer berücksichtigen auch den Wert der aktuellen Position. Sie können den Helden stehen lassen und andere Aktionen nutzen. Ein Angriff, die Rückeroberung der Hauptstadt oder die eigene Versorgung können wichtiger sein als eine Blockade.
+
+## Rekrutierung
+
+Der Computer vergleicht einzelne Truppen und gemischte Aufträge bis zu den Ausbildungslimits seiner Gebäude. Das gilt auch für Armeen mit zehn oder mehr Einheiten. Er berechnet für den gesamten Auftrag die Kosten, die neue Kampfkraft und den Unterhalt. Bei den Orks zählt die zusätzliche Miliz einmal pro Auftrag. Bei einer Bedrohung der Hauptstadt erhält der Verteidigungsbonus der Bogenschützen zusätzliches Gewicht.
+
+Unter den bezahlbaren Aufträgen bevorzugt er den größten Zuwachs an Kampfkraft. Bei gleicher Stärke spart er Gold. Mittel prüft, ob die Nahrung für das vergrößerte Heer reicht. Schwer lässt beim Kauf außerdem genug Gold für den Sold übrig. Der beste Auftrag konkurriert anschließend mit den übrigen Aktionen des Zuges.
+
 ## Code
 
-- [evaluation.js](../src/ai/evaluation.js) bewertet Bauplätze und Erweiterungen des Straßennetzes.
-- [strategy.js](../src/ai/strategy.js) stellt mögliche Aktionen mit Priorität, Kosten und Unterhalt zusammen.
+- [evaluation.js](../src/ai/evaluation.js) bewertet Bauplätze, Erweiterungen des Straßennetzes und Feldblockaden.
+- [strategy.js](../src/ai/strategy.js) vergleicht Rekrutierungsaufträge und stellt mögliche Aktionen mit Priorität, Kosten und Unterhalt zusammen.
 - [computer.js](../src/ai/computer.js) wählt die nächste Aktion und verarbeitet die Zugfolge im Hotseat.
 - [trade.js](../src/game/trade.js) prüft Handelsangebote. [room.js](../src/multiplayer/room.js) koordiniert Computerzüge beim Online-Host.

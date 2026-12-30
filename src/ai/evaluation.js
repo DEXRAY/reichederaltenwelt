@@ -17,6 +17,58 @@ const MapEvaluation = (() => {
     return top;
   };
   const dist = W.distance;
+
+  // Production rolls three independent pairs of dice. A field can pay on every hit.
+  const expectedYield = (roll, quantity) => (3 * (6 - Math.abs(7 - roll)) * quantity) / 36;
+
+  // Estimate the opponent's alternatives after our hero leaves the current field.
+  // A third hero still blocks production. Building income is independent of occupation.
+  function shortageWeight(g, rival, fields) {
+    const income = W.buildingIncome(g, rival, g.round + 1);
+    const due = W.upkeep(rival);
+    const alternatives = {};
+    for (const [id, yieldPerRound] of fields) {
+      const { type } = g.cells[id];
+      alternatives[type] = (alternatives[type] || 0) + yieldPerRound;
+    }
+    return (id, loss) => {
+      const { type } = g.cells[id];
+      const stock = (key) => Math.max(0, rival.bag[key] - (due[key] || 0)) + (income[key] || 0);
+      const available =
+        type === 'mana'
+          ? W.affinities(rival).reduce((sum, key, i) => sum + (stock(key) * W.manaShares[i]) / 100, 0)
+          : stock(type);
+      const otherIncome = alternatives[type] - loss;
+      const supplyRisk = due[type] && available < due[type] ? 0.6 : 0;
+      return 0.55 + 1.2 / (1 + available) + 0.7 / (1 + 3 * otherIncome) + supplyRisk;
+    };
+  }
+
+  // Include the current field so walking away has an opportunity cost.
+  function blockadeValues(g, p, free, scores) {
+    const values = new Map();
+    if (p.computer === 'easy' || !free.length) return values;
+    const targets = new Set([p.pos, ...free]);
+    for (const rival of g.players) {
+      if (rival.id === p.id) continue;
+      const fields = new Map();
+      for (const [id, quantity] of W.productiveFields(g, rival)) {
+        const blocker = W.fieldBlocker(g, rival, id);
+        if (blocker && blocker.id !== p.id) continue;
+        fields.set(id, expectedYield(g.cells[id].roll, quantity));
+      }
+      const hard = p.computer === 'hard';
+      const weight = hard && shortageWeight(g, rival, fields);
+      const threat = hard ? 1 + Math.min(1, (scores[rival.id].total + rival.dominion) / g.target) * 0.5 : 1;
+      for (const [id, loss] of fields) {
+        if (!targets.has(id)) continue;
+        const value = hard ? loss * weight(id, loss) * threat : loss;
+        values.set(id, (values.get(id) || 0) + value);
+      }
+    }
+    return values;
+  }
+
   // Extend from any built settlement, favoring a legal site two edges away.
   function extension(g, p, weights) {
     const v = g.vertices,
@@ -106,6 +158,6 @@ const MapEvaluation = (() => {
     return { type: 'place', key, edge };
   }
 
-  return { placement, extension, dist, maxBy, preferred };
+  return { placement, extension, dist, maxBy, preferred, blockadeValues };
 })();
 if (typeof module !== 'undefined') module.exports = MapEvaluation;

@@ -36,7 +36,9 @@ function createHelp(view, ui) {
       ${chapter(
         'Computerspieler',
         `<p>Im Hotseat wählst du ab dem zweiten Platz unter „Spielertyp“ zwischen Mensch und Computer. Online fügt der Host Computer im Raum hinzu. Volk und Spielstärke können vor dem Start für jeden Computer einzeln festgelegt werden.</p>
-         <p>Leicht probiert unterschiedliche Aktionen aus. Mittel setzt Prioritäten für Ausbau, Forschung und Kämpfe. Schwer plant auch Marktgeschäfte und Feldzüge und reagiert gezielt auf Rivalen. Alle spielen mit denselben Kosten, Aktionspunkten und Würfelchancen. Computer eröffnen keine Handelsgespräche. Sie tauschen nur Überschüsse gegen knappe Waren, verlangen einen Mengenvorteil und schützen die Versorgung ihrer Armee. Bedrohst du sie unmittelbar, verweigern sie den Handel.</p>
+         <p>Alle Spielstärken können mehrere Truppen unterschiedlicher Art in einer Aktion anwerben. Für sie gelten dieselben Kosten, Aktionspunkte und Würfelchancen wie für dich.</p>
+         <p>Leicht blockiert Felder nur zufällig. Mittel sucht Felder, auf denen gegnerische Siedlungen besonders viel erwürfeln können. Auf Schwer berücksichtigt der Computer zusätzlich knappe Vorräte, andere Bezugsquellen, Armeebedarf und die Nähe zum Sieg. Er plant auch Marktgeschäfte und Feldzüge.</p>
+         <p>Computer eröffnen keine Handelsgespräche. Sie tauschen nur Überschüsse gegen knappe Waren, verlangen einen Mengenvorteil und schützen die Versorgung ihrer Armee. Bedrohst du sie unmittelbar, verweigern sie den Handel.</p>
          <p>Im Hotseat ziehen Computer automatisch vor der nächsten Übergabe. Online führt der Host die Computerzüge aus. Ihre Aktionen stehen in der Chronik.</p>`,
       )}
       ${chapter(

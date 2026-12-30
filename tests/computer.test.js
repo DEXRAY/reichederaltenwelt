@@ -203,3 +203,188 @@ test('all computer levels respect shared actions even with resources and a favor
     }
   }
 });
+
+// Isolate two reachable fields from encounters and other production. Both have
+// one opposing village. Keep the hero's own needs identical across comparisons.
+function blockadeScenario(level) {
+  const g = local(bot(level, 0));
+  const [enemy, cpu] = g.players;
+  g.active = cpu.id;
+  for (const cell of g.cells) Object.assign(cell, { type: 'stone', roll: null });
+  const center = g.cells.find((c) => !c.x && !c.y);
+  const [left, right] = [-2, 2].map((x) => g.cells.find((c) => c.x === x && !c.y));
+  cpu.pos = center.id;
+  enemy.pos = 0;
+  cpu.army.fill(0);
+  for (const key in cpu.bag) cpu.bag[key] = 0;
+  center.near = [left.id, right.id];
+  for (const c of [left, right]) {
+    c.near = [center.id];
+    g.vertices[c.points[0]].town = { owner: enemy.id, level: 1, build: [] };
+  }
+  Object.assign(left, { type: 'wood', roll: 5 });
+  Object.assign(right, { type: 'stone', roll: 6 });
+  const choice = () => Computer.choose(g, () => 0);
+  return { g, enemy, cpu, center, left, right, choice };
+}
+
+test('easy collects for itself, medium compares dice and total enemy yield, ignoring inventories', () => {
+  const { g, cpu, enemy, left, right, choice } = blockadeScenario('easy');
+  assert.equal(choice().index, left.id);
+  cpu.computer = 'medium';
+  for (const wood of [0, 10]) {
+    Object.assign(enemy.bag, { wood, stone: 10 - wood });
+    assert.equal(choice().index, right.id);
+  }
+  // An own city does not lose production. A second enemy village does.
+  const town = { level: 2, owner: cpu.id, build: [] };
+  g.vertices[left.points[4]].town = town;
+  assert.equal(choice().index, right.id);
+  town.owner = enemy.id;
+  town.level = 1;
+  assert.equal(choice().index, left.id);
+  right.roll = 8;
+  g.vertices[right.points[0]].town.level = 3;
+  assert.equal(choice().index, right.id);
+  const before = structuredClone(g);
+  const move = choice();
+  assert.deepEqual(g, before);
+  W.act(g, move);
+  assert.equal(W.fieldBlocker(g, enemy, right.id), cpu);
+  assert.equal(cpu.bag.stone, W.moveYield);
+  assert.equal(W.actionUsed(cpu, 'attack'), true);
+});
+
+test('hard targets shortages but discounts alternative fields and next-round building income', () => {
+  const { g, enemy, left, right, choice } = blockadeScenario('hard');
+  Object.assign(enemy.bag, { wood: 0, stone: 9 });
+  assert.equal(choice().index, left.id);
+  Object.assign(enemy.bag, { wood: 9, stone: 0 });
+  assert.equal(choice().index, right.id);
+  Object.assign(enemy.bag, { wood: 0, stone: 0 });
+  left.roll = 6;
+  right.roll = 5;
+  assert.equal(choice().index, left.id);
+  const mill = g.vertices[left.points[0]].town.build;
+  mill.push('mill');
+  assert.equal(choice().index, right.id);
+  g.round = 2; // The mill won't produce in round 3.
+  assert.equal(choice().index, left.id);
+  left.roll = 5;
+  const alternative = g.cells[g.vertices[enemy.home].cells[0]];
+  Object.assign(alternative, { type: 'wood', roll: 6 });
+  g.vertices[enemy.home].town.level = 2;
+  assert.equal(choice().index, right.id);
+});
+
+test('hard can hold a blockade, and never walks through roots or a used hero action', () => {
+  const { g, cpu, enemy, center, left, right, choice } = blockadeScenario('hard');
+  Object.assign(center, { type: 'food', roll: 6 });
+  g.vertices[center.points[3]].town = { owner: enemy.id, level: 2, build: [] };
+  enemy.army = [5, 0, 0, 0];
+  Object.assign(enemy.bag, { food: 1, wood: 8, stone: 8 });
+  assert.equal(choice().type, 'pass');
+  cpu.effects.roots = true;
+  center.roll = null;
+  assert.equal(choice().type, 'pass');
+  cpu.effects.roots = false;
+  cpu.used = ['attack'];
+  assert.equal(choice().type, 'pass');
+  cpu.used = [];
+  cpu.army = [4, 0, 0, 0];
+  left.type = 'food';
+  right.roll = 8;
+  assert.equal(choice().index, left.id);
+});
+
+function trainedComputer(level) {
+  const g = local(bot(level, 3));
+  const p = g.players[1];
+  g.active = p.id;
+  const second = W.towns(g, p).find((key) => key !== p.home);
+  Object.assign(g.vertices[p.home].town, { level: 3, build: ['barracks', 'range', 'forge', 'stable'] });
+  Object.assign(g.vertices[second].town, { level: 2, build: ['range', 'tower'], tower: 2 });
+  for (const key in p.bag) p.bag[key] = 0;
+  Object.assign(p.bag, { gold: 13, wood: 2, food: 3, ore: 1, red: 1 });
+  p.army = [10, 0, 0, 0];
+  p.effects.roots = true;
+  return { g, p };
+}
+
+test('every difficulty can recruit all four types in one legal order even with ten troops', () => {
+  for (const level of Object.keys(W.difficulties)) {
+    const { g, p } = trainedComputer(level);
+    const before = structuredClone(g);
+    const cmd = Computer.choose(g, () => 0);
+    assert.deepEqual(g, before);
+    assert.deepEqual(cmd, { type: 'recruit', counts: [2, 2, 1, 1] }, level);
+    W.act(g, cmd);
+    assert.equal(p.ap, 1);
+    assert.deepEqual(p.army, [13, 2, 1, 1]); // Just one additional orc militia per order.
+    assert.equal(p.bag.red, 0);
+    assert.equal(p.bag.wood + p.bag.ore, 0);
+    assert.deepEqual([p.bag.gold, p.bag.food], [4, 3]);
+    assert.deepEqual(W.upkeep(p), { gold: 4, food: 3 });
+    assert.throws(() => W.act(g, cmd), /bereits/);
+  }
+});
+
+test('hard chooses a smaller mixed order when the rest of the gold is due as wages', () => {
+  const { g, p } = trainedComputer('hard');
+  p.army = [2, 0, 0, 0];
+  Object.assign(p.bag, { gold: 5, wood: 1, food: 1, red: 0 });
+  p.used = ['trade'];
+  const order = Computer.choose(g);
+  assert.deepEqual(order, { type: 'recruit', counts: [0, 1, 1, 0] });
+  W.act(g, order);
+  assert.equal(p.bag.gold, W.upkeep(p).gold);
+  assert.equal(p.bag.food, W.upkeep(p).food);
+});
+
+test('medium and hard account for food for the free orc militia before recruiting', () => {
+  for (const level of ['medium', 'hard']) {
+    const { g, p } = trainedComputer(level);
+    p.army = [2, 0, 0, 0];
+    p.bag.food = 0;
+    assert.notEqual(Computer.choose(g, () => 0).type, 'recruit');
+  }
+});
+
+test('blockades sum multiple rival realms, and only hard weighs their progress towards victory', () => {
+  const g = local(bot('medium', 0), { name: 'Ina', race: 0 });
+  const [a, cpu, b] = g.players;
+  const tile = g.cells.find(
+    (c) => c.roll && c.points.every((k) => !g.vertices[k].town) && g.players.every((p) => p.pos !== c.id),
+  );
+  Object.assign(tile, { type: 'mana', roll: 6 });
+  for (const [i, owner] of [a.id, cpu.id, b.id].entries())
+    g.vertices[tile.points[2 * i]].town = { owner, level: i === 0 ? 1 : 2, build: [] };
+  const value = () => Sites.blockadeValues(g, cpu, [tile.id], W.scores(g)).get(tile.id);
+  // One enemy village and one enemy city, with three independent rolls.
+  assert.equal(value(), ((1 + 2) * 3 * 5) / 36);
+  a.honors.test = 10;
+  assert.equal(value(), ((1 + 2) * 3 * 5) / 36);
+  cpu.computer = 'hard';
+  const initial = value();
+  b.dominion = 4;
+  assert.ok(value() > initial);
+  const ahead = value();
+  b.bag.red = 10; // Humans cannot use red mana.
+  assert.equal(value(), ahead);
+  b.bag.white += 5;
+  assert.ok(value() < ahead);
+});
+
+test('army demand can change a hard blockade target when enemy stocks are equal', () => {
+  const { cpu, enemy, left, right, choice } = blockadeScenario('hard');
+  // The computer already has the stone for its next road.
+  cpu.bag.stone = 1;
+  left.type = 'food';
+  Object.assign(enemy.bag, { food: 1, stone: 1 });
+  enemy.army.fill(0);
+  assert.equal(choice().index, right.id);
+  enemy.army[0] = 4;
+  assert.equal(choice().index, left.id);
+  cpu.bag.stone = 0;
+  assert.equal(choice().index, right.id);
+});
