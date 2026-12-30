@@ -1,0 +1,301 @@
+// Troop bonuses, forecasts, losses and sieges (src/game/combat.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const W = require('../src/game/game.js');
+const { high, game, play, settlement } = require('./helpers.js');
+
+test('militia and mages are neutral in either direction, including their monster counterparts', () => {
+  const g = game(),
+    [p, b] = g.players;
+  for (const [i, j] of [
+    [0, 3],
+    [3, 0],
+  ]) {
+    p.army = W.units.map((_, k) => Number(k === i));
+    b.army = W.units.map((_, k) => Number(k === j));
+    for (const opponent of [b, W.encounter({ type: 'ruin', rank: 3, theme: 'undead', guards: b.army })]) {
+      const { attack, defense } = W.matchup(g, p, opponent);
+      assert.equal(attack.factors[i], 1);
+      assert.equal(defense.factors[j], 1);
+    }
+  }
+});
+
+test('each troop pairing grants only its specified bonuses in attack and defense', () => {
+  const g = game(),
+    [a, b] = g.players;
+  assert.deepEqual(
+    W.units.map((u) => u.name),
+    ['Miliz', 'Bogenschütze', 'Ritter', 'Kampfmagier'],
+  );
+  const bonuses = [[], [0], [0, 1], []];
+  for (const i of W.units.keys()) {
+    for (const j of W.units.keys()) {
+      a.army = W.units.map((_, k) => Number(k === i));
+      b.army = W.units.map((_, k) => Number(k === j));
+      const { attack, defense } = W.matchup(g, a, b);
+      assert.equal(
+        attack.factors[i],
+        bonuses[i].includes(j) ? 1 + W.units[i].counter / W.units[i].strength : 1,
+      );
+      assert.equal(
+        defense.factors[j],
+        bonuses[j].includes(i) ? 1 + W.units[j].counter / W.units[j].strength : 1,
+      );
+      assert.equal(attack.archers, 0);
+      assert.equal(defense.archers, j === 1 ? 10 : 0);
+      assert.equal(attack.mages + defense.mages, 0);
+      const siege = W.matchup(g, a, b, b.home);
+      assert.equal(siege.attack.mages, i === 3 ? 20 : 0);
+      assert.equal(siege.defense.mages, j === 3 ? 20 : 0);
+    }
+  }
+  a.army = [0, 1, 1, 0];
+  b.army = [1, 1, 0, 0];
+  const { attack } = W.matchup(g, a, b);
+  assert.deepEqual(attack.counters, [0, 13, 30, 0]);
+  assert.deepEqual(attack.factors, [1, 1 + 13 / 24, 1 + 30 / 58, 1]);
+});
+
+test('counters add a fixed number per pair and never depend on enemy strength shares', () => {
+  const g = game(),
+    [a, b] = g.players;
+  for (const [ours, theirs, counters] of [
+    [[0, 5, 0, 0], [3, 0, 0, 0], [0, 39, 0, 0]],
+    [[0, 5, 0, 0], [3, 0, 9, 9], [0, 39, 0, 0]],
+    [[0, 2, 0, 0], [9, 0, 0, 0], [0, 26, 0, 0]],
+    [[0, 0, 4, 0], [1, 2, 5, 0], [0, 0, 90, 0]],
+    [[3, 2, 2, 3], [2, 0, 0, 0], [0, 26, 60, 0]],
+    [[3, 2, 2, 3], [0, 0, 0, 0], [0, 0, 0, 0]],
+  ]) {
+    a.army = ours;
+    b.army = theirs;
+    assert.deepEqual(W.matchup(g, a, b).attack.counters, counters);
+    assert.deepEqual(W.matchup(g, b, a).defense.counters, counters);
+  }
+});
+
+test('hero power is itemized and all listed parts add up to the battle strength of both sides', () => {
+  const g = game(),
+    [p, enemy] = g.players;
+  p.race = 0;
+  p.xp = 7;
+  p.tech.war = 3;
+  p.effects.boost = 80;
+  p.effects.curse = 40;
+  p.army = [2, 2, 1, 1];
+  enemy.army = [3, 1, 1, 1];
+  enemy.effects.shield = 100;
+  g.vertices[enemy.home].town.build.push('wall');
+  assert.deepEqual(W.heroParts(p), [
+    ['Stufe 3', 30],
+    ['Menschen', 10],
+    ['Flammenschwert', 80],
+    ['Fluch', -40],
+  ]);
+  assert.equal(W.heroPower(p), 80);
+  assert.equal(W.strength(p), 80 + 176 + 30);
+  assert.equal(new Map(W.matchup(g, p, enemy).attack.parts).get('Berufssoldaten'), 30);
+  const monster = W.encounter({ type: 'ruin', rank: 3, theme: 'undead' });
+  for (const [other, key] of [[enemy], [enemy, enemy.home], [monster]]) {
+    for (const side of Object.values(W.matchup(g, p, other, key)))
+      assert.equal(
+        side.parts.reduce((n, [, value]) => n + value, 0),
+        side.total,
+      );
+  }
+  assert.equal(W.matchup(g, p, monster).attack.hero, 90);
+  assert.equal(W.matchup(g, p, monster).defense.hero, 0);
+  // A curse can cancel the hero but never drags the total below zero.
+  Object.assign(p, { xp: 0, army: [0, 0, 0, 0] });
+  p.tech.war = 0;
+  p.effects.boost = 0;
+  assert.equal(W.strength(p), 0);
+  assert.equal(W.heroPower(p), 0);
+});
+
+test('strength from professional soldiers follows surviving troops and never boosts a lone hero', () => {
+  const g = game(),
+    [p, b] = g.players;
+  for (const army of [
+    [0, 0, 0, 0],
+    [1, 0, 0, 0],
+    [2, 1, 3, 2],
+  ]) {
+    p.army = army;
+    p.tech.war = 0;
+    const before = W.strength(p),
+      hero = W.heroPower(p);
+    for (const level of [1, 2, 3]) {
+      p.tech.war = level;
+      const bonus = W.size(p) * 5;
+      assert.equal(W.strength(p), before + bonus);
+      assert.equal(W.heroPower(p), hero);
+      for (const side of [W.matchup(g, p, b).attack, W.matchup(g, b, p).defense]) {
+        assert.equal(new Map(side.parts).get('Berufssoldaten') || 0, bonus);
+      }
+    }
+  }
+});
+
+test('both armies round total losses up and lose their weakest units first', () => {
+  for (const [army, survivors, defending = survivors] of [
+    [
+      [3, 0, 0, 0],
+      [1, 0, 0, 0],
+    ],
+    // The defense bonus saves one additional archer.
+    [
+      [2, 2, 1, 1],
+      [0, 1, 1, 1],
+      [0, 2, 1, 1],
+    ],
+    [
+      [1, 1, 1, 1],
+      [0, 0, 1, 1],
+    ],
+    [
+      [1, 0, 3, 1],
+      [0, 0, 3, 0],
+    ],
+    [
+      [0, 0, 3, 1],
+      [0, 0, 2, 0],
+    ],
+  ]) {
+    const g = game(),
+      [p, b] = g.players;
+    b.pos = g.cells[p.pos].near[0];
+    g.cells[b.pos].type = 'food';
+    b.race = p.race;
+    p.army = [...army];
+    b.army = [...army];
+    play(g, { type: 'move', index: b.pos }, high);
+    assert.deepEqual(p.army, survivors);
+    assert.deepEqual(b.army, defending);
+  }
+});
+
+test('attrition grows with battle size and applies to winners and losers', () => {
+  const g = game(),
+    [p, b] = g.players;
+  b.pos = g.cells[p.pos].near[0];
+  g.cells[b.pos].type = 'food';
+  p.army = [0, 18, 0, 0];
+  b.army = [18, 0, 0, 0];
+  play(g, { type: 'move', index: b.pos });
+  assert.ok(W.size(b) < W.size(p));
+  assert.ok(W.size(p) < 18);
+  assert.ok(W.size(b) < 16);
+  assert.match(g.history[0].text, /Bogenschütze.*Gegenseite.*Miliz/);
+  assert.throws(() => play(g, { type: 'siege', key: b.home }), /bereits/);
+});
+
+test('combat moves the victor onto the target and retreats the opponent', () => {
+  const g = game(),
+    [p, other] = g.players;
+  const index = g.cells[p.pos].near[0];
+  other.pos = index;
+  p.army[2] = 3;
+  play(g, { type: 'move', index }, high);
+  assert.equal(p.pos, index);
+  assert.notEqual(other.pos, index);
+  assert.equal(p.xp, 2);
+  assert.equal(other.army[0], 0);
+  assert.ok(W.size(p) < 6);
+});
+
+test('movement rules out subsequent attacks and sieges, but not a construction', () => {
+  const g = game();
+  const [p, other] = g.players;
+  settlement(g, p);
+  p.army[2] = 3;
+  const [index, origin, enemy] = g.vertices[other.home].cells;
+  p.pos = origin;
+  other.pos = enemy;
+  Object.assign(g.cells[index], { type: 'wood', roll: 5, rank: undefined });
+  play(g, { type: 'move', index });
+  assert.equal(p.pos, index);
+  assert.deepEqual(W.sieges(g, p), []);
+  assert.deepEqual(W.reach(g, p), []);
+  const before = structuredClone(g);
+  assert.throws(() => play(g, { type: 'siege', key: other.home }), /bereits genutzt/);
+  assert.throws(() => play(g, { type: 'move', index: enemy }), /bereits genutzt/);
+  assert.deepEqual(g, before);
+  play(g, { type: 'building', key: p.home, item: 'market' });
+  assert.ok(g.vertices[p.home].town.build.includes('market'));
+});
+
+test('forecast matches all 36 played battles including defender ties, without changing game state', () => {
+  const g = game(),
+    [p, other] = g.players;
+  other.pos = g.cells[p.pos].near[0];
+  g.cells[other.pos].type = 'food';
+  other.race = p.race;
+  p.army = [9, 0, 1, 1];
+  other.army = [...p.army];
+  const before = structuredClone(g);
+  const forecast = W.forecast(g, p, other);
+  assert.deepEqual(g, before);
+  assert.equal(forecast.chance, 15 / 36);
+  const totals = { victory: [], defeat: [] };
+  for (let a = 1; a <= 6; a++) {
+    for (let d = 1; d <= 6; d++) {
+      const played = structuredClone(g);
+      const rolls = [a, d, 3];
+      W.act(played, { type: 'move', index: other.pos }, () => (rolls.shift() - 0.5) / 6);
+      const [us, them] = played.players;
+      const outcome = us.pos === other.pos ? 'victory' : 'defeat';
+      totals[outcome].push([W.size(p) - W.size(us), W.size(other) - W.size(them)]);
+    }
+  }
+  assert.equal(totals.victory.length, 15);
+  for (const [result, entries] of Object.entries(totals)) {
+    const mean = (i) => entries.reduce((n, row) => n + row[i], 0) / entries.length;
+    assert.deepEqual(forecast[result], { ours: Math.ceil(mean(0)), theirs: Math.ceil(mean(1)) });
+  }
+  assert.ok(forecast.victory.ours < forecast.defeat.ours);
+});
+
+test('extreme forces have a real 5 percent upset chance in either direction', () => {
+  const g = game(),
+    [p, other] = g.players;
+  const index = g.cells[p.pos].near[0];
+  other.pos = index;
+  p.army[2] = 30;
+  const dominant = W.forecast(g, p, other);
+  assert.equal(dominant.chance, 0.95);
+  assert.equal(W.forecast(g, other, p).chance, 0.05);
+  assert.ok(dominant.defeat && dominant.victory);
+  for (const [draw, shouldWin] of [
+    [0.049, false],
+    [0.051, true],
+  ]) {
+    const played = structuredClone(g);
+    play(played, { type: 'move', index }, () => draw);
+    assert.equal(played.players[0].pos === index, shouldWin);
+    assert.equal(played.history[0].text.includes('Schicksalswende'), !shouldWin);
+  }
+  p.army = [...other.army];
+  p.race = other.race;
+  g.cells[other.pos].type = 'food';
+  assert.ok(W.forecast(g, p, other, other.home).chance < W.forecast(g, p, other).chance);
+});
+
+test('the capital owner can always attempt liberation and keeps the benefit of local defenses', () => {
+  const g = game(),
+    [p, enemy] = g.players;
+  const t = g.vertices[p.home].town;
+  t.level = 2;
+  t.build = ['wall'];
+  const original = W.matchup(g, enemy, p, p.home);
+  assert.equal(original.defense.total, W.matchup(g, enemy, p).defense.total + 120);
+  t.control = enemy.id;
+  g.vertices[enemy.home].town.build.push('wall');
+  assert.deepEqual(W.sieges(g, p), [p.home]);
+  const liberation = W.matchup(g, p, enemy, p.home);
+  assert.equal(liberation.attack.total, W.matchup(g, p, enemy).attack.total + 20);
+  assert.equal(liberation.defense.total, W.matchup(g, p, enemy).defense.total);
+  play(g, { type: 'siege', key: p.home }, high);
+  assert.equal(t.control, p.id);
+});

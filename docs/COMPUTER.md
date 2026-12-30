@@ -21,7 +21,14 @@ Im Hotseat berechnet der Browser die Computerzüge zwischen den menschlichen Spi
 
 Die Zufallskomponente bei der Gründung ist auf Leicht am größten und auf Schwer am kleinsten. Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
 
-Computer eröffnen keine Handelsangebote an andere Reiche. Für eingehende Angebote gelten auf allen Stufen die [Handelsregeln](../README.md#mit-computerspielern-spielen).
+## Handel
+
+Auf **Schwer** handeln Computer selbstständig am Markt. Computer unterbreiten anderen Reichen keine Angebote. Für eingehende Angebote gilt auf allen Stufen:
+
+- Sie nehmen einen Tausch nur an, wenn sie mehr einlagern können, als sie abgeben.
+- Sie bieten nur Waren über dem Durchschnitt ihrer fünf Grundvorräte und nehmen nur Waren unter diesem Durchschnitt an.
+- Mindestens 80 % des bisherigen Durchschnitts müssen von der abgegebenen Ware übrig bleiben. Gold und Nahrung für den Armeeunterhalt bleiben reserviert.
+- Wer mit Truppen an einer ihrer Siedlungen steht, ihren Helden direkt angreifen kann oder ihre Hauptstadt besetzt, erhält eine Absage.
 
 ## Feldblockaden
 

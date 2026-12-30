@@ -1,0 +1,4 @@
+# Für Suchwerkzeuge wie ripgrep, auch in Claude Code und Codex. Git beachtet diese Datei nicht.
+/vendor/
+/assets/fonts/
+/Reiche-der-Alten-Welt.html

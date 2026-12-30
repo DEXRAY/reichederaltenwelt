@@ -1,8 +1,18 @@
 # Spielregeln
 
-[Start, Spielmodi und Siegbedingungen](../README.md)
+[Start und Spielmodi](../README.md)
 
 Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt fünf Grundrohstoffe, fünf Manafarben, 25 Zauber, vier Truppenarten, zwölf Gebäudetypen und neun Technologien.
+
+## Spielablauf und Sieg
+
+- **Gründung** — Das Los bestimmt den Startplatz in der Reihenfolge. Setzt reihum ein Dorf und daran eine freie Straße. Der letzte Spieler gründet sofort das zweite Dorf mit Straße, dann geht es in umgekehrter Reihenfolge zurück. Das erste Dorf wird zur Hauptstadt, das zweite braucht keine Verbindung zu ihr. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Der Held beginnt auf einem möglichst nahen freien Feld ohne Gegner.
+- **Kartenzeichen** — Nur Hauptstädte tragen ein Fähnchen. Haus und Zahl 1 stehen für ein Dorf, das Stadttor mit 2 für eine Stadt und die Burg mit 3 für eine Metropole.
+- **Aktionen** — In Runde 1 beginnt der ausgeloste Spieler. Jeder hat zwei unterschiedliche Aktionen hintereinander, zum Beispiel eine Straße bauen und Truppen rekrutieren. Pro Runde darf jeder einmal ziehen oder angreifen und höchstens eine Bauaktion ausführen. Dorfgründung, Siedlungsausbau, Gebäudebau und Magierturmausbau teilen sich die Bauaktion. Der Straßenbau zählt separat. Dazu kommt ein kostenloser Handel pro Zug. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
+- **Straßen** — Jede Straße kostet 1 Holz, 1 Stein und eine Aktion. Fremde Straßen oder Siedlungen sperren den gemeinsamen Eckpunkt für deine Straße. Damit könnt ihr einander den Weg abschneiden. Das gilt auch für beide kostenlosen Startstraßen.
+- **Ruhmessieg** — Der Sieg wird am Ende jeder Runde geprüft. Solo genügt es, das Ruhmziel zu erreichen (Standard 24). Im Mehrspielermodus muss dein Reich außerdem allein führen.
+- **Militärsieg** — Ruhm und Herrschaftspunkte zählen zusammen. Wer am Rundenende mehr als die Hälfte aller Hauptstädte kontrolliert, erhält 2 Herrschaftspunkte. Bei Verlust der Mehrheit verfallen sie sofort. Erreicht die Summe das eingestellte Ziel, hat der Militärsieg Vorrang. Bei einem Ziel von 24 reichen mit 22 Ruhm schon die ersten 2 Herrschaftspunkte. Mit 18 Ruhm brauchst du 6 Herrschaftspunkte. Solo gibt es keine Herrschaftspunkte.
+- **Rangboni** — Die alleinige Führung in einer Kategorie bringt je 2 Ruhm. Dafür brauchst du mindestens 4 Abschnitte in deiner längsten durchgehenden Straße, 100 Truppenstärke ohne Helden und Boni oder 6 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Am Abzweig zählt der längste Weg. Schleifen sind erlaubt, jede Kante zählt einmal. Eine fremde Siedlung unterbricht den Weg. Die Übersicht zeigt die Gesamtzahl der Straßen und die längste Strecke getrennt. Solo sind Rangboni nur aktiv, wenn du sie vor dem Start einschaltest.
 
 ## Völker und Startvorräte
 

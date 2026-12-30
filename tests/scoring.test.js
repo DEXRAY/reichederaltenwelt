@@ -1,0 +1,176 @@
+// Glory, dominion, rankings and victory (src/game/scoring.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const W = require('../src/game/game.js');
+const { high, game, play, pass, settlement } = require('./helpers.js');
+
+test('a lone hero can besiege in round one, and a majority earns points until the chosen target', () => {
+  const g = game(2, 5),
+    [p, other] = g.players;
+  p.pos = g.vertices[other.home].cells[0];
+  p.army.fill(0);
+  p.effects.boost = 100;
+  assert.deepEqual(W.sieges(g, p), [other.home]);
+  play(g, { type: 'siege', key: other.home }, high);
+  assert.deepEqual(W.reach(g, p), []);
+  assert.throws(() => play(g, { type: 'move', index: g.cells[p.pos].near[0] }), /bereits genutzt/);
+  assert.equal(W.control(g, p).length, 2);
+  assert.equal(W.scores(g)[0].total, 1);
+  pass(g);
+  pass(g);
+  assert.equal(g.win, null);
+  assert.equal(p.dominion, 2);
+  pass(g);
+  pass(g);
+  assert.equal(p.dominion, 4);
+  assert.equal(g.win.reason, 'Militärsieg');
+  assert.equal(g.win.id, 0);
+  assert.throws(() => W.act(g, { type: 'pass' }));
+});
+
+test('controlling exactly half the capitals never earns dominion or immediate glory', () => {
+  const g = game(4);
+  const [p, other, third] = g.players;
+  g.vertices[other.home].town.control = p.id;
+  for (const player of g.players) pass(g);
+  assert.equal(W.scores(g)[p.id].total, 1);
+  assert.equal(p.dominion, 0);
+  g.vertices[third.home].town.control = p.id;
+  for (const player of g.players) pass(g);
+  assert.equal(p.dominion, 2);
+  assert.equal(W.restore(structuredClone(g)).players[p.id].dominion, 2);
+});
+
+test('liberation immediately cancels dominion, even before the next scoring', () => {
+  const g = game(),
+    [p, other] = g.players;
+  g.vertices[other.home].town.control = p.id;
+  pass(g);
+  pass(g);
+  assert.equal(p.dominion, 2);
+  pass(g);
+  other.army[2] = 4;
+  play(g, { type: 'siege', key: other.home }, high);
+  assert.equal(p.dominion, 0);
+  assert.equal(g.round, 2);
+});
+
+test('solo play awards no ranking bonuses or capital victory and checks glory at round end', () => {
+  const g = game(1, 2);
+  const [p] = g.players;
+  assert.equal(W.scores(g)[0].total, 1);
+  g.target = 3;
+  settlement(g, p);
+  play(g, { type: 'upgrade', key: p.home });
+  assert.equal(g.win, null);
+  pass(g);
+  assert.equal(p.dominion, 0);
+  assert.equal(g.win.reason, 'Ruhmessieg');
+  assert.equal(g.win.id, 0);
+  assert.equal(g.round, 1);
+});
+
+test('optional solo rankings match an unchanged opponent and count towards victory', () => {
+  const solo = game(1, 7, true);
+  const multiplayer = game(2, 7);
+  for (const g of [solo, multiplayer]) {
+    const [p] = g.players;
+    assert.equal(W.scores(g)[0].total, 1);
+    play(g, { type: 'road', edges: [W.roads(g, p)[0]] });
+    assert.equal(W.scores(g)[0].parts['Längste Straße'], 0);
+    for (let i = 1; i < 4; i++) g.roads[W.roads(g, p)[0]].owner = p.id;
+    assert.equal(W.scores(g)[0].parts['Längste Straße'], 2);
+    p.xp = 6;
+    assert.equal(W.scores(g)[0].parts['Erfahrenster Held'], 2);
+    p.army = [8, 0, 0, 0];
+    p.bag.food = 6;
+    assert.equal(W.scores(g)[0].total, 7);
+    p.army[0]--;
+    assert.equal(W.scores(g)[0].parts['Stärkste Armee'], 0);
+  }
+  assert.deepEqual(W.scores(solo)[0], W.scores(multiplayer)[0]);
+  const restored = W.restore(JSON.parse(JSON.stringify(solo)));
+  play(restored, { type: 'recruit', counts: [1, 0, 0, 0] });
+  assert.equal(restored.win.reason, 'Ruhmessieg');
+});
+
+test('custom glory targets survive saves and still require an outright lead', () => {
+  const g = W.restore(JSON.parse(JSON.stringify(game(2, 20))));
+  g.players[0].honors.Lebensbaum = 14;
+  pass(g);
+  pass(g);
+  assert.equal(g.win, null);
+  for (const p of g.players) p.honors.Lebensbaum = 19;
+  pass(g);
+  pass(g);
+  assert.equal(g.win, null);
+  g.players[1].honors.Lebensbaum++;
+  pass(g);
+  pass(g);
+  assert.equal(g.win.id, 1);
+});
+
+test('glory targets must be positive integers', () => {
+  for (const target of [0, -1, 1.5, NaN, Infinity]) assert.throws(() => game(1, target), /Ruhmziel/);
+});
+
+test('24 glory wins only at the end of a round with a sole leader', () => {
+  const g = game();
+  assert.equal(g.target, 24);
+  for (const p of g.players) p.honors.Lebensbaum = 22;
+  for (const p of g.players) settlement(g, p);
+  pass(g);
+  pass(g);
+  assert.equal(g.win, null);
+  play(g, { type: 'upgrade', key: g.players[0].home });
+  assert.equal(g.win, null);
+  pass(g);
+  pass(g);
+  assert.equal(g.win.reason, 'Ruhmessieg');
+  assert.equal(g.win.id, 0);
+});
+
+test('every mode can end after the first round once its victory condition is met', () => {
+  for (let n = 1; n <= 6; n++) {
+    const g = game(n, 1);
+    for (const k of g.homes) g.vertices[k].town.control = 0;
+    for (let i = 0; i < n; i++) pass(g);
+    assert.equal(g.round, 1);
+    assert.equal(g.win.reason, n === 1 ? 'Ruhmessieg' : 'Militärsieg');
+  }
+});
+
+test('each people earns up to three points for its own path', () => {
+  const g = game(5);
+  const [human, elf, dwarf, orc, shadow] = g.players;
+  for (const p of g.players) assert.equal(W.racialGlory(g, p), 0);
+  g.vertices[human.home].town.level = 2;
+  for (const level of [3, 2, 2, 3]) settlement(g, human, level);
+  const elfCells = new Set();
+  for (const [key, v] of Object.entries(g.vertices)) {
+    if (
+      v.town ||
+      v.cells.length < 3 ||
+      v.cells.some((i) => elfCells.has(i) || g.cells[i].points.some((k) => g.vertices[k].town))
+    )
+      continue;
+    v.town = { owner: elf.id, level: 1, build: [] };
+    for (const i of v.cells) elfCells.add(i);
+    if (elfCells.size === 6) break;
+  }
+  assert.equal(elfCells.size, 6);
+  [...elfCells].forEach((i, j) =>
+    Object.assign(g.cells[i], { roll: 6, type: ['wood', 'stone', 'food', 'ore', 'gold', 'mana'][j] }),
+  );
+  dwarf.tech = { war: 3, economy: 3, magic: 3 };
+  orc.honors = { 'Ruine I': 5, 'Ruine II': 4, 'Ruine III': 2 };
+  Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 3 });
+  const scores = W.scores(g);
+  for (const p of g.players) assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], 3);
+  assert.equal(scores[2].total, 13);
+  assert.equal(scores[4].total, 8);
+  orc.honors['Ruine IV'] = 2;
+  assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
+  delete orc.honors['Ruine I'];
+  assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
+});
