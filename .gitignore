@@ -1,0 +1,4 @@
+# Generated offline copy, test caches and local development tools
+/Reiche-der-Alten-Welt.html
+__pycache__/
+node_modules/

@@ -1,0 +1,178 @@
+// Recruitment, unit power, upkeep and losses. Army arrays follow the order of units.
+const GameArmy = (() => {
+  'use strict';
+  const { monsterThemes, towns } = typeof module === 'undefined' ? GameMap : require('./map.js');
+  const { races, sum, trainingBonus } = typeof module === 'undefined' ? GameRules : require('./rules.js');
+  const { buildingCounts, buildings, towerLevel } =
+    typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
+
+  // The equipment budget determines base power, regardless of the mana color.
+  const value = { wood: 10, ore: 16, gold: 14, mana: 14 };
+  const units = [
+    { name: 'Miliz', cost: { gold: 1 }, training: 'barracks', base: 1 },
+    {
+      name: 'Bogenschütze',
+      cost: { wood: 1, gold: 1 },
+      beats: [0],
+      counter: 13,
+      training: 'range',
+      requires: ['barracks'],
+    },
+    {
+      name: 'Ritter',
+      cost: { gold: 3, ore: 1 },
+      beats: [0, 1],
+      counter: 30,
+      training: 'stable',
+      requires: ['barracks', 'forge'],
+      city: true,
+    },
+    {
+      name: 'Kampfmagier',
+      cost: { gold: 2, mana: 1 },
+      training: 'tower',
+      requires: ['barracks'],
+      city: true,
+    },
+  ].map((u) => ({ ...u, strength: Object.entries(u.cost).reduce((n, [k, q]) => n + value[k] * q, 0) }));
+  const archerDefense = 10;
+  const mageSiege = 20;
+
+  // Only the dragon uses the last slot. It cannot be recruited or countered as a regular unit.
+  const combatUnits = [...units, { name: 'Drache', strength: 554 }];
+  const strongestFirst = units.map((_, i) => i).sort((a, b) => units[b].strength - units[a].strength);
+  const weakestFirst = [...strongestFirst].reverse();
+
+  function unitName(side, index) {
+    if (side?.theme) return monsterThemes[side.theme].units[index];
+    if (index === 3 && side?.race != null) return races[side.race].mage;
+    return combatUnits[index].name;
+  }
+
+  // One training site sets the batch size. Other requirements unlock the unit once per realm.
+  function recruitment(g, p) {
+    const counts = buildingCounts(g, p);
+    const owned = towns(g, p);
+    const city = owned.some((key) => g.vertices[key].town.level >= 2);
+    return units.map((unit) => {
+      const requirements = [...(unit.requires || [])];
+      if (!unit.base && unit.training !== 'tower') requirements.push(unit.training);
+      const missing = requirements.filter((id) => !counts[id]).map((id) => buildings[id].name);
+      if (unit.city && !city) missing.push('Stadt');
+      if (unit.city && owned.length < 2) missing.push('2 eigene Siedlungen');
+      const trained =
+        unit.training === 'tower'
+          ? owned.filter((k) => towerLevel(g.vertices[k].town) >= 2).length
+          : counts[unit.training];
+      if (unit.training === 'tower' && !trained) missing.push('Magierturm II');
+      const limit = missing.length ? 0 : (unit.base || 0) + trained;
+      return { limit, missing };
+    });
+  }
+  const recruitCost = (p, index, count = 1) =>
+    Object.fromEntries(
+      Object.entries(units[index].cost).map(([k, n]) => [k === 'mana' ? races[p.race].mana : k, n * count]),
+    );
+  // Preview and execution use the same total price and one Orc bonus per action.
+  function recruitPlan(p, counts) {
+    const cost = {};
+    const army = [...p.army];
+    let total = 0;
+    for (const i of units.keys()) {
+      const n = counts[i];
+      if (!n) continue;
+      total += n;
+      army[i] += n;
+      for (const [key, price] of Object.entries(recruitCost(p, i, n))) {
+        cost[key] = (cost[key] || 0) + price;
+      }
+    }
+    if (total && p.race === 3) army[0]++;
+    return { cost, army, total };
+  }
+  const level = (p) => Math.min(10, 1 + Math.floor(p.xp / 3));
+  const size = (p) => sum(p.army);
+  const troopPower = (p) => sum(p.army.map((n, i) => n * combatUnits[i].strength));
+  const trainingPower = (p) => (p.tech?.war >= 1 ? trainingBonus * size(p) : 0);
+  // Everything the hero contributes without any troops.
+  const heroParts = (p) =>
+    [
+      ['Stufe ' + level(p), level(p) * 10],
+      [races[p.race].name, races[p.race].power],
+      ['Flammenschwert', p.effects.boost],
+      ['Fluch', -p.effects.curse],
+    ].filter(([, n]) => n);
+  const moraleLoss = (p, power) => Math.round(power * (p.moralePenalty || 0));
+  const armyPower = (p) => {
+    const power = troopPower(p) + trainingPower(p);
+    return power - moraleLoss(p, power);
+  };
+  const strength = (p) => Math.max(0, sum(heroParts(p).map(([, n]) => n)) + armyPower(p));
+  const heroPower = (p) => strength(p) - armyPower(p);
+
+  function supply(p) {
+    const total = Math.ceil((size(p) + p.army[2] + p.army[3]) / 3);
+    return p.tech.war >= 2 ? Math.ceil((total * 2) / 3) : total;
+  }
+  function upkeep(p) {
+    const total = supply(p);
+    return { gold: Math.ceil(total / 2), food: Math.floor(total / 2) };
+  }
+  function upkeepStatus(p) {
+    const { gold, food } = upkeep(p);
+    const missingGold = Math.max(0, gold - p.bag.gold);
+    const missingFood = Math.max(0, food - p.bag.food);
+    return { gold, food, missingGold, missingFood, penalty: gold ? missingGold / (2 * gold) : 0 };
+  }
+  const shortage = (p) => upkeepStatus(p).missingFood;
+  const moraleText = (penalty) =>
+    'Moral −' + String(Math.round(penalty * 1000) / 10).replace('.', ',') + ' %';
+
+  function lossesByType(army, n) {
+    const lost = army.map(() => 0);
+    for (const i of weakestFirst) {
+      lost[i] = Math.min(n, army[i]);
+      n -= lost[i];
+    }
+    return lost;
+  }
+  function casualties(p, n) {
+    const lost = lossesByType(p.army, n);
+    p.army = p.army.map((count, i) => count - lost[i]);
+    return sum(lost);
+  }
+
+  const armyText = (army, side) =>
+    army
+      .map((n, i) => (n ? n + ' × ' + unitName(side, i) : ''))
+      .filter(Boolean)
+      .join(', ') || 'keine';
+
+  return {
+    upkeep,
+    size,
+    troopPower,
+    units,
+    heroPower,
+    archerDefense,
+    mageSiege,
+    trainingPower,
+    moraleLoss,
+    moraleText,
+    lossesByType,
+    armyText,
+    casualties,
+    strongestFirst,
+    unitName,
+    upkeepStatus,
+    recruitment,
+    recruitPlan,
+    shortage,
+    recruitCost,
+    level,
+    strength,
+    heroParts,
+    supply,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = GameArmy;

@@ -1,0 +1,340 @@
+// Map generation, connected fields, roads, legal sites and hero movement.
+const GameMap = (() => {
+  'use strict';
+  const { shuffle, sum, check, goods, fieldYield, actionUsed } =
+    typeof module === 'undefined' ? GameRules : require('./rules.js');
+
+  const mapRadius = 5;
+
+  const monsterThemes = {
+    undead: {
+      name: 'Untote',
+      units: ['Skelett', 'Knochenschütze', 'Todesritter', 'Nekromant'],
+    },
+    goblins: {
+      name: 'Goblins',
+      units: ['Goblinplünderer', 'Giftpfeilschütze', 'Wolfsreiter', 'Höhlenschamane'],
+    },
+    bandits: {
+      name: 'Räuber',
+      units: ['Wegelagerer', 'Wildschütz', 'Raubritter', 'Bannbrecher'],
+    },
+  };
+  const monsterBonus = { hero: 10, mage: 10 };
+
+  const expeditions = {
+    1: { name: 'Ruine I', count: 5, rolls: [3, 11], army: [3, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
+    2: { name: 'Ruine II', count: 4, rolls: [4, 10], army: [6, 2, 0, 0], xp: 4, fame: 1, gold: 3 },
+    3: { name: 'Ruine III', count: 3, rolls: [5, 9], army: [3, 6, 1, 0], xp: 7, fame: 2, gold: 4 },
+    4: { name: 'Ruine IV', count: 2, rolls: [6, 8], army: [2, 2, 5, 1], xp: 9, fame: 2, gold: 5 },
+    dragon: { name: 'Drachenhort', count: 1, army: [0, 0, 0, 0, 1], xp: 10, fame: 4, gold: 5 },
+  };
+  const ruinRanks = [1, 2, 3, 4];
+  const terrainCounts = {
+    wood: 15,
+    stone: 13,
+    food: 15,
+    ore: 11,
+    gold: 7,
+    mana: 15,
+    ruin: ruinRanks.reduce((n, rank) => n + expeditions[rank].count, 0),
+    dragon: expeditions.dragon.count,
+  };
+  function encounter(c) {
+    if (!c || c.cleared || !['ruin', 'dragon'].includes(c.type)) return null;
+    const rank = c.type === 'dragon' ? 'dragon' : c.rank || 1;
+    const site = expeditions[rank];
+    const theme = c.type === 'dragon' ? null : Object.hasOwn(monsterThemes, c.theme) ? c.theme : 'undead';
+    const title = theme ? site.name + ' · ' + monsterThemes[theme].name : site.name;
+    return {
+      ...site,
+      title,
+      rank,
+      theme,
+      kind: theme ? 'Monster' : 'Drache',
+      army: theme && c.guards ? c.guards : site.army,
+    };
+  }
+  // Hex coordinates use x = 2q + r and y = 3r.
+  function distance(a, b) {
+    const rows = Math.abs(a.y - b.y) / 3;
+    return Math.max(rows, (Math.abs(a.x - b.x) + rows) / 2);
+  }
+  // Try each starting tile, then always pick the most distant tile from the group.
+  // Keep the group with the widest minimum gap. Shuffle order breaks ties.
+  function spread(tiles, count) {
+    let best,
+      gap = -1;
+    for (const first of tiles) {
+      const group = [first];
+      let minimum = Infinity;
+      while (group.length < count) {
+        let next,
+          farthest = -1;
+        for (const tile of tiles) {
+          const nearest = Math.min(...group.map((c) => distance(c, tile)));
+          if (nearest > farthest) {
+            next = tile;
+            farthest = nearest;
+          }
+        }
+        group.push(next);
+        minimum = Math.min(minimum, farthest);
+      }
+      if (minimum > gap) {
+        best = group;
+        gap = minimum;
+      }
+    }
+    return best;
+  }
+  function rankRuins(cells, random) {
+    const ruins = shuffle(
+      cells.filter((c) => c.type === 'ruin'),
+      random,
+    );
+    for (const rank of ruinRanks) {
+      const remaining = ruins.filter((c) => !c.rank);
+      for (const tile of spread(remaining, expeditions[rank].count)) tile.rank = rank;
+    }
+    // Start at an outer ruin and group its nearest neighbors, independently of rank.
+    const themes = shuffle(Object.keys(monsterThemes), random);
+    for (const [i, theme] of themes.entries()) {
+      const count = Math.ceil(ruins.length / (themes.length - i));
+      const total = (a) => sum(ruins.map((b) => distance(a, b)));
+      const center = ruins.reduce((a, b) => (total(a) >= total(b) ? a : b));
+      ruins.sort((a, b) => distance(center, a) - distance(center, b));
+      for (const c of ruins.splice(0, count)) c.theme = theme;
+    }
+  }
+
+  // Coordinates use half a hex width horizontally and a quarter height vertically.
+  // Three adjoining tiles thus share exactly the same vertex with integer keys.
+  function map(count, random = Math.random) {
+    const cells = [],
+      vertices = {},
+      roads = {};
+    const corners = [
+      [0, -2],
+      [1, -1],
+      [1, 1],
+      [0, 2],
+      [-1, 1],
+      [-1, -1],
+    ];
+    for (let r = -mapRadius; r <= mapRadius; r++)
+      for (let q = -mapRadius; q <= mapRadius; q++) {
+        if (Math.abs(r + q) > mapRadius) continue;
+        const x = 2 * q + r,
+          y = 3 * r,
+          id = cells.length;
+        const points = corners.map(([dx, dy]) => {
+          const key = [x + dx, y + dy].join(',');
+          vertices[key] ??= { x: x + dx, y: y + dy, cells: [], roads: [] };
+          vertices[key].cells.push(id);
+          return key;
+        });
+        points.forEach((a, i) => {
+          const b = points[(i + 1) % 6],
+            edge = [a, b].sort().join('/');
+          if (!roads[edge]) {
+            roads[edge] = { ends: [a, b] };
+            vertices[a].roads.push(edge);
+            vertices[b].roads.push(edge);
+          }
+        });
+        cells.push({ id, x, y, points, near: [] });
+      }
+    for (const c of cells) {
+      c.near = [...new Set(c.points.flatMap((k) => vertices[k].cells))].filter((i) => i !== c.id);
+    }
+    check(Number.isInteger(count) && count >= 1 && count <= 6);
+    // Fixed terrain deck. All sites, including the dragon, move when the map is shuffled.
+    const pool = shuffle(
+      Object.entries(terrainCounts).flatMap(([k, n]) => Array(n).fill(k)),
+      random,
+    );
+    const producing = [];
+    for (const cell of cells) {
+      cell.type = pool.pop();
+      if (cell.type in goods || cell.type === 'mana') producing.push(cell);
+    }
+    // Four copies of each extreme. Distribute the other rolls as evenly as possible.
+    const common = [3, 4, 5, 6, 8, 9, 10, 11];
+    const numbers = [2, 2, 2, 2, 12, 12, 12, 12];
+    while (numbers.length < producing.length)
+      numbers.push(...shuffle([...common], random).slice(0, producing.length - numbers.length));
+    shuffle(numbers, random);
+    for (const cell of producing) cell.roll = numbers.pop();
+    rankRuins(cells, random);
+    return { cells, vertices, roads, homes: Array(count).fill(null) };
+  }
+
+  const towns = (g, p) => Object.keys(g.vertices).filter((k) => g.vertices[k].town?.owner === p.id);
+
+  const control = (g, p) => g.homes.filter((k) => k && g.vertices[k].town.control === p.id);
+
+  // Occupation affects production rolls only. The field stays connected for buildings and expansion.
+  function fieldBlocker(g, p, id) {
+    return g.players.find((other) => other.id !== p.id && other.pos === id);
+  }
+  // The keys identify distinct fields for exploration. Values sum the yield of all adjacent settlements.
+  function productiveFields(g, p) {
+    const fields = new Map();
+    for (const key of towns(g, p)) {
+      const v = g.vertices[key];
+      for (const id of v.cells) {
+        if (g.cells[id].roll) fields.set(id, (fields.get(id) || 0) + fieldYield[v.town.level]);
+      }
+    }
+    return fields;
+  }
+  function fieldTypes(g, p) {
+    return new Set([...productiveFields(g, p).keys()].map((id) => g.cells[id].type));
+  }
+  function foreignRoad(g, key, p) {
+    return g.vertices[key].roads.some((e) => g.roads[e].owner !== undefined && g.roads[e].owner !== p.id);
+  }
+  // Check both ends, including the end we are building towards. Also used for free start roads.
+  function roadClear(g, edge, p) {
+    const road = g.roads[edge];
+    return (
+      Object.hasOwn(g.roads, edge) &&
+      road.owner === undefined &&
+      road.ends.every((k) => {
+        const town = g.vertices[k].town;
+        return (!town || town.owner === p.id) && !foreignRoad(g, k, p);
+      })
+    );
+  }
+  function roads(g, p) {
+    const connected = (k) => {
+      const v = g.vertices[k];
+      return v.town ? v.town.owner === p.id : v.roads.some((e) => g.roads[e].owner === p.id);
+    };
+    return Object.keys(g.roads).filter((e) => g.roads[e].ends.some(connected) && roadClear(g, e, p));
+  }
+  // The distance counts every map edge, including unbuilt edges and other realms' roads.
+  function neighbors(g, key) {
+    return g.vertices[key].roads.map((edge) => {
+      const [a, b] = g.roads[edge].ends;
+      return a === key ? b : a;
+    });
+  }
+  // Planning a road may look ahead to unconnected sites. A real foundation always needs a road.
+  function villageProblem(g, key, p, needsRoad = true) {
+    if (typeof key !== 'string' || !Object.hasOwn(g.vertices, key)) return 'Ungültiger Bauplatz.';
+    const vertex = g.vertices[key];
+    if (vertex.town) return 'Dieser Bauplatz ist bereits besetzt.';
+    if (p && foreignRoad(g, key, p)) return 'Eine fremde Straße blockiert diesen Bauplatz.';
+    if (p && needsRoad && !vertex.roads.some((edge) => g.roads[edge].owner === p.id))
+      return 'Hier fehlt der Anschluss an dein Straßennetz.';
+    const adjacent = neighbors(g, key);
+    if (adjacent.some((k) => g.vertices[k].town))
+      return 'Zu nah an einer Siedlung. Halte mindestens zwei Straßen Abstand.';
+    // Three towns on the spokes of a Y are pairwise two edges apart but share the same junction.
+    if (adjacent.some((mid) => neighbors(g, mid).filter((k) => g.vertices[k].town).length >= 2))
+      return 'An dieser Kreuzung stehen bereits zwei Siedlungen. Wähle einen anderen Bauplatz.';
+    return '';
+  }
+  function sites(g, p) {
+    return Object.keys(g.vertices).filter((key) => !villageProblem(g, key, p));
+  }
+  function startRoads(g, key) {
+    return g.vertices[key].roads.filter((e) => roadClear(g, e, g.players[g.active]));
+  }
+  function startTypes(g, key) {
+    return g.vertices[key].cells.filter((i) => g.cells[i].roll).map((i) => g.cells[i].type);
+  }
+  function startProblem(g, key) {
+    const p = g.players[g.active];
+    const problem = villageProblem(g, key, p, false);
+    if (problem) return problem;
+    if (p.home && !startTypes(g, p.home).length && !startTypes(g, key).length)
+      return 'Mindestens eines deiner Startdörfer braucht ein angrenzendes Produktionsfeld.';
+    return '';
+  }
+  function startSites(g) {
+    return Object.keys(g.vertices).filter((k) => !startProblem(g, k) && startRoads(g, k).length);
+  }
+
+  function pioneer(g, p, key, fields = productiveFields(g, p)) {
+    const fresh = g.vertices[key].cells.filter((i) => g.cells[i].roll && !fields.has(i));
+    return { fresh, wood: Number(fresh.length >= 2), extra: fresh.length === 3 };
+  }
+  const speed = (p) => 2 + Number(p.race === 1) + p.effects.speed + (p.tech.magic >= 2 ? 2 : 0);
+
+  function actionType(g, cmd) {
+    if (cmd.type === 'tower') return 'building';
+    if (cmd.type === 'siege') return 'attack';
+    if (
+      cmd.type === 'move' &&
+      (encounter(g.cells[cmd.index]) || g.players.some((o) => o.pos === cmd.index && o.id !== g.active))
+    )
+      return 'attack';
+    return cmd.type;
+  }
+
+  function reach(g, p) {
+    if (p.pos == null || p.effects.roots || actionUsed(p, 'move')) return [];
+    const queue = [p.pos],
+      costs = { [p.pos]: 0 };
+    while (queue.length) {
+      const id = queue.shift();
+      for (const i of g.cells[id].near) {
+        const dest = g.cells[i],
+          next = costs[id] + (dest.type === 'ore' && p.race !== 2 ? 2 : 1);
+        if (next > speed(p) || next >= (costs[i] ?? Infinity)) continue;
+        costs[i] = next;
+        if (!g.players.some((other) => other.pos === i) && !encounter(dest)) queue.push(i);
+      }
+    }
+    return Object.keys(costs)
+      .map(Number)
+      .filter((i) => i !== p.pos || !!encounter(g.cells[i]));
+  }
+  function sieges(g, p) {
+    if (p.effects.roots || actionUsed(p, 'move')) return [];
+    return g.homes.filter((k) => g.vertices[k].town.control !== p.id && g.vertices[k].cells.includes(p.pos));
+  }
+
+  function retreat(g, other) {
+    // Retreat to the nearest free tile to the hero's own capital.
+    const v = g.vertices[other.home];
+    const dist = (c) => (c.x - v.x) ** 2 * 3 + (c.y - v.y) ** 2;
+    other.pos = g.cells
+      .filter((c) => !encounter(c) && !g.players.some((o) => o.pos === c.id))
+      .sort((a, b) => dist(a) - dist(b))[0].id;
+  }
+
+  return {
+    towns,
+    monsterThemes,
+    fieldTypes,
+    productiveFields,
+    fieldBlocker,
+    ruinRanks,
+    expeditions,
+    monsterBonus,
+    retreat,
+    control,
+    encounter,
+    reach,
+    map,
+    startProblem,
+    startRoads,
+    startTypes,
+    actionType,
+    roadClear,
+    roads,
+    villageProblem,
+    pioneer,
+    sieges,
+    terrainCounts,
+    distance,
+    sites,
+    startSites,
+    speed,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = GameMap;

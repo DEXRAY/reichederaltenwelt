@@ -28,8 +28,8 @@ def local_site():
     index = (ROOT / "index.html").read_bytes()
     public = {
         "/" + path.relative_to(ROOT).as_posix(): path
-        for pattern in ("*.js", "style.css", "assets/*", "vendor/*")
-        for path in ROOT.glob(pattern)
+        for pattern in ("src/**/*.js", "styles/*.css", "assets/**/*", "vendor/*.js")
+        for path in ROOT.glob(pattern) if path.is_file()
     }
     fixture = subprocess.check_output(["node", "scripts/export.js"], cwd=ROOT)
     ice = html.escape(json.dumps(json.loads(os.getenv("PEER_ICE", "[]"))))

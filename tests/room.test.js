@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const W = require('../game.js');
-const Room = require('../room.js');
+const { rng } = require('../scripts/random.js');
+const W = require('../src/game/game.js');
+const Room = require('../src/multiplayer/room.js');
 
 const version = W.version,
   session = '9'.repeat(32);
@@ -19,7 +20,7 @@ const packet = (room, token, body) => ({
 });
 const join = (room, token) => Room.join(room, { version, session, token });
 function request(room, token, body, connected = new Set([guest])) {
-  Room.dispatch(room, token, packet(room, token, body), connected, require('../scripts/balance.js').rng(71));
+  Room.dispatch(room, token, packet(room, token, body), connected, rng(71));
   return room.members.find((m) => m.token === token).receipt;
 }
 function play(room, token, body) {
@@ -28,10 +29,10 @@ function play(room, token, body) {
   return result;
 }
 function found(room) {
-  const random = require('../scripts/balance.js').rng(31);
+  const random = rng(31);
   while (room.game.setup) {
     if (Room.playComputer(room, random)) continue;
-    const cmd = require('../computer.js').placement(room.game, random);
+    const cmd = require('../src/ai/evaluation.js').placement(room.game, random);
     play(room, room.members[room.game.active].token, { kind: 'act', cmd });
   }
 }
@@ -338,7 +339,7 @@ test('only the host manages computer seats in the lobby, up to six seats in tota
 
 test('computer moves interleave with network players, survive host reload and wait for every human', () => {
   let room = Room.create('0049', session, 24);
-  const random = require('../scripts/balance.js').rng(98);
+  const random = rng(98);
   play(room, null, { kind: 'computer', race: 2, computer: 'easy' });
   join(room, guest);
   play(room, null, { kind: 'computer', race: 3, computer: 'hard' });

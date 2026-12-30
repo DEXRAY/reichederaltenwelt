@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const W = require('../game.js');
+const W = require('../src/game/game.js');
 
 const low = () => 0;
 const high = () => 0.999;
@@ -77,12 +77,12 @@ test('two different actions per turn, then pass the seat, including at the round
       const p = g.players[i % n];
       assert.equal(g.active, p.id);
       assert.equal(p.ap, 2);
-      W.act(g, { type: 'recruit', index: 0, count: 1 });
+      W.act(g, { type: 'recruit', counts: [1, 0, 0, 0] });
       assert.equal(g.handoff, null);
       assert.equal(g.active, p.id);
       assert.equal(p.ap, 1);
       const before = structuredClone(g);
-      assert.throws(() => W.act(g, { type: 'recruit', index: 1, count: 1 }), /bereits/);
+      assert.throws(() => W.act(g, { type: 'recruit', counts: [0, 1, 0, 0] }), /bereits/);
       assert.deepEqual(g, before);
       W.act(g, { type: 'road', edges: [W.roads(g, p)[0]] }, low);
       assert.equal(g.active, (i + 1) % n);
@@ -221,8 +221,8 @@ test('building capacity is one, two or four by settlement tier and enforced befo
 test('market uses the real rate, peer exchanges are atomic, either is free once per seat', () => {
   const g = game(),
     [a, b] = g.players;
-  const swap = { type: 'trade', partner: 'market', give: 'wood', take: 'gold' };
-  assert.throws(() => play(g, { ...swap, amount: 0, receive: 99 }));
+  const swap = { type: 'trade', partner: 'market', exchanges: [{ give: 'wood', take: 'gold' }] };
+  assert.throws(() => play(g, { ...swap, exchanges: [{ ...swap.exchanges[0], amount: 0, receive: 99 }] }));
   play(g, swap);
   assert.equal(a.bag.wood, 0);
   assert.equal(a.bag.gold, 4);
@@ -272,10 +272,14 @@ test('market capacity and price scale with owned markets, even for humans with b
     t.build = Array(count).fill('market');
     g.vertices[b.home].town.build.push('market');
     p.bag.wood = 30;
-    const cmd = { type: 'trade', partner: 'market', give: 'wood', take: 'stone', receive: capacity };
+    const cmd = {
+      type: 'trade',
+      partner: 'market',
+      exchanges: [{ give: 'wood', take: 'stone', receive: capacity }],
+    };
     const before = structuredClone(g);
     for (const override of [{ amount: 1 }, { receive: capacity + 1 }, { receive: 0 }, { receive: 1.5 }])
-      assert.throws(() => play(g, { ...cmd, ...override }));
+      assert.throws(() => play(g, { ...cmd, exchanges: [{ ...cmd.exchanges[0], ...override }] }));
     assert.deepEqual(g, before);
     play(g, cmd);
     assert.equal(p.bag.wood, 30 - price * capacity);
@@ -458,7 +462,8 @@ test('recruitment unlocks by type and tier and charges the chosen batch atomical
   const g = game(),
     [p, b] = g.players;
   const home = g.vertices[p.home].town;
-  const recruit = (index, count) => play(g, { type: 'recruit', index, count });
+  const recruit = (index, count) =>
+    play(g, { type: 'recruit', counts: W.units.map((_, i) => (i === index ? count : 0)) });
   const limits = () => W.recruitment(g, p).map((u) => u.limit);
   g.vertices[b.home].town.build.push('barracks', 'tower');
   assert.deepEqual(limits(), [1, 0, 0, 0]);
@@ -561,7 +566,7 @@ test('training capacity is not capped at three and requires payment for every so
   t.level = 2;
   t.build = Array(4).fill('range');
   settlement(g, p, 1, ['barracks']);
-  const cmd = { type: 'recruit', index: 1, count: 4 };
+  const cmd = { type: 'recruit', counts: [0, 4, 0, 0] };
   const before = structuredClone(g);
   assert.throws(() => play(g, cmd), /Vorräte/);
   assert.deepEqual(g, before);
@@ -1236,7 +1241,7 @@ test('optional solo rankings match an unchanged opponent and count towards victo
   }
   assert.deepEqual(W.scores(solo)[0], W.scores(multiplayer)[0]);
   const restored = W.restore(JSON.parse(JSON.stringify(solo)));
-  play(restored, { type: 'recruit', index: 0, count: 1 });
+  play(restored, { type: 'recruit', counts: [1, 0, 0, 0] });
   assert.equal(restored.win.reason, 'Ruhmessieg');
 });
 
@@ -1330,7 +1335,7 @@ test('food and pay are assessed together, hunger removes the weakest and morale 
   assert.equal(W.strength(b) - W.heroPower(b), 49);
   pass(g);
   Object.assign(b.bag, { gold: 3, food: 1 });
-  play(g, { type: 'recruit', index: 0, count: 1 });
+  play(g, { type: 'recruit', counts: [1, 0, 0, 0] });
   assert.equal(W.strength(b) - W.heroPower(b), 56);
   pass(g);
   assert.equal(b.moralePenalty, 0);
@@ -1438,7 +1443,7 @@ test('food warning predicts recruitment and trade losses without executing the c
   p.army[0] = 3; // Recruiting the fourth soldier increases upkeep.
   p.bag.food = 0;
   b.army[0] = 4;
-  const recruit = { type: 'recruit', index: 0, count: 1 };
+  const recruit = { type: 'recruit', counts: [1, 0, 0, 0] };
   const before = structuredClone(g);
   const [risk] = W.foodRisks(g, recruit);
   assert.equal(W.shortage(risk), 1);

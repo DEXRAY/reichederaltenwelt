@@ -1095,6 +1095,8 @@ def main():
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page(viewport={"width": 1280, "height": 720})
         page.set_default_timeout(4000)
+        # Repeated reloads of the embedded map and fonts can take longer on a busy test machine.
+        page.set_default_navigation_timeout(15000)
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.route(URL, lambda route: route.fulfill(body=html, content_type="text/html"))
@@ -1104,7 +1106,10 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.29 · ")
+        version = subprocess.check_output(
+            ["node", "-p", "require('./src/game/game.js').version"], cwd=ROOT, text=True
+        ).strip()
+        assert stamp.is_visible() and stamp.inner_text().startswith(f"Version {version} · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

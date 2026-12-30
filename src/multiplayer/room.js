@@ -298,7 +298,7 @@ const Room = ((W, AI) => {
   }
   return { create, join, dispatch, snapshot, checkVersion, intent, nextComputer, playComputer };
 })(
-  typeof module === 'undefined' ? World : require('./game.js'),
-  typeof module === 'undefined' ? Computer : require('./computer.js'),
+  typeof module === 'undefined' ? World : require('../game/game.js'),
+  typeof module === 'undefined' ? Computer : require('../ai/computer.js'),
 );
 if (typeof module !== 'undefined') module.exports = Room;

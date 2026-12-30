@@ -1,0 +1,155 @@
+// Settlement levels, construction requirements and building income.
+const GameBuildings = (() => {
+  'use strict';
+  const { races, costs, tier, terrain } = typeof module === 'undefined' ? GameRules : require('./rules.js');
+  const { towns } = typeof module === 'undefined' ? GameMap : require('./map.js');
+
+  const towerCosts = [
+    { stone: 2, wood: 2, gold: 1 },
+    { stone: 4, ore: 2, gold: 3 },
+    { stone: 4, ore: 4, gold: 4 },
+  ];
+
+  const buildings = {
+    barracks: {
+      name: 'Kaserne',
+      cost: { wood: 2, ore: 1, food: 1 },
+      detail:
+        'Mit Kaserne erhältst du jede dritte Runde 1 Miliz, solange das Heer weniger als 5 Einheiten hat. Erhöht das Limit für Milizen um 1.',
+    },
+    range: {
+      name: 'Schießplatz',
+      requires: ['barracks'],
+      cost: { wood: 3, stone: 1 },
+      detail: 'Mit Kaserne kannst du 1 Bogenschützen je Schießplatz anwerben.',
+    },
+    stable: {
+      name: 'Stall',
+      requires: ['barracks', 'forge'],
+      cost: { wood: 2, food: 3, gold: 1 },
+      detail:
+        'Mit zwei Siedlungen, darunter einer Stadt, Kaserne und Schmiede kannst du 1 Ritter je Stall anwerben.',
+    },
+    tower: {
+      name: 'Magierturm',
+      cost: towerCosts[0],
+      resource: 'mana',
+      detail: 'Schaltet Zauber frei. Ab Turmstufe II mit Kaserne auch Kampfmagier.',
+    },
+    market: { name: 'Marktplatz', cost: { wood: 1, stone: 1, gold: 1 } },
+    mill: { name: 'Sägewerk', cost: { wood: 3, stone: 1 }, resource: 'wood' },
+    quarry: { name: 'Steinbruch', cost: { wood: 2, food: 2 }, resource: 'stone' },
+    farm: { name: 'Bauernhof', cost: { wood: 2, stone: 1 }, resource: 'food' },
+    forge: {
+      name: 'Schmiede',
+      cost: { wood: 2, stone: 3 },
+      resource: 'ore',
+      detail: 'Voraussetzung für Ritter.',
+    },
+    mint: { name: 'Münzprägerei', cost: { stone: 3, ore: 2 }, resource: 'gold' },
+    wall: {
+      name: 'Stadtmauer',
+      cost: { stone: 4 },
+      detail: '+40 bei der Verteidigung der eigenen Hauptstadt.',
+    },
+    tavern: { name: 'Taverne', cost: { wood: 2, food: 3 }, detail: '+1 Erfahrung je Runde.' },
+  };
+  const product = (building, p) => (building.resource === 'mana' ? races[p.race].mana : building.resource);
+
+  function villageCost(g, p) {
+    const owned = towns(g, p).length;
+    return { ...costs[1], ...(owned >= 3 ? { gold: 1 } : {}), ...(owned >= 6 ? { ore: 1 } : {}) };
+  }
+  function buildingCounts(g, p) {
+    const counts = Object.fromEntries(Object.keys(buildings).map((k) => [k, 0]));
+    for (const key of towns(g, p)) {
+      for (const id of g.vertices[key].town.build) counts[id]++;
+    }
+    return counts;
+  }
+  const towerLevel = (town) => (town.build.includes('tower') ? town.tower || 1 : 0);
+  const maxTower = (g, p) => Math.max(0, ...towns(g, p).map((k) => towerLevel(g.vertices[k].town)));
+  function towerPlan(g, p, key) {
+    const town = g.vertices[key].town;
+    const level = towerLevel(town) + 1;
+    if (level === 1 || level > towerCosts.length) return null;
+    const missing = [];
+    if (town.level < level) missing.push(tier[level]);
+    if (towns(g, p).length < level) missing.push(level + ' eigene Siedlungen');
+    return { level, cost: towerCosts[level - 1], missing };
+  }
+  function hasTile(g, key, type) {
+    return g.vertices[key].cells.some((i) => g.cells[i].type === type);
+  }
+  const requiredTerrain = (id) => (id === 'tower' ? undefined : buildings[id].resource);
+  function buildingSite(g, key, id) {
+    const type = requiredTerrain(id);
+    return !type || hasTile(g, key, type);
+  }
+  function buildingProblem(g, key, id) {
+    const town = g.vertices[key].town;
+    const { resource, requires } = buildings[id];
+    if (!buildingSite(g, key, id)) return 'Benötigt angrenzendes Feld · ' + terrain[resource];
+    if (resource && town.build.includes(id)) return 'Bereits in dieser Siedlung vorhanden.';
+    if (requires || id === 'market') {
+      const counts = buildingCounts(g, g.players[town.owner]);
+      if (id === 'market' && counts.market >= 3) return 'Alle drei Marktplätze vorhanden.';
+      const missing = (requires || []).filter((k) => !counts[k]).map((k) => buildings[k].name);
+      if (missing.length) return 'Im Reich fehlt · ' + missing.join(' und ');
+    }
+    return '';
+  }
+  function buildingIncome(g, p, round, onYield) {
+    const income = {};
+    for (const key of towns(g, p)) {
+      const t = g.vertices[key].town;
+      for (const id of new Set(t.build)) {
+        const resource = product(buildings[id], p);
+        if (!resource) continue;
+        if (id === 'tower') {
+          if (round % 2 && towerLevel(t) < 2) continue;
+        } else if (round % 2 || !buildingSite(g, key, id)) continue;
+        onYield?.(buildings[id].name, resource);
+        income[resource] = (income[resource] || 0) + 1;
+      }
+    }
+    return income;
+  }
+
+  const tierPlural = ['', 'Dörfer', 'Städte', 'Metropolen'];
+  function tierCounts(g, p) {
+    const counts = [0, 0, 0, 0];
+    for (const key of towns(g, p)) counts[g.vertices[key].town.level]++;
+    return counts;
+  }
+  // After an upgrade, a realm needs at least as many settlements of every smaller tier.
+  // The upgraded settlement itself no longer counts towards its previous tier.
+  function upgradeProblem(g, p, level) {
+    const counts = tierCounts(g, p);
+    counts[level - 1]--;
+    const goal = counts[level] + 1;
+    const smaller = [2, 1].filter((n) => n < level);
+    if (smaller.every((n) => counts[n] >= goal)) return '';
+    const list = (count) =>
+      smaller.map((n) => count(n) + ' ' + (count(n) === 1 ? tier : tierPlural)[n]).join(' und ');
+    return `Die ${goal}. ${tier[level]} braucht außer diesem Ort mindestens ${list(() => goal)}. Derzeit ${list((n) => counts[n])}.`;
+  }
+
+  return {
+    buildingCounts,
+    buildings,
+    towerLevel,
+    maxTower,
+    buildingIncome,
+    tierPlural,
+    villageCost,
+    upgradeProblem,
+    buildingProblem,
+    towerPlan,
+    requiredTerrain,
+    buildingSite,
+    product,
+    tierCounts,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = GameBuildings;

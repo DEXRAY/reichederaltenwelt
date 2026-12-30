@@ -1,0 +1,191 @@
+// Shared definitions and action limits. The release script reads the version here.
+const GameRules = (() => {
+  'use strict';
+
+  const version = '1.30';
+  const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
+  const target = 24;
+  const dominionGain = 2;
+
+  const goods = { wood: 'Holz', stone: 'Stein', food: 'Nahrung', ore: 'Erz', gold: 'Gold' };
+  const schools = { red: 'Feuer', green: 'Natur', blue: 'Arkan', white: 'Licht', dark: 'Schatten' };
+  const resources = { ...goods, ...schools };
+  const terrain = {
+    wood: 'Wald',
+    stone: 'Hügelland',
+    food: 'Kornfeld',
+    ore: 'Gebirge',
+    gold: 'Goldmine',
+    mana: 'Manaquelle',
+    ruin: 'Ruinen',
+    dragon: 'Drachenhort',
+  };
+  const races = [
+    {
+      name: 'Menschen',
+      mage: 'Sonnenmagier',
+      hero: 'Alrik',
+      role: 'Krieger',
+      mana: 'white',
+      power: 10,
+      bonus: '+10 Kampfkraft. +1 Ruhm für die 2., 3. und 4. Stadt oder Metropole.',
+    },
+    {
+      name: 'Elfen',
+      mage: 'Dornensänger',
+      hero: 'Liora',
+      role: 'Druidin',
+      mana: 'green',
+      power: 0,
+      bonus:
+        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 5 und 6 erschlossenen Feldarten.',
+    },
+    {
+      name: 'Zwerge',
+      mage: 'Runenschmied',
+      hero: 'Borin',
+      role: 'Runenmeister',
+      mana: 'blue',
+      power: 10,
+      bonus:
+        '+10 Kampfkraft. Gebirge kosten 1 Schritt. Mit Gebirge +1 Erz in geraden Runden. +1 Ruhm je Forschungsabschluss.',
+    },
+    {
+      name: 'Orks',
+      mage: 'Glutschamane',
+      hero: 'Urga',
+      role: 'Schamanin',
+      mana: 'red',
+      power: 10,
+      bonus:
+        '+10 Kampfkraft und +1 Miliz je Rekrutierung. +1 Ruhm je erstmals besiegter Ruinenstufe (maximal 3).',
+    },
+    {
+      name: 'Schattenelfen',
+      mage: 'Nachtweber',
+      hero: 'Nerys',
+      role: 'Schattenweberin',
+      mana: 'dark',
+      power: 0,
+      bonus: 'Schattenzauber kosten 1 Mana weniger, mindestens 1. +1 Ruhm je Stufe des höchsten Magierturms.',
+    },
+  ];
+  const startingStock = {
+    wood: 1,
+    stone: 1,
+    food: 1,
+    ore: 1,
+    gold: 1,
+    red: 0,
+    blue: 0,
+    white: 0,
+    green: 0,
+    dark: 0,
+  };
+
+  const trainingBonus = 5;
+
+  const branches = { economy: 'Wirtschaft', war: 'Militär', magic: 'Magie' };
+  const tech = {
+    economy: [
+      ['Handelsgilden', '+1 Gold in geraden Runden mit mindestens einem Feldtreffer'],
+      ['Forstwirtschaft', '+1 Holz bzw. Stein je Runde mit passendem Feldtreffer'],
+      ['Bankwesen', '+1 Gold jede dritte Runde'],
+    ],
+    war: [
+      ['Berufssoldaten', `+${trainingBonus} Kampfkraft je Einheit`],
+      ['Logistik', 'Unterhalt um ein Drittel gesenkt, aufgerundet'],
+      ['Belagerung', '+60 im Angriff auf Hauptstädte'],
+    ],
+    magic: [
+      ['Manaspeicher', '+1 Mana je Runde mit Treffer auf einer Manaquelle'],
+      ['Portale', '+2 Bewegung'],
+      ['Meisterzauber', 'Zauber kosten 1 Mana weniger'],
+    ],
+  };
+
+  const buildingSlots = [0, 1, 2, 4];
+  const fieldYield = [0, 1, 2, 2];
+  const tier = ['', 'Dorf', 'Stadt', 'Metropole'];
+  const roadCost = { wood: 1, stone: 1 };
+  const costs = [
+    null,
+    { wood: 2, stone: 1, food: 2 },
+    { stone: 3, wood: 2, food: 2 },
+    { stone: 4, wood: 4, gold: 3 },
+  ];
+
+  const signed = (n) => (n < 0 ? '−' + -n : '+' + n);
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const die = (random) => 1 + Math.floor(random() * 6);
+  function shuffle(list, random) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const k = Math.floor(random() * (i + 1));
+      [list[k], list[i]] = [list[i], list[k]];
+    }
+    return list;
+  }
+  function check(valid, error = 'Aktion nicht möglich.') {
+    if (!valid) throw new Error(error);
+  }
+
+  const turnDefaults = () => ({
+    ap: 2,
+    done: false,
+    used: [],
+    gains: [],
+    blockedHits: [],
+    activeSpells: [],
+    hits: [],
+    effects: { boost: 0, curse: 0, shield: 0, speed: 0 },
+  });
+
+  const price = (p, branch) => ({ gold: 2 + p.tech[branch], ore: p.tech[branch] });
+
+  function log(g, text) {
+    g.history.unshift({ round: g.round, text });
+    g.history.length = Math.min(100, g.history.length);
+  }
+
+  // Keep the specific action in the turn log, but spend the shared action for the round.
+  function actionGroup(type) {
+    if (['move', 'attack', 'siege'].includes(type)) return 'move';
+    if (['village', 'upgrade', 'building', 'tower'].includes(type)) return 'build';
+    return type;
+  }
+  function actionUsed(p, type) {
+    const group = actionGroup(type);
+    return p.used.some((previous) => actionGroup(previous) === group);
+  }
+
+  return {
+    shuffle,
+    sum,
+    check,
+    goods,
+    fieldYield,
+    actionUsed,
+    races,
+    costs,
+    tier,
+    terrain,
+    trainingBonus,
+    startingStock,
+    resources,
+    log,
+    turnDefaults,
+    die,
+    branches,
+    signed,
+    target,
+    difficulties,
+    version,
+    dominionGain,
+    roadCost,
+    buildingSlots,
+    tech,
+    price,
+    schools,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = GameRules;

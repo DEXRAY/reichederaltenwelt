@@ -1,0 +1,403 @@
+/* Playing table */
+body:not(.setup) .ship,
+body:not(.setup) .route {
+  display: none;
+}
+body:not(.setup) .compass {
+  width: min(10vw, 16vh);
+  opacity: 0.5;
+}
+.toolbar,
+.toolbar nav,
+.season,
+.season span,
+.balance,
+.stat,
+.ap,
+.ap span,
+.identity,
+.side h3,
+.curtain h3,
+.ranking,
+.options {
+  display: flex;
+  align-items: center;
+}
+.toolbar {
+  position: relative;
+  z-index: 1;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #0f2c3d, #091c2a);
+  border-bottom: 1px solid #b09a6b;
+  padding: 0.62em 2.45vw;
+  gap: 12px;
+  box-shadow: 0 6px 24px #06182675;
+}
+.toolbar nav {
+  gap: 9px;
+}
+.season,
+.stock,
+.score,
+.ranking button {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0.2em;
+}
+.season {
+  gap: 1em;
+}
+.season span:first-child {
+  align-items: flex-start;
+  flex-direction: column;
+}
+small {
+  font-size: 0.88em;
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.season span:last-child {
+  gap: 0.28em;
+}
+.die {
+  display: inline-grid;
+  place-items: center;
+  height: 1.7em;
+  min-width: 1.7em;
+  border-radius: 4px;
+  background: linear-gradient(#fff5d5, #e6c992);
+  color: #322417;
+  box-shadow: 0 2px #947353;
+  font-size: 0.96em;
+}
+.stock {
+  flex: 1;
+  container-type: inline-size;
+}
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(8, auto);
+  gap: 0.24em clamp(0.35em, 1.4cqw, 1em);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.stock-value {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.stock-value small {
+  font-size: 0.8em;
+  margin-left: 0.08em;
+}
+@container (min-width: 38em) {
+  .stock-grid {
+    font-size: min(1em, 2.26cqw);
+  }
+}
+@container (max-width: 38em) {
+  .stock-grid {
+    grid-template-columns: repeat(4, auto);
+    width: min(100%, 28em);
+    justify-content: space-between;
+  }
+}
+@container (max-width: 22em) {
+  .stock-grid {
+    font-size: 0.91em;
+    column-gap: 0.1em;
+  }
+  .stock-grid .amount {
+    gap: 0.1em;
+  }
+}
+.balance {
+  gap: 1.05em;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.balance .amount:nth-child(6) {
+  border-left: 1px solid #546876;
+  padding-left: 1em;
+}
+.amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  font-weight: 650;
+  vertical-align: middle;
+}
+.short {
+  color: #ff9786;
+}
+.field {
+  padding: 1.1em 2.7vw;
+  display: grid;
+  grid-template-columns: clamp(340px, 29vw, 420px) 1fr;
+  gap: 1.5vw;
+  max-width: 1800px;
+  margin: auto;
+  align-items: center;
+  min-height: calc(100svh - 73px);
+}
+.side {
+  position: relative;
+  padding: 1.53em;
+  font-size: clamp(16px, 1.28vw, 19px);
+}
+.identity {
+  gap: 0.65em;
+}
+.identity h2 {
+  font-size: 1.24em;
+  overflow-wrap: anywhere;
+}
+.identity .crest {
+  width: 2.65em;
+  height: auto;
+}
+.score {
+  gap: 0.35em;
+  color: var(--gold);
+  margin-left: auto;
+  font-size: 1.15em;
+}
+.ap {
+  margin: 0.85em 0;
+  gap: 0.85em;
+}
+.ap span {
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: end;
+  margin-left: auto;
+}
+.ap i {
+  width: 0.68em;
+  height: 0.68em;
+  transform: rotate(45deg);
+  background: #263e4d;
+  border: 1px solid #728692;
+}
+.ap .on {
+  background: linear-gradient(135deg, #fff1ad, #e8a733);
+  border-color: #f7d88e;
+  box-shadow: 0 0 7px #ffb44348;
+}
+.ap b {
+  color: var(--gold);
+}
+.profile {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 0.68em 0.81em;
+  gap: 0.95em;
+}
+.profile small {
+  display: block;
+  margin-top: 3px;
+}
+.profile > span:first-child {
+  margin-right: auto;
+}
+.stat {
+  gap: 0.35em;
+  flex: none;
+}
+.side h3,
+.curtain h3 {
+  gap: 0.7em;
+  color: var(--gold);
+  font-size: 0.91em;
+  margin: 1.4em 0 0.85em;
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6em;
+}
+.actions button:only-child {
+  grid-column: 1 / -1;
+}
+.actions button {
+  padding: 0.75em 0.4em;
+}
+.main-actions button {
+  flex-direction: column;
+  gap: 0.5em;
+  min-height: 4.6em;
+}
+.main-actions button .icon {
+  font-size: 1.13em;
+}
+.pass {
+  width: 100%;
+  margin-top: 1.3em;
+  background: #071b28;
+  border-color: #967746;
+  color: #ffe1a3;
+}
+.atlas {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+}
+.ranking {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  justify-content: center;
+  gap: 0.45em;
+  font-size: 0.94em;
+  align-items: stretch;
+}
+.ranking button {
+  display: grid;
+  align-content: center;
+  justify-content: stretch;
+  gap: 0.32em;
+  background: #0a1e2ae8;
+  border: 1px solid #547485;
+  padding: 0.55em 0.78em;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ranking .current {
+  border-color: var(--gold);
+  background: #102b3e;
+}
+.ranking span,
+.ranking b,
+.supply,
+.quote,
+.quote span {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.ranking b {
+  margin-left: auto;
+  color: var(--gold);
+  flex: none;
+  gap: 0.24em;
+}
+.amount.excess {
+  color: #ffb782;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+.supply {
+  margin-top: 0.62em;
+  font-size: 0.95em;
+}
+.danger,
+.surplus {
+  padding: 0.55em 0.75em;
+  border: 1px solid #cc7356;
+  background: #572c29;
+  color: #ffdfcb;
+  border-radius: 6px;
+  font-size: 0.92em;
+}
+.side .danger,
+.surplus {
+  margin-top: 0.55em;
+}
+.surplus {
+  border-color: var(--gold-line);
+  background: #413327;
+  color: var(--pale);
+}
+.side .ap {
+  margin: 0.65em 0;
+}
+.used {
+  margin: -0.22em 0 0.55em;
+  font-size: 0.88em;
+  color: var(--gold);
+}
+.good {
+  color: #82d8a6;
+}
+.side h3 {
+  margin: 1em 0 0.62em;
+}
+.quote {
+  justify-content: space-around;
+  flex-wrap: wrap;
+  padding: 0.8em 0.4em;
+  background: var(--deep);
+  border-radius: 6px;
+}
+#deal input:disabled {
+  color: var(--pale);
+  opacity: 1;
+}
+.curtain .ranking {
+  grid-template-columns: 1fr;
+  margin-top: 0.7em;
+}
+
+.ranking .crest,
+.stat .crest {
+  width: 1.4em;
+  height: 1.55em;
+}
+.ranking .icon {
+  font-size: 0.87em;
+}
+.instructions {
+  display: grid;
+  gap: 1em;
+  border-top: 1px solid var(--line);
+  padding-top: 1em;
+}
+.instructions h2 {
+  font-size: 1.2em;
+}
+.between #app {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.4em 1em;
+}
+.curtain {
+  position: relative;
+  width: min(460px, 100%);
+  text-align: center;
+  padding: 2em;
+  display: grid;
+  gap: 0.75em;
+  justify-items: center;
+  overflow-wrap: anywhere;
+}
+.curtain h3 {
+  margin: 0 0 0.4em;
+  width: 100%;
+  font-size: 1.12em;
+}
+.curtain > .crest {
+  width: 4.65em;
+  height: auto;
+  margin-top: 0.85em;
+}
+.curtain .primary {
+  margin-top: 0.7em;
+  width: 100%;
+}
+.curtain .stack {
+  text-align: left;
+  width: 100%;
+}
+.result {
+  font-size: 1.04em;
+  color: #e0e8e4;
+}
+.curtain .die {
+  margin-left: 0.3em;
+}

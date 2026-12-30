@@ -1,0 +1,100 @@
+// Both play modes choose one action at a time against the latest board.
+const Computer = (() => {
+  'use strict';
+  const W = typeof module === 'undefined' ? World : require('../game/game.js');
+  const { placement, maxBy, preferred } =
+    typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
+  const { candidates } = typeof module === 'undefined' ? ComputerStrategy : require('./strategy.js');
+
+  // Reserve the first goal's cost and upkeep, then exchange only surplus stock.
+  function marketTrade(bag, markets, goal, due, deficit) {
+    const goods = Object.keys(W.goods);
+    const take = maxBy(goods, deficit);
+    const surplus = (k) => bag[k] - (goal[k] || 0) - (due[k] || 0);
+    const give = maxBy(
+      goods.filter((k) => k !== take),
+      surplus,
+    );
+    if (markets >= 3 && deficit(take)) {
+      const stock = Object.fromEntries(goods.map((k) => [k, surplus(k)]));
+      const exchanges = [];
+      while (exchanges.length < 3 && stock[take] < 0) {
+        const first = maxBy(goods, (k) => stock[k]);
+        if (stock[first] < 1) break;
+        stock[first]--;
+        const second = maxBy(goods, (k) => stock[k]);
+        if (stock[second] < 1) break;
+        stock[second]--;
+        stock[take]++;
+        exchanges.push({ give: first, second, take });
+      }
+      if (exchanges.length) return { type: 'trade', partner: 'market', exchanges };
+    }
+    if (deficit(take) && surplus(give) >= W.marketTerms(markets).rate)
+      return { type: 'trade', partner: 'market', exchanges: [{ give, take }] };
+  }
+
+  // Easy samples three options, medium adds variation and hard accounts for upkeep.
+  function select(choices, p, random) {
+    const { bag } = p;
+    const easy = p.computer === 'easy',
+      hard = p.computer === 'hard';
+    if (!choices.length) return { type: 'pass' };
+    if (easy) {
+      const sample = () => choices[Math.floor(random() * choices.length)];
+      return maxBy([sample(), sample(), sample()], (x) => x.priority).cmd;
+    }
+    if (!hard) return maxBy(choices, (x) => x.priority + random() * 36).cmd;
+    // A hard opponent avoids desertion first, then unpaid wages.
+    return maxBy(
+      choices,
+      ({ priority, cost, due }) =>
+        priority -
+        (cost.food && bag.food - cost.food < due.food ? 100 : 0) -
+        (cost.gold && bag.gold - cost.gold < due.gold ? 50 : 0),
+    ).cmd;
+  }
+
+  function choose(g, random = Math.random) {
+    const p = g.players[g.active];
+    if (!p.computer || p.done || g.win) return null;
+    if (g.setup) return placement(g, random);
+    const { plans, free, move, upkeep, markets } = candidates(g, p);
+    const { bag } = p;
+    const hard = p.computer === 'hard';
+    plans.sort((a, b) => b.priority - a.priority);
+    const { cost: goal, due } = plans.find((x) => Object.keys(x.cost).length) || { cost: {}, due: upkeep };
+    // Cleared dragon lairs are legal destinations but do not grant any resource.
+    const deficit = (k) => Math.max(0, (goal[k] || 0) + (due[k] || 0) - (bag[k] || 0));
+    const need = (k) =>
+      deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k === 'mana' ? W.races[p.race].mana : k] || 0));
+    if (hard && !W.actionUsed(p, 'trade')) {
+      const offer = marketTrade(bag, markets, goal, due, deficit);
+      if (offer) return offer;
+    }
+    if (free.length) {
+      const dest = maxBy(free, (i) => need(g.cells[i].type));
+      const resource = g.cells[dest].type;
+      move(hard && deficit(resource) > 0 ? 91 : 40, dest);
+    }
+    const choices = plans.filter((x) => W.enough(p, x.cost));
+    return select(choices, p, random);
+  }
+
+  // Resolve consecutive computer seats between humans; the next human has just one handoff.
+  function localTurns(g, random = Math.random) {
+    if (g.online || g.win || !g.players[g.active].computer) return;
+    const handoff = g.handoff;
+    const reports = [];
+    while (!g.win && g.players[g.active].computer) {
+      const p = g.players[g.active];
+      g.handoff = null;
+      const message = W.act(g, choose(g, random), random);
+      reports.push({ id: p.id, message });
+    }
+    if (handoff && g.handoff) Object.assign(g.handoff, { prev: handoff.prev, message: handoff.message });
+    if (g.win || g.handoff) (g.win || g.handoff).computers = reports;
+  }
+  return { choose, localTurns };
+})();
+if (typeof module !== 'undefined') module.exports = Computer;

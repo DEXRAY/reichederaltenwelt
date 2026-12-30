@@ -1,0 +1,83 @@
+/* The two founding passes share one board. Keep the sequence visible while choosing a corner. */
+.found-order,
+.found-order span,
+.start-fields span {
+  display: flex;
+  align-items: center;
+}
+.found-order {
+  gap: 0.25em;
+}
+.found-order span {
+  position: relative;
+  padding: 0.23em;
+  border-bottom: 2px solid transparent;
+}
+.found-order .crest {
+  width: 1.65em;
+  height: 1.9em;
+}
+.found-order .placed {
+  opacity: 0.58;
+}
+.found-order .present {
+  border-color: #ffdf79;
+  background: #e6a43930;
+  border-radius: 6px;
+}
+.found-order .icon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+.founding .side button {
+  margin: 0.25em 0.3em 0.25em 0;
+}
+.start-fields {
+  display: grid;
+  gap: 0.33em;
+}
+.start-fields span {
+  gap: 0.4em;
+}
+.start-fields b {
+  color: #ffda7c;
+}
+.hit:hover .start-dot,
+.hit:focus-visible .start-dot {
+  r: 12px;
+  fill: #fff6bb;
+}
+.founding .atlas.enlarged {
+  display: block;
+  justify-items: start;
+  align-content: start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: 100%;
+  height: 100%;
+}
+.founding .atlas.enlarged .map {
+  width: max(1340px, 145%);
+  max-width: none;
+  display: block;
+}
+@media (max-width: 850px) {
+  .founding .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .founding .found-order {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    font-size: min(3vw, 14px);
+  }
+  .founding .side p {
+    margin: 0.4em 0;
+  }
+  .founding .atlas.enlarged {
+    height: 60dvh;
+  }
+}

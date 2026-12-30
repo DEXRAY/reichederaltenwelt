@@ -1,0 +1,146 @@
+@media (min-width: 650px) {
+  dialog.recruitment {
+    width: min(92vw, 700px);
+    max-height: 94svh;
+    padding-block: 1.15em;
+  }
+  .recruitment header {
+    margin-bottom: 0.6em;
+  }
+  .recruitment .contents {
+    gap: 0.5em;
+  }
+  .recruitment .row {
+    padding: 0.42em 0.75em;
+  }
+  .recruitment .stack {
+    gap: 0.35em;
+  }
+  .recruitment .row .good + br {
+    display: none;
+  }
+  .recruitment .row .good + br + span {
+    margin-left: 0.5em;
+  }
+}
+@media (min-width: 650px) and (max-height: 790px) {
+  dialog.recruitment {
+    font-size: 16px;
+  }
+}
+.odds {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.monster {
+  display: inline-block;
+  vertical-align: middle;
+  width: 2em;
+  height: 2em;
+  margin-right: 0.4em;
+}
+.forecast {
+  padding: 0.8em 1em;
+  background: #051923;
+  border: 1px solid var(--gold-line);
+  border-radius: 7px;
+}
+.forecast meter {
+  display: block;
+  width: 100%;
+  margin: 0.15em 0 0.35em;
+  height: 0.9em;
+}
+.forecast meter::-webkit-meter-bar {
+  background: #334653;
+  border: none;
+}
+.forecast meter::-webkit-meter-optimum-value {
+  background: #83cda5;
+}
+.forecast meter::-moz-meter-bar {
+  background: #83cda5;
+}
+.forecast table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94em;
+  font-variant-numeric: tabular-nums;
+}
+.forecast th,
+.forecast td {
+  padding: 0.18em 0;
+  text-align: center;
+}
+.forecast th {
+  font-weight: 500;
+  color: var(--muted);
+}
+.forecast th:first-child {
+  text-align: left;
+}
+.forecast tbody tr {
+  border-top: 1px solid #375161;
+}
+.hero-power {
+  color: var(--gold);
+  font-weight: 700;
+}
+.power-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94em;
+  font-variant-numeric: tabular-nums;
+}
+.power-table th,
+.power-table td {
+  padding: 0.18em 0.4em;
+  text-align: center;
+}
+.power-table th {
+  font-weight: 500;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.power-table th:first-child {
+  text-align: left;
+}
+.power-table tbody tr,
+.power-table tfoot tr {
+  border-top: 1px solid #375161;
+}
+.power-table .hero-power {
+  background: #d9b56a1f;
+}
+.power-table .hero-power th,
+.power-table tfoot :is(th, td) {
+  color: var(--gold);
+  font-weight: 700;
+}
+.tier-balance {
+  display: flex;
+  gap: 1.2em;
+}
+.forecast td[colspan] {
+  color: var(--muted);
+  font-size: 0.92em;
+}
+dialog:has(.forecast) .contents {
+  gap: 0.62em;
+}
+dialog:has(.forecast) .row {
+  padding: 0.5em 0.7em;
+}
+@media (min-width: 541px) and (max-height: 790px) {
+  dialog:has(.forecast) {
+    font-size: 16px;
+    max-height: 94svh;
+    padding-block: 1.2em;
+  }
+  dialog:has(.forecast) header {
+    margin-bottom: 0.6em;
+  }
+  dialog:has(.forecast) .contents {
+    gap: 0.5em;
+  }
+}

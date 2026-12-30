@@ -1,0 +1,251 @@
+/* Dialogs */
+dialog {
+  width: min(92vw, 480px);
+  max-width: 95vw;
+  max-height: 90svh;
+  padding: 1.65em;
+  overflow: hidden;
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.wide {
+  width: min(92vw, 605px);
+}
+dialog::backdrop {
+  background: #02101ebe;
+  backdrop-filter: blur(3px);
+}
+dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  margin-bottom: 1.1em;
+}
+dialog h2 {
+  font-size: 1.37em;
+  overflow-wrap: anywhere;
+}
+dialog h3 {
+  font-size: 1.08em;
+  color: var(--gold);
+}
+dialog .tool:has(.icon:only-child) {
+  min-height: 34px;
+  width: 34px;
+  padding: 0.3em;
+  background: #152f40;
+}
+.contents {
+  overflow-y: auto;
+  scrollbar-color: #91835b transparent;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  padding: 3px 0.5em 0.4em 0.25em;
+  margin: 0 -0.5em 0 -0.25em;
+  overflow-wrap: anywhere;
+}
+.contents > * {
+  flex-shrink: 0;
+}
+.contents .balance {
+  font-size: 0.97em;
+  gap: 0.55em;
+}
+.contents .balance .amount:nth-child(6) {
+  padding-left: 0.55em;
+}
+.contents button:not(.primary) {
+  padding: 0.68em 0.78em;
+}
+.contents .amount {
+  margin-right: 0.22em;
+}
+.contents > p {
+  line-height: 1.44;
+}
+.error {
+  color: #ffb19a;
+  margin-bottom: 0.65em;
+}
+.gold {
+  color: var(--gold);
+}
+.muted {
+  color: var(--muted);
+  font-size: 0.95em;
+}
+.stack,
+#deal {
+  display: grid;
+  gap: 0.55em;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.72em 0.85em;
+  background: #06192599;
+  border: 1px solid #375161;
+  border-radius: 7px;
+}
+.row > div {
+  min-width: 0;
+}
+.row button {
+  flex: none;
+}
+.row small {
+  display: block;
+  margin-top: 0.2em;
+}
+.row strong {
+  font-weight: 650;
+}
+.row small p {
+  margin-bottom: 0.24em;
+}
+.row small .amount {
+  font-size: 1.1em;
+}
+.row .item {
+  margin: 3px 0;
+}
+.options {
+  gap: 0.42em;
+}
+.options button {
+  flex: 1;
+}
+.options .chosen {
+  border-color: var(--gold);
+  background: #544330;
+  color: var(--pale);
+}
+.options button .amount {
+  margin: 0;
+}
+.legend,
+.inventory {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65em 1em;
+}
+.inventory > div {
+  display: grid;
+  gap: 0.75em;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  font-size: 0.95em;
+}
+#deal .deal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+}
+#deal .deal-row select {
+  width: 48%;
+  appearance: auto;
+}
+#deal .deal-row [name='receive'] {
+  width: 63%;
+  padding-right: 0.25em;
+}
+.exchange {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4em;
+  color: var(--gold);
+  font-weight: 600;
+}
+.exchange select,
+select.hire {
+  appearance: auto;
+  padding: 0 0.25em;
+}
+select.hire {
+  flex: none;
+  width: 4.5em;
+  height: 2.5em;
+  text-align: center;
+}
+.recruitment .row:has(.hire:disabled) {
+  background: #07151e;
+  filter: grayscale(1);
+  opacity: 0.68;
+  border-color: #59636b;
+  box-shadow: none;
+}
+.recruitment .row:has(.hire option:checked:not([value='0'])) {
+  border-color: var(--gold-line);
+  background: #303a38;
+}
+.recruitment footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  border-top: 1px solid var(--line);
+  padding-top: 0.65em;
+  margin-top: 0.6em;
+}
+.recruitment footer small {
+  display: block;
+  margin-top: 0.2em;
+}
+.recruitment footer button {
+  flex: 1 0 auto;
+  max-width: 13em;
+}
+.recruitment .row small {
+  line-height: 1.38;
+}
+.row-cost {
+  display: inline-block;
+  font-size: 0.92em;
+  font-weight: 500;
+  color: var(--pale);
+  margin-left: 0.55em;
+}
+.row-cost .amount {
+  margin-right: 0.15em;
+}
+#deal strong,
+#deal input {
+  margin-left: auto;
+}
+#deal input {
+  width: 4em;
+  background: var(--deep);
+  padding: 0.52em;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+#deal button {
+  margin-top: 0.6em;
+}
+details {
+  border-top: 1px solid #475d68;
+  padding-top: 0.82em;
+}
+details p,
+details .row {
+  margin: 0.68em 0;
+}
+details summary {
+  color: var(--gold);
+  font-size: 1.06em;
+  font-weight: 600;
+  cursor: pointer;
+}

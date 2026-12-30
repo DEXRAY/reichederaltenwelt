@@ -5,17 +5,17 @@ const read = (file) => fs.readFileSync(path.join(__dirname, '..', file));
 const text = (file) => read(file.split('?')[0]).toString('utf8');
 const embed = (match, ext) => {
   const type = ext === 'svg' ? 'image/svg+xml' : 'font/woff2';
-  return 'data:' + type + ';base64,' + read(match).toString('base64');
+  return 'data:' + type + ';base64,' + read(match.replace(/^\.\.\//, '')).toString('base64');
 };
 
 const scripts = [];
 const html = text('index.html')
-  .replace(/<link rel="stylesheet" href="(.+?)"\s*\/?>/, (_, file) => '<style>' + text(file) + '</style>')
+  .replace(/<link rel="stylesheet" href="(.+?)"\s*\/?>/g, (_, file) => '<style>' + text(file) + '</style>')
   .replace(/<script defer src="(.+?)"><\/script>/g, (_, file) => {
     scripts.push(text(file));
     return '';
   });
-const licenses = ['Cinzel', 'SourceSans'].map((font) => text('assets/' + font + '-LICENSE.txt'));
+const licenses = ['Cinzel', 'SourceSans'].map((font) => text('assets/fonts/' + font + '-LICENSE.txt'));
 const bundle = html
   .replace(
     '</body>',
@@ -24,6 +24,6 @@ const bundle = html
   <script>${scripts.join('\n')}</script>
 </body>`,
   )
-  .replace(/assets\/[\w-]+\.(svg|woff2)/g, embed);
+  .replace(/(?:\.\.\/)?assets\/[\w/-]+\.(svg|woff2)/g, embed);
 
 process.stdout.write(bundle);

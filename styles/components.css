@@ -1,0 +1,222 @@
+.mana-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  white-space: nowrap;
+}
+
+.shield-picker {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.shield-picker:not(:disabled)::after {
+  content: '✎';
+  position: absolute;
+  bottom: 0;
+  right: -0.2em;
+  background: #102839;
+  color: #ffe399;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  padding: 0.1em 0.25em;
+}
+.heraldry > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.25rem;
+  margin: 0.5rem 0 1rem;
+}
+.heraldry button {
+  padding: 0.25em;
+  min-width: 0;
+}
+.heraldry button[aria-pressed='true'] {
+  border-color: #ffdc80;
+  background: #635130;
+  box-shadow: inset 0 0 0 1px #ffdc80;
+}
+.heraldry .crest {
+  width: min(100%, 2.5rem);
+  height: auto;
+}
+.term {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1;
+  cursor: help;
+}
+.term svg {
+  width: 1.28em;
+  height: 1.28em;
+  color: #ffda8b;
+}
+.term .place-icon {
+  width: 1.65em;
+  height: 1.55em;
+  color: #b83830;
+}
+
+.term:focus {
+  position: relative;
+  outline: 1px solid #ffd782;
+}
+.term:focus::after {
+  content: attr(title);
+  position: absolute;
+  bottom: calc(100% + 0.25em);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: #061623;
+  border: 1px solid #d5b672;
+  padding: 0.35em 0.5em;
+  color: #fff3ca;
+  font: 500 0.9rem/1.2 sans-serif;
+  border-radius: 0.3em;
+  pointer-events: none;
+}
+
+.terrain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  vertical-align: middle;
+  padding: 0.12em 0.5em 0.12em 0.3em;
+  color: #c4f2c5;
+  background: #193d35;
+  border: 1px solid #51856b;
+  border-radius: 0.45em;
+  font-size: max(0.84em, 12px);
+  line-height: 1.25;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.terrain-badge svg {
+  flex: none;
+  width: 1.35em;
+  height: 1.55em;
+}
+.locked-buildings .terrain-badge {
+  display: flex;
+  width: fit-content;
+  margin-top: 0.2em;
+}
+@media (max-width: 380px) {
+  .locked-buildings .terrain-badge {
+    white-space: normal;
+    max-width: 7.5em;
+    overflow-wrap: normal;
+  }
+}
+.locked-buildings {
+  width: 100%;
+  margin: 1em 0;
+  font-size: 0.86em;
+  text-align: left;
+  border-collapse: collapse;
+}
+.locked-buildings caption {
+  text-align: left;
+  color: var(--gold);
+  font-weight: 700;
+  margin-bottom: 0.4em;
+}
+.locked-buildings th,
+.locked-buildings td {
+  padding: 0.35em;
+  border-bottom: 1px solid #53657085;
+  overflow-wrap: anywhere;
+}
+.locked-buildings th:first-child {
+  white-space: nowrap;
+}
+.locked-buildings td {
+  color: #ced9df;
+}
+.locked-buildings .amount {
+  white-space: nowrap;
+}
+.exchange:has([name^='second']) {
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto minmax(0, 1fr);
+}
+@media (max-width: 600px) {
+  .exchange:has([name^='second']) {
+    grid-template-columns: auto auto minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .exchange:has([name^='second']) select:first-of-type {
+    grid-column: span 2;
+  }
+  .exchange:has([name^='second']) select:last-of-type {
+    grid-column: span 3;
+  }
+}
+
+.hero-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45em;
+  color: var(--gold);
+}
+.hero-panel {
+  margin-top: 0.7em;
+}
+.hero-panel p {
+  margin: 0.4em 0;
+}
+.hero-panel .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4em;
+  padding: 0.6em;
+}
+.hero-panel button {
+  padding: 0.35em 0.6em;
+}
+.hero-panel .row:hover,
+.hero-panel .row:focus-within {
+  border-color: var(--gold);
+}
+.map [data-target].highlight {
+  fill: #ff742b66;
+  stroke: #ff592f;
+  stroke-width: 7;
+  filter: drop-shadow(0 0 5px #ffe997);
+}
+
+.row.build-entry {
+  display: block;
+}
+.build-heading,
+.build-actions,
+.construction .upgrade-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+.slots {
+  font-size: 0.96em;
+}
+.build-entry > small {
+  color: var(--muted);
+}
+.construction small:not(.upgrade-info) {
+  display: block;
+  margin-top: 0.35em;
+}
+.build-actions {
+  margin-top: 0.5em;
+}
+.build-actions button {
+  flex: 1;
+}
+.construction .upgrade-info {
+  margin-top: 0.35em;
+  color: inherit;
+}

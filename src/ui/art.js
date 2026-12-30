@@ -23,17 +23,11 @@ const Art = (() => {
     magic: 'M12 1q1 10 8 11-7 1-8 11-1-10-9-11 8-1 9-11zM20 2v5m-2-2h4M4 17v5m-2-3h4',
     trade: 'M3 8h18l-5-5M21 16H3l5 5',
     pass: 'M4 5v14l11-7zM20 5v14',
-    die: 'M6 2h12q4 0 4 4v12q0 4-4 4H6q-4 0-4-4V6q0-4 4-4M7 7h.5m9.5 0h.5M7 17h.5m9.5 0h.5M12 12h.5',
-    plus: 'M5 12h14M12 5v14',
-    minus: 'M5 12h14',
     check: 'M3 13l6 6L21 5',
     road: 'M7 22Q-3 13 14 10q8-1 1-8M16 22Q4 16 18 13q10-2 0-11',
     town: 'M3 21V4h3v3h3V4h6v3h3V4h3v17H3M9 21v-6a3 3 0 0 1 6 0v6',
-    up: 'M12 21V5m-7 7 7-7 7 7M4 2h16',
     home: 'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
-    star: 'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
     target: 'M12 4a8 8 0 1 1 0 16 8 8 0 1 1 0-16M12 1v6m0 10v6M1 12h6m10 0h6',
-    info: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 16v-5m0-4v.5',
   };
   const icon = (key) =>
     `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[key]}"/></svg>`;
@@ -332,7 +326,12 @@ const Art = (() => {
         <use href="#hex" class="glow" fill="transparent" data-target="cell-${c.id}"/>`;
         const content =
           game && !g.setup && (!mode || available)
-            ? interactive('cell', c.id, label + (c.roll ? ' · ' + c.roll : '') + (blocked ? ' · Ertrag blockiert' : ''), body)
+            ? interactive(
+                'cell',
+                c.id,
+                label + (c.roll ? ' · ' + c.roll : '') + (blocked ? ' · Ertrag blockiert' : ''),
+                body,
+              )
             : body;
         return `<g transform="translate(${x} ${y})">${content}</g>`;
       })
@@ -404,7 +403,10 @@ const Art = (() => {
               body,
           );
         if (mode === 'move' && g.homes.includes(k))
-          return body + `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`;
+          return (
+            body +
+            `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`
+          );
         return !game || g.setup || mode ? body : interactive('town', k, label, body);
       })
       .join('');
@@ -420,7 +422,7 @@ const Art = (() => {
             })
             .join('')
         : '';
-    return `<svg class="map" viewBox="${g.cells.length === 61 ? '-480 -434 960 880' : '-580 -520 1160 1052'}" aria-label="Weltkarte mit ${g.cells.length} Feldern">
+    return `<svg class="map" viewBox="-580 -520 1160 1052" aria-label="Weltkarte mit ${g.cells.length} Feldern">
       <g stroke-linejoin="round" fill="#36899b">
         <g transform="translate(0 10)" stroke="#d7f6d5" opacity=".28" stroke-width="32">${coast}</g>
         <g transform="translate(0 10)" stroke="#69c3be" stroke-width="23">${coast}</g>

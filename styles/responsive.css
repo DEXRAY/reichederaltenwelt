@@ -1,0 +1,301 @@
+@media (min-width: 851px) and (max-height: 805px) {
+  .field {
+    padding-block: 0.8em;
+    min-height: calc(100svh - 63px);
+  }
+  .toolbar {
+    padding-block: 0.46em;
+  }
+}
+@media (min-width: 851px) and (max-width: 1100px) {
+  .toolbar {
+    padding-inline: 1.5vw;
+    font-size: 15px;
+  }
+  .balance {
+    gap: 0.65em;
+  }
+  .balance .amount:nth-child(6) {
+    padding-left: 0.65em;
+  }
+  .toolbar nav {
+    gap: 5px;
+  }
+  .season {
+    gap: 0.5em;
+  }
+  .field {
+    padding-inline: 1.8vw;
+    gap: 0.7vw;
+  }
+}
+@media (min-width: 901px) {
+  .world {
+    padding-block: 1.66rem;
+  }
+  .lobby:has(.seat:nth-child(5)) {
+    padding-block: 0.7rem;
+    font-size: clamp(15px, 1.25vw, 1.95vh);
+  }
+  .lobby:has(.seat:nth-child(5)) .brand {
+    margin-bottom: 2vh;
+  }
+  .lobby:has(.seat:nth-child(5)) h1 {
+    font-size: min(6.6vh, 5vw);
+  }
+}
+@media (max-width: 900px) {
+  .setup #app {
+    grid-template-columns: 100%;
+    padding: 0 1.2rem;
+    align-content: center;
+  }
+  .lobby {
+    font-size: clamp(15px, 3.8vw, 18px);
+    padding: 4.35rem 0 0;
+  }
+  h1 {
+    font-size: min(13.9vw, 67px);
+  }
+  .tools {
+    right: 1rem;
+    top: 1rem;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .tools .tool {
+    min-height: 36px;
+    padding: 0.44em 0.75em;
+  }
+  .tools .tool:has(.icon:only-child) {
+    width: 36px;
+  }
+  .brand {
+    margin-bottom: 1.55em;
+  }
+  .compass {
+    width: 20vw;
+  }
+  .ship {
+    left: 1%;
+    top: 1.2%;
+    width: min(15vw, 86px);
+  }
+  .world {
+    padding: 1.3em 0 1.6em;
+  }
+  .map {
+    max-width: 640px;
+  }
+}
+@media (max-width: 850px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.4em;
+    padding: 0.6em 1em;
+  }
+  .toolbar nav {
+    justify-self: end;
+  }
+  .field {
+    grid-template-columns: 1fr;
+    padding: 1em;
+    justify-items: center;
+    gap: 0.4em;
+  }
+  .stock {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .side {
+    width: min(100%, 560px);
+    padding: 1.18em 1.3em;
+  }
+  .side h3 {
+    margin: 0.75em 0 0.5em;
+  }
+  .side .identity .crest {
+    width: 2em;
+  }
+  .ap {
+    margin: 0.45em 0;
+  }
+  .main-actions {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.35em;
+  }
+  .actions button,
+  .profile,
+  .pass {
+    padding: 0.6em 0.3em;
+  }
+  .profile {
+    padding-inline: 0.65em;
+  }
+  .main-actions button {
+    font-size: 0.93em;
+    gap: 0.3em;
+    min-height: 3.85em;
+  }
+  .pass {
+    margin-top: 0.75em;
+  }
+  .atlas {
+    width: 100%;
+  }
+  .atlas .map {
+    max-width: 660px;
+  }
+  .ranking {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 0.85em;
+  }
+  .instructions {
+    gap: 0.6em;
+  }
+  .instructions .primary {
+    padding: 0.48em;
+  }
+  .instructions p {
+    font-size: 0.93em;
+  }
+}
+@media (max-width: 540px) {
+  :root {
+    font-size: 16px;
+  }
+  .setup #app {
+    padding-inline: 1rem;
+  }
+  .setup-box {
+    padding: 1.4em 1.1em 1.6em;
+  }
+  .seat {
+    gap: 0.25em 0.4em;
+  }
+  .race-info {
+    grid-column: 1/-1;
+    font-size: 0.9em;
+  }
+  .exchange {
+    font-size: 0.94em;
+    gap: 0.23em;
+  }
+  .recruitment .row {
+    gap: 0.35em;
+    padding: 0.6em;
+  }
+  .recruitment footer button {
+    max-width: none;
+    width: 100%;
+  }
+  .row-cost {
+    display: block;
+    margin-left: 0;
+  }
+  .seat .crest {
+    width: 1.92em;
+  }
+  .seat select,
+  .name-field input {
+    padding-left: 0.48em;
+    padding-right: 1.32em;
+  }
+  .name-field .icon,
+  .select-field .icon {
+    right: 0.45em;
+    width: 0.8em;
+  }
+  .setup-box h2 {
+    margin-bottom: 0.65em;
+  }
+  .numbers {
+    margin-bottom: 1.1em;
+  }
+  .toolbar {
+    font-size: 15px;
+    padding-inline: 0.66em;
+  }
+  .toolbar nav {
+    gap: 5px;
+  }
+  .toolbar .tool:has(.icon:only-child) {
+    min-height: 34px;
+    width: 34px;
+  }
+  .season {
+    gap: 0.5em;
+  }
+  .balance,
+  .contents .balance {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.4em 0.6em;
+    justify-items: start;
+  }
+  .balance .amount:nth-child(6),
+  .contents .balance .amount:nth-child(6) {
+    border: 0;
+    padding: 0;
+  }
+  .balance {
+    width: 100%;
+  }
+  .side {
+    font-size: 15px;
+  }
+  .field {
+    padding: 0.92em 0.7em;
+  }
+  .curtain {
+    padding: 1.5em;
+  }
+  dialog {
+    padding: 1.26em;
+    font-size: 15px;
+  }
+  .row {
+    padding: 0.65em;
+  }
+  .contents button:not(.primary) {
+    padding: 0.65em 0.5em;
+  }
+  .legend {
+    grid-template-columns: 1fr;
+  }
+  .identity h2 {
+    font-size: 1.05em;
+  }
+}
+@media (max-width: 370px) {
+  .name-field .icon {
+    display: none;
+  }
+  .seat {
+    grid-template-columns: 26px minmax(0, 1fr) 8em;
+    gap: 0.3em;
+  }
+  .side,
+  .setup-box {
+    font-size: 14px;
+  }
+  .toolbar {
+    font-size: 13px;
+  }
+  .side {
+    padding-inline: 0.95em;
+  }
+  .numbers {
+    gap: 0.34em;
+  }
+  .main-actions button {
+    font-size: 0.9em;
+  }
+}
+
+@media (min-width: 851px) and (max-height: 805px) {
+  .ranking {
+    font-size: 0.87em;
+  }
+}

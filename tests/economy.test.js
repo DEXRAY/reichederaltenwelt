@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const W = require('../game.js');
-const Computer = require('../computer.js');
-const { rng } = require('../scripts/balance.js');
+const W = require('../src/game/game.js');
+const Sites = require('../src/ai/evaluation.js');
+const { rng } = require('../scripts/random.js');
 
 function create(seats = 1) {
   const players = Array.from({ length: seats }, (_, i) => ({
@@ -15,7 +15,7 @@ function create(seats = 1) {
 function start(seats = 1) {
   const g = create(seats),
     random = rng(881);
-  while (g.setup) W.act(g, Computer.placement(g, random), random);
+  while (g.setup) W.act(g, Sites.placement(g, random), random);
   return g;
 }
 function setFields(g, p, types) {
@@ -184,6 +184,6 @@ test('computers never initiate trades with humans or other computers but may use
   g.active = cpu.id;
   for (const partner of [0, bot.id])
     assert.throws(() => W.act(g, { ...offer, partner }), /Computer eröffnen/);
-  W.act(g, { type: 'trade', partner: 'market', give: 'wood', take: 'gold' });
+  W.act(g, { type: 'trade', partner: 'market', exchanges: [{ give: 'wood', take: 'gold' }] });
   assert.equal(cpu.bag.gold, 4);
 });

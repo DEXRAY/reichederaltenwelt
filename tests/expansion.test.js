@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const W = require('../game.js');
-const Computer = require('../computer.js');
-const { rng } = require('../scripts/balance.js');
+const W = require('../src/game/game.js');
+const Sites = require('../src/ai/evaluation.js');
+const { rng } = require('../scripts/random.js');
 const create = (n = 1, first = 0, random = rng(5)) =>
   W.create(
     Array.from({ length: n }, (_, i) => ({ name: 'Player ' + i, race: i % 5 })),
@@ -91,7 +91,7 @@ test('one to six seats place free pairs in a snake, reload, and start with the r
       assert.equal(g.active, id);
       const p = g.players[id],
         isCapital = !p.home;
-      const pair = Computer.placement(g, random);
+      const pair = Sites.placement(g, random);
       W.act(g, pair, random);
       assert.equal(g.vertices[pair.key].town.owner, id);
       assert.equal(g.roads[pair.edge].owner, id);

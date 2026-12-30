@@ -1,15 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const W = require('../game.js');
-const Computer = require('../computer.js');
-const { rng } = require('../scripts/balance.js');
+const W = require('../src/game/game.js');
+const Sites = require('../src/ai/evaluation.js');
+const Computer = require('../src/ai/computer.js');
+const { rng } = require('../scripts/random.js');
 
 const player = { name: 'Anna', race: 0 };
 const bot = (computer, race) => ({ name: W.races[race].hero, race, computer });
 const local = (...seats) => {
   const random = rng(121);
   const g = W.create([player, ...seats], W.map(seats.length + 1, random), W.target, false, () => 0);
-  while (g.setup) W.act(g, Computer.placement(g, random), random);
+  while (g.setup) W.act(g, Sites.placement(g, random), random);
   return g;
 };
 
@@ -111,7 +112,7 @@ test('each difficulty expands beyond its first junction instead of clustering th
     const second = g.roads[forks[0]].ends.find((k) => k !== mid);
     g.vertices[second].town = { owner: p.id, level: 1, build: [] };
     assert.equal(W.sites(g, p).length, 0);
-    const expansion = Computer.extension(g, p, Computer.preferred);
+    const expansion = Sites.extension(g, p, Sites.preferred);
     assert.equal(expansion.type, 'road');
     const random = rng(43);
     for (let i = 0; i < 20 && !g.win; i++) {
