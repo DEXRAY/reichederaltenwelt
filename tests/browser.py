@@ -162,7 +162,7 @@ def turns(page):
     click(page, "close")
     # Recruiting a fourth unit crosses the first upkeep threshold.
     after["players"][1]["army"][0] = 3
-    after["players"][1]["bag"]["food"] = 1
+    after["players"][1]["bag"]["food"] = 0
     load_state(page, after)
     click(page, "recruit")
     page.locator('[data-unit="0"]').select_option("1")
@@ -308,7 +308,9 @@ def mixed_recruitment_and_movement(page):
     assert "2 Gold" in page.locator(".recruitment footer small.short").inner_text()
     assert state(page) == g
     page.locator('[data-unit="2"]').select_option("0")
-    assert "Unterhalt 1 → 2" in page.locator(".recruitment footer").inner_text()
+    upkeep = page.locator(".recruitment footer small")
+    assert upkeep.locator('.amount[title="Gold"]').all_inner_texts() == ["1", "1"]
+    assert upkeep.locator('.amount[title="Nahrung"]').all_inner_texts() == ["0", "1"]
     assert hire.evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
     hire.click()
     after = state(page)["players"][0]
@@ -746,8 +748,10 @@ def solo(page):
     place(page, "5,5")
     assert page.locator(".score").inner_text() == "2/3"
     g = state(page)
-    g["players"][0]["bag"].update(wood=3,stone=3,food=5)  # Upgrade and three turns of upkeep without food fields.
+    g["players"][0]["army"] = [7, 0, 0, 0]
+    g["players"][0]["bag"].update(wood=3, stone=3, food=5, gold=1)
     load_state(page,g)
+    assert "Nächste Runde Moral −25 %" in page.locator("#minilog-body").inner_text()
     click(page, "pass")
     command(page, "pass")
     page.reload()
@@ -755,6 +759,8 @@ def solo(page):
     assert "2 / 3" in page.locator(".ranking").inner_text()
     click(page, "ready")
     assert "Ernte" not in page.locator("#minilog-body").inner_text()
+    assert "Aktuell · Moral −25 %" in page.locator("#minilog-body").inner_text()
+    assert state(page)["players"][0]["moralePenalty"] == 0.25
     click(page, "scores")
     assert "mindestens 3 Ruhm" in page.locator("dialog").inner_text()
     click(page, "close")
@@ -892,7 +898,8 @@ def dashboard(page):
     minilog = page.locator("[data-do=fold][data-key=minilog]")
     assert table.locator("tbody tr").count() == 6
     assert "2 Einheiten" in log.inner_text()
-    assert log.locator('.forces .amount[title="Nahrung"]').inner_text() == "1"
+    assert log.locator('.forces .amount[title="Gold"]').inner_text() == "1"
+    assert log.locator('.forces .amount[title="Nahrung"]').inner_text() == "0"
     click(page, "columns")
     page.locator('.column-options input[value=wood]').check()
     click(page, "apply-columns")
@@ -1036,7 +1043,7 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.26 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.27 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()

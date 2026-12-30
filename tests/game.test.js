@@ -72,6 +72,7 @@ test('the base stock is one of every good and two affinity mana and one per neig
 test('two different actions per turn, then pass the seat, including at the round boundary', () => {
   for (let n = 1; n <= 6; n++) {
     const g = game(n);
+    for (const p of g.players) p.bag.gold = 3;
     for (let i = 0; i < 2 * n; i++) {
       const p = g.players[i % n];
       assert.equal(g.active, p.id);
@@ -102,8 +103,8 @@ test('production applies three rolls to everyone, seven triggers a shared event'
   assert.deepEqual(g.rolls, [5, 5, 7]);
   for (const p of g.players) {
     const type = g.cells[g.vertices[p.home].cells[0]].type;
-    assert.equal(p.bag[type], before[p.id][type] + 2 - (type === 'food' ? 1 : 0));
-    assert.equal(p.bag.gold, before[p.id].gold + 1);
+    assert.equal(p.bag[type], before[p.id][type] + 2);
+    assert.equal(p.bag.gold, before[p.id].gold); // Gold rush pays back the first upkeep.
   }
   assert.equal(g.events.length, 1);
 });
@@ -446,7 +447,7 @@ test('mixed recruitment pays the combined cost once and grants the Orc bonus onc
     build: ['barracks', 'range', 'stable', 'tower', 'forge'],
   });
   settlement(g, p);
-  Object.assign(p.bag, { ore: 4, food: 2, red: 2, gold: 8 });
+  Object.assign(p.bag, { ore: 4, food: 0, red: 2, gold: 8 });
   const cmd = { type: 'recruit', counts: [2, 1, 1, 1] };
   const before = structuredClone(g);
   const [risk] = W.foodRisks(g, cmd);
@@ -456,7 +457,7 @@ test('mixed recruitment pays the combined cost once and grants the Orc bonus onc
   assert.equal(W.shortage(risk), 2);
   play(g, cmd);
   assert.deepEqual(p.army, risk.army);
-  assert.deepEqual(p.bag, { ...before.players[0].bag, food: 2, ore: 3, wood: 3, gold: 0, red: 1 });
+  assert.deepEqual(p.bag, { ...before.players[0].bag, food: 0, ore: 3, wood: 3, gold: 0, red: 1 });
   assert.equal(p.ap, 1);
   assert.deepEqual(p.used, ['recruit']);
   assert.match(g.history[0].text, /2 × Miliz, 1 × Bogenschütze, 1 × Ritter, 1 × Glutschamane/);
@@ -1233,6 +1234,100 @@ test('every mode can end after the first round once its victory condition is met
   }
 });
 
+test('upkeep splits after logistics and gives odd points to gold', () => {
+  const g = game(1),
+    [p] = g.players;
+  for (const [n, gold, food] of [
+    [0, 0, 0],
+    [1, 1, 0],
+    [3, 1, 0],
+    [4, 1, 1],
+    [7, 2, 1],
+    [10, 2, 2],
+    [13, 3, 2],
+  ]) {
+    p.army[0] = n;
+    assert.deepEqual(W.upkeep(p), { gold, food });
+  }
+  p.tech.war = 2;
+  assert.deepEqual(W.upkeep(p), { gold: 2, food: 2 });
+  p.army[0] = 0;
+  p.bag.gold = 0;
+  pass(g);
+  assert.equal(p.moralePenalty, 0);
+});
+
+test('food and pay are assessed together, hunger removes the weakest and morale lasts one round', () => {
+  const g = game(),
+    [a, b] = g.players;
+  a.army = [1, 1, 3, 2];
+  b.army = [7, 0, 0, 0];
+  Object.assign(a.bag, { gold: 1, food: 0 });
+  Object.assign(b.bag, { gold: 0, food: 2 });
+  pass(g);
+  assert.equal(a.bag.gold, 1);
+  assert.equal(a.moralePenalty, 0);
+  pass(g);
+  assert.deepEqual(a.army, [0, 0, 3, 2]);
+  assert.equal(a.bag.gold, 0);
+  assert.equal(a.moralePenalty, 0.25);
+  assert.equal(b.bag.food, 1);
+  assert.equal(W.size(b), 7);
+  assert.equal(b.moralePenalty, 0.5);
+  assert.ok(g.history.some(({ text }) => text.includes('Moral −25 %')));
+  assert.equal(W.strength(b) - W.heroPower(b), 49);
+  pass(g);
+  Object.assign(b.bag, { gold: 3, food: 1 });
+  play(g, { type: 'recruit', index: 0, count: 1 });
+  assert.equal(W.strength(b) - W.heroPower(b), 56);
+  pass(g);
+  assert.equal(b.moralePenalty, 0);
+  assert.equal(b.bag.gold, 0);
+  assert.equal(W.strength(b) - W.heroPower(b), 112);
+  assert.equal(a.moralePenalty, 0.5);
+  assert.deepEqual(a.army, [0, 0, 3, 0]);
+});
+
+test('a third of pay missing uses the original army and retains full precision', () => {
+  const g = game(1),
+    [p] = g.players;
+  p.army[0] = 13;
+  Object.assign(p.bag, { gold: 2, food: 1 });
+  pass(g);
+  assert.equal(p.army[0], 12);
+  assert.equal(W.upkeep(p).gold, 2);
+  assert.equal(p.moralePenalty, 1 / 6);
+  assert.equal(W.moraleText(p.moralePenalty), 'Moral −16,7 %');
+  assert.equal(W.strength(p) - W.heroPower(p), 140);
+});
+
+test('morale scales training and unit bonuses on both sides but leaves heroes and walls intact', () => {
+  const g = game(),
+    [a, b] = g.players;
+  for (const p of [a, b]) {
+    p.army = [1, 1, 1, 1];
+    p.tech.war = 1;
+    p.effects.boost = 10;
+  }
+  const before = W.forecast(g, a, b, b.home);
+  a.moralePenalty = 0.25;
+  b.moralePenalty = 0.5;
+  const after = W.forecast(g, a, b, b.home);
+  for (const [side, penalty, walls] of [
+    ['attack', 0.25, 0],
+    ['defense', 0.5, 40],
+  ]) {
+    const { total, hero } = before[side];
+    assert.equal(after[side].hero, hero);
+    const loss = Math.round((total - hero - walls) * penalty);
+    assert.equal(after[side].total, total - loss);
+    assert.equal(new Map(after[side].parts).get(W.moraleText(penalty)), -loss);
+  }
+  a.pos = g.vertices[b.home].cells.find((i) => i !== b.pos);
+  const report = W.act(g, { type: 'siege', key: b.home }, low);
+  assert.ok(report.includes(`${after.attack.total + 10} gegen ${after.defense.total + 10}`));
+});
+
 test('elite costs double in supply, logistics saves a third and missing food costs units', () => {
   const g = game();
   const p = g.players[0];
@@ -1243,7 +1338,7 @@ test('elite costs double in supply, logistics saves a third and missing food cos
   p.bag.food = 0;
   pass(g);
   pass(g);
-  assert.deepEqual(p.army, [1, 0, 1, 1]);
+  assert.deepEqual(p.army, [2, 0, 1, 1]);
   assert.equal(p.bag.food, 0);
 });
 
@@ -1259,10 +1354,10 @@ test('tower levels require local upgrades and expansion, reuse one slot and unlo
   t.level = 2;
   assert.throws(() => play(g, tower), /Siedlungen/);
   settlement(g, p);
-  Object.assign(p.bag, { stone: 8, ore: 6, gold: 7 });
+  Object.assign(p.bag, { stone: 8, ore: 6, gold: 8 });
   play(g, tower);
   assert.equal(t.tower, 2);
-  assert.equal(p.bag.gold, 4);
+  assert.equal(p.bag.gold, 5);
   pass(g);
   assert.throws(() => play(g, tower), /Metropole/);
   t.level = 3;
@@ -1289,7 +1384,8 @@ test('food warning predicts recruitment and trade losses without executing the c
   const g = game(),
     [p, b] = g.players;
   p.army[0] = 3; // Recruiting the fourth soldier increases upkeep.
-  p.bag.food = 1;
+  p.bag.food = 0;
+  b.army[0] = 4;
   const recruit = { type: 'recruit', index: 0, count: 1 };
   const before = structuredClone(g);
   const [risk] = W.foodRisks(g, recruit);
@@ -1410,11 +1506,13 @@ test('warehouse limits apply per resource after upkeep, before the next producti
   const g = game(1),
     [p] = g.players;
   assert.deepEqual(W.capacity(g, p), { goods: 8, mana: 5 });
-  Object.assign(p.bag, { wood: 11, food: 10, blue: 9, white: 5 });
+  p.army[0] = 4;
+  Object.assign(p.bag, { wood: 11, food: 10, gold: 9, blue: 9, white: 5 });
   assert.deepEqual(W.surplus(g, p), { wood: 3, food: 1, blue: 4 });
   play(g, { type: 'road', edges: [W.roads(g, p)[0]] });
   assert.equal(p.bag.wood, 10);
   pass(g);
+  assert.equal(p.bag.gold, 8);
   assert.deepEqual([p.bag.wood, p.bag.food, p.bag.blue, p.bag.white], [8, 8, 5, 5]);
   assert.ok(g.history.some((h) => h.text.includes('2 Holz, 1 Nahrung, 4 Arkan')));
   const t = g.vertices[p.home].town;

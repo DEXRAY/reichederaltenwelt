@@ -32,6 +32,7 @@ function decide(g, p, opt) {
     home = g.vertices[p.home].town;
   const others = g.players.filter((o) => o !== p);
   const bc = W.buildingCounts(g, p);
+  const upkeep = W.upkeep(p);
   const option = [],
     cell = (i) => g.cells[i],
     pos = cell(p.pos);
@@ -87,7 +88,7 @@ function decide(g, p, opt) {
       if (capture) {
         spell(221, 'dark', 0, threat);
         if (W.size(p) < 3 && p.ap > 1) {
-          if (bag.food > W.supply(p) + 1)
+          if (bag.food > upkeep.food + 1)
             add(220, { type: 'recruit', index: 0, count: 1 }, W.recruitCost(p, 0));
           spell(219, 'white', 0);
         }
@@ -171,7 +172,7 @@ function decide(g, p, opt) {
     if (p.tech.war === 1 && W.size(p) >= 5) studyBranch(131, 'war');
     if (p.tech.war === 2 && rush) studyBranch(138, 'war');
     if (!used('recruit') && W.size(p) < (haste || threat ? 10 : 5)) {
-      if (bag.food > W.supply(p) + 1)
+      if (bag.food > upkeep.food + 1)
         add(haste ? 128 : 85, { type: 'recruit', index: 0, count: 1 }, W.recruitCost(p, 0));
     }
     if (!used('attack') && (ruins || mix)) {
@@ -201,7 +202,7 @@ function decide(g, p, opt) {
   }
   spell(magic ? 178 : 156, 'white', 4);
   spell(magic ? 177 : 155, 'green', 4);
-  if (bag.food <= W.supply(p)) spell(144, 'green', 0);
+  if (bag.food <= upkeep.food) spell(144, 'green', 0);
   if (bag.wood < 2 && !magic) spell(127, 'green', 1);
   if (study) {
     studyBranch(160, 'economy');
@@ -260,11 +261,17 @@ function decide(g, p, opt) {
   // Market trades first cover the next action, then replenish stock.
   const goal = option.find((x) => x.priority >= 90 && x.cmd.type !== 'spell')?.cost || {};
   if (!used('trade')) {
-    const reserve = { wood: 2, stone: 2, food: W.supply(p) + 1, ore: study ? 2 : 0, gold: 1, ...goal };
-    reserve.food = Math.max(reserve.food, W.supply(p));
+    const reserve = { wood: 2, stone: 2, food: upkeep.food + 1, ore: study ? 2 : 0, gold: 1, ...goal };
+    reserve.gold = Math.max(reserve.gold, upkeep.gold);
+    reserve.food = Math.max(reserve.food, upkeep.food);
     const rate = W.marketTerms(bc.market).rate;
     const amount = (k) => bag[k] - (reserve[k] || 0);
-    const want = bag.food < W.supply(p) ? 'food' : needs(goal, bag).find((k) => k in W.goods);
+    const want =
+      bag.food < upkeep.food
+        ? 'food'
+        : bag.gold < upkeep.gold
+          ? 'gold'
+          : needs(goal, bag).find((k) => k in W.goods);
     const give = maxBy(
       keys.filter((k) => k !== want),
       amount,

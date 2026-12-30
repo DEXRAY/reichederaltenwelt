@@ -172,12 +172,12 @@ test('hard computer combines surplus goods at market level three and protects up
   const cpu = g.players[1];
   cpu.used = ['road', 'village', 'upgrade', 'building', 'recruit', 'attack', 'move', 'spell'];
   Object.assign(g.vertices[cpu.home].town, { level: 3, build: ['market', 'market', 'market'] });
-  Object.assign(cpu.bag, { wood: 1, stone: 1, ore: 1, gold: 0, food: W.supply(cpu) + 1 });
+  Object.assign(cpu.bag, { wood: 1, stone: 1, ore: 1, gold: 0, food: W.upkeep(cpu).food + 1 });
   const cmd = Computer.choose(g, rng(81));
   assert.equal(cmd.partner, 'market');
   assert.equal(cmd.exchanges.length, 2);
   W.act(g, cmd);
-  assert.equal(cpu.bag.food, W.supply(cpu));
+  assert.equal(cpu.bag.food, W.upkeep(cpu).food);
   assert.equal(cpu.bag.gold, 2);
 });
 

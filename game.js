@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.26';
+  const version = '1.27';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -518,6 +518,7 @@ const World = (() => {
         color: color ?? id,
         emblem: emblem ?? id,
         ...turnDefaults(),
+        moralePenalty: 0,
         id,
         name,
         race,
@@ -610,13 +611,14 @@ const World = (() => {
   function capacity(g, p) {
     return { goods: Math.min(16, 7 + towns(g, p).length), mana: 5 + 2 * maxTower(g, p) };
   }
-  // Preview and round end reserve food for the army before calculating spoilage.
+  // Preview and round end reserve gold and food for the army before calculating spoilage.
   function surplus(g, p) {
     const cap = capacity(g, p);
+    const due = upkeep(p);
     const excess = {};
     for (const key of Object.keys(resources)) {
       const limit = key in goods ? cap.goods : cap.mana;
-      const after = p.bag[key] - (key === 'food' ? supply(p) : 0);
+      const after = p.bag[key] - (due[key] || 0);
       if (after > limit) excess[key] = after - limit;
     }
     return excess;
@@ -682,14 +684,31 @@ const World = (() => {
       ['Flammenschwert', p.effects.boost],
       ['Fluch', -p.effects.curse],
     ].filter(([, n]) => n);
-  const strength = (p) => Math.max(0, sum(heroParts(p).map(([, n]) => n)) + troopPower(p) + trainingPower(p));
-  const heroPower = (p) => strength(p) - troopPower(p) - trainingPower(p);
+  const moraleLoss = (p, power) => Math.round(power * (p.moralePenalty || 0));
+  const armyPower = (p) => {
+    const power = troopPower(p) + trainingPower(p);
+    return power - moraleLoss(p, power);
+  };
+  const strength = (p) => Math.max(0, sum(heroParts(p).map(([, n]) => n)) + armyPower(p));
+  const heroPower = (p) => strength(p) - armyPower(p);
   const control = (g, p) => g.homes.filter((k) => k && g.vertices[k].town.control === p.id);
   function supply(p) {
-    const food = Math.ceil((size(p) + p.army[2] + p.army[3]) / 3);
-    return p.tech.war >= 2 ? Math.ceil((food * 2) / 3) : food;
+    const total = Math.ceil((size(p) + p.army[2] + p.army[3]) / 3);
+    return p.tech.war >= 2 ? Math.ceil((total * 2) / 3) : total;
   }
-  const shortage = (p) => Math.max(0, supply(p) - p.bag.food);
+  function upkeep(p) {
+    const total = supply(p);
+    return { gold: Math.ceil(total / 2), food: Math.floor(total / 2) };
+  }
+  function upkeepStatus(p) {
+    const { gold, food } = upkeep(p);
+    const missingGold = Math.max(0, gold - p.bag.gold);
+    const missingFood = Math.max(0, food - p.bag.food);
+    return { gold, food, missingGold, missingFood, penalty: gold ? missingGold / (2 * gold) : 0 };
+  }
+  const shortage = (p) => upkeepStatus(p).missingFood;
+  const moraleText = (penalty) =>
+    'Moral −' + String(Math.round(penalty * 1000) / 10).replace('.', ',') + ' %';
   const price = (p, branch) => ({ gold: 2 + p.tech[branch], ore: p.tech[branch] });
   const spellCost = (p, key, i) => ({
     [key]: Math.max(
@@ -1065,14 +1084,23 @@ const World = (() => {
     if (actor.ap > 0) return;
     actor.done = true;
     if (g.players.every((p) => p.done)) {
-      const hunger = [];
+      const upkeepReports = [];
       for (const p of g.players) {
-        const missing = shortage(p);
+        // Both costs are fixed before desertion. Only the next round uses this payment's morale.
+        const { gold, food, missingGold, missingFood, penalty } = upkeepStatus(p);
         discardSurplus(g, p);
-        p.bag.food = Math.max(0, p.bag.food - supply(p));
-        if (missing) {
-          const report = p.name + ' verliert ' + casualties(p, missing) + ' Einh. durch Hunger.';
-          hunger.push(report);
+        p.bag.gold -= gold - missingGold;
+        p.bag.food -= food - missingFood;
+        p.moralePenalty = penalty;
+        const reports = [];
+        if (missingFood)
+          reports.push(p.name + ' verliert ' + casualties(p, missingFood) + ' Einh. durch Hunger.');
+        if (missingGold)
+          reports.push(
+            `${p.name} · Fehlender Sold ${missingGold} von ${gold} Gold. ${moraleText(penalty)} für alle Truppen in der nächsten Runde.`,
+          );
+        for (const report of reports) {
+          upkeepReports.push(report);
           log(g, report);
         }
         const majority = g.players.length > 1 && control(g, p).length > g.players.length / 2;
@@ -1081,13 +1109,13 @@ const World = (() => {
       const totals = scores(g).map((s) => s.total);
       const victory = winner(g.players, totals, g.target);
       if (victory) {
-        g.win = { hunger, message, prev, ...victory };
+        g.win = { upkeepReports, message, prev, ...victory };
         return;
       }
       g.round++;
       g.active = (prev + 1) % g.players.length;
       produce(g, random);
-      if (!g.online) g.handoff = { prev, message, hunger, newRound: true };
+      if (!g.online) g.handoff = { prev, message, upkeepReports, newRound: true };
     } else if (!g.online) {
       do {
         g.active = (g.active + 1) % g.players.length;
@@ -1205,14 +1233,19 @@ const World = (() => {
     const archers = defending ? side.army[1] * archerDefense : 0;
     const mages = siege ? side.army[3] * mageSiege : 0;
     const monsterMages = monsters ? side.army[3] * monsterBonus.mage : 0;
-    const parts = [
-      ['Held', hero],
+    const troopParts = [
       ['Truppen', base],
       ['Berufssoldaten', trainingPower(side)],
       ['Konter', sum(counters)],
       ['Bogenschützen in Verteidigung', archers],
       ['Kampfmagier bei Belagerung', mages],
       ['Kampfmagier gegen Monster', monsterMages],
+    ];
+    const loss = moraleLoss(side, sum(troopParts.map(([, n]) => n)));
+    const parts = [
+      ['Held', hero],
+      ...troopParts,
+      [moraleText(side.moralePenalty || 0), -loss],
       ...extras,
     ].filter(([, n]) => n);
     return {
@@ -1430,7 +1463,10 @@ const World = (() => {
     check(bag[take] > average, refuse('Kein Überschuss an ' + goods[take] + '.'));
     check(bag[give] < average, refuse('Kein Bedarf an ' + goods[give] + '.'));
     const remaining = bag[take] - receive;
-    check(take !== 'food' || remaining >= supply(other), refuse('Die Armee braucht diese Nahrung.'));
+    check(
+      remaining >= (upkeep(other)[take] || 0),
+      refuse('Die Armee braucht ' + goods[take] + ' für den Unterhalt.'),
+    );
     check(
       remaining >= average * 0.8,
       refuse('Der verbleibende Vorrat an ' + goods[take] + ' wäre zu klein.'),
@@ -1731,6 +1767,9 @@ const World = (() => {
     heroParts,
     control,
     supply,
+    upkeep,
+    upkeepStatus,
+    moraleText,
     price,
     spellCost,
     marketTerms,

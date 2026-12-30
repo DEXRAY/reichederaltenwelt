@@ -833,7 +833,12 @@
       e.shield && 'Schutz +' + e.shield,
       e.speed && 'Windlauf +' + e.speed,
     ].filter(Boolean);
-  const debuffs = ({ effects: e }) => [e.roots && 'Wurzeln', e.curse && 'Fluch −' + e.curse].filter(Boolean);
+  const debuffs = ({ effects: e, moralePenalty }) =>
+    [
+      moralePenalty && W.moraleText(moralePenalty),
+      e.roots && 'Wurzeln',
+      e.curse && 'Fluch −' + e.curse,
+    ].filter(Boolean);
 
   const effects = (p) => [...buffs(p), ...debuffs(p)].join(' · ');
   const overviewButton = tool('overview', 'users', 'Spielerübersicht', true);
@@ -868,6 +873,16 @@
       )
       .join('')}</div>`;
   }
+  function upkeepAmounts(p) {
+    const { gold, food } = W.upkeep(p);
+    return amount('gold', gold) + ' ' + amount('food', food);
+  }
+  function payWarning(p) {
+    const { missingGold, gold, penalty } = W.upkeepStatus(p);
+    return missingGold
+      ? `<p class="short">Fehlender Sold ${missingGold} von ${gold} Gold · Nächste Runde ${W.moraleText(penalty)}</p>`
+      : '';
+  }
   function foodWarning(p) {
     const missing = W.shortage(p);
     return missing
@@ -889,8 +904,8 @@
         p.id,
         'profile',
       )}
-      <div class="supply ${W.shortage(p) ? 'short' : ''}">${item('food')}Unterhalt ${W.supply(p)} · Vorrat ${p.bag.food}</div>
-      ${foodWarning(p)}${effects(p) ? muted(effects(p)) : ''}`;
+      <div class="supply">Unterhalt ${upkeepAmounts(p)}</div>
+      ${foodWarning(p)}${payWarning(p)}${effects(p) ? muted(effects(p)) : ''}`;
   }
   function openingFields(key) {
     const tiles = game.vertices[key].cells.map((i) => game.cells[i]);
@@ -1044,7 +1059,7 @@
       ${handoff.newRound ? `<p>Neue Produktion ${dice()}</p>${game.events.map(muted).join('')}` : ''}`
       }
       ${win?.message && game.players[win.prev].used.at(-1) === 'attack' ? `<p class="result">${name(game.players[win.prev])} · ${esc(win.message)}</p>` : ''}
-      ${((win || handoff).hunger || []).map((msg) => `<p class="danger">${esc(msg)}</p>`).join('')}
+      ${((win || handoff).upkeepReports || []).map((msg) => `<p class="danger">${esc(msg)}</p>`).join('')}
       ${
         reports?.length
           ? `<details class="computer-reports"><summary>Computerzüge (${reports.length} Aktionen)</summary>
@@ -1151,7 +1166,7 @@
     ['level', 'Heldenstufe', 'Stufe', W.level],
     ['power', 'Armeestärke', terms.Kampfkraft, W.strength],
     ['army', 'Truppen', 'Heer', W.size],
-    ['foodCost', 'Unterhalt in Nahrung', 'Unterhalt', W.supply],
+    ['upkeep', 'Unterhalt in Gold und Nahrung', 'Unterhalt', upkeepAmounts],
     ['roads', 'Straßen', 'Straßen', (p) => W.roadCount(game, p)],
     ['longest', 'Längste Straße', 'Längste', (p) => W.longestRoad(game, p)],
     ['towns', 'Siedlungen', 'Orte', (p, t) => t.length],
@@ -1172,7 +1187,7 @@
     'level',
     'power',
     'army',
-    'foodCost',
+    'upkeep',
     'roads',
     'longest',
     'towns',
@@ -1246,7 +1261,9 @@
       .join('');
     return `<div class="receipts"><strong>Zugänge</strong> ${gains(totals) || 'Keine'}
       <ul>${rows}</ul></div>
-      <div class="forces"><strong>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'}</strong> · Unterhalt ${amount('food', W.supply(p))}
+      <div class="forces"><strong>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'}</strong> · Unterhalt ${upkeepAmounts(p)}
+        ${p.moralePenalty ? `<p class="short">Aktuell · ${W.moraleText(p.moralePenalty)}</p>` : ''}
+        ${payWarning(p)}
         <p>${W.armyText(p.army, p)}</p>
         <strong>Aktive Zauber</strong> ${activeMagic(p)}
         ${p.hits.map((hit) => `<p class="short">Sofort · ${spellLine(hit)} · ${esc(hit.result)}</p>`).join('')}
@@ -1329,7 +1346,7 @@
             'Gegen Monster',
             `Held +${W.monsterBonus.hero} Stärke · ${r.mage} +${W.monsterBonus.mage} je Einheit`,
           ) +
-          row('Unterhalt', W.supply(p) + ' Nahrung am Rundenende') +
+          row('Unterhalt', upkeepAmounts(p) + ' am Rundenende') +
           row(
             'Siedlungen',
             W.towns(game, p).length +
@@ -1363,7 +1380,7 @@
       ${storageWarningText(p)}
       ${row(game.rolls.length ? 'Produktion in Runde ' + game.round : 'Startvorrat mit zweitem Dorf', cost(p.income, p.income))}
       ${Object.keys(fromBuildings).length ? row('Gebäudeerträge für die nächste Runde', cost(fromBuildings, fromBuildings)) : ''}
-      ${muted('Unterhalt am Rundenende · ' + W.supply(p) + ' Nahrung')}${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}`,
+      ${muted('Unterhalt am Rundenende · ' + upkeepAmounts(p))}${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}`,
     );
   }
   const decimal = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
@@ -1824,7 +1841,7 @@
     function preview() {
       const counts = selectors.map((select) => Number(select.value));
       const plan = W.recruitPlan(p, counts);
-      const after = { ...p, army: plan.army };
+      const after = { ...p, army: plan.army, bag: { ...p.bag, gold: p.bag.gold - (plan.cost.gold || 0) } };
       const affordable = W.enough(p, plan.cost);
       const missing = Object.entries(plan.cost)
         .filter(([key, n]) => n > p.bag[key])
@@ -1833,7 +1850,8 @@
         `<div aria-live="polite">
         <strong>Gesamtkosten</strong> ${cost(plan.cost) || '–'}
         ${affordable ? '' : `<small class="short">Fehlend · ${missing.join(', ')}</small>`}
-        <small>Heer ${W.size(p)} → ${W.size(after)} · Unterhalt ${W.supply(p)} → ${W.supply(after)} Nahrung</small>
+        <small>Heer ${W.size(p)} → ${W.size(after)} · Unterhalt ${upkeepAmounts(p)} → ${upkeepAmounts(after)}</small>
+        ${affordable ? payWarning(after) : ''}
         </div>` +
         command(
           { type: 'recruit', counts },
@@ -2166,7 +2184,8 @@
         <p>Die Vorschau wertet alle 36 Würfelpaare samt möglicher Schicksalswende aus. Die Ø-Verluste zeigen, wie viele Einheiten im Schnitt bei einem Sieg oder einer Niederlage fallen. Vorschau und Ergebnis runden Verluste auf ganze Einheiten auf.</p>
         <p>Bei gleicher Kampfkraft verlieren beide Seiten etwa 40 % ihrer Truppen, bei vorhandenen Truppen mindestens eine Einheit. Überlegenheit und günstige Konter reduzieren den Anteil. Auf beiden Seiten fallen zuerst Milizen, dann Bogenschützen, Kampfmagier und zuletzt Ritter. Nach einem gescheiterten Angriff auf eine Ruine bleibt mindestens ein Verteidiger zurück. Bei einem Sieg fällt die gesamte Besatzung. Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Der Verlierer eines Feldkampfs zieht sich zur eigenen Hauptstadt zurück.</p>
         <p>Für eine Belagerung stehe auf einem der drei Felder einer fremd kontrollierten Hauptstadt. Die verteidigende Armee hilft von überall, mit +40 je Siedlungsstufe und +40 je eigener Stadtmauer. Diese Boni gelten nur für die Verteidigung der eigenen Hauptstadt. Bei ihrer Rückeroberung bekommst du +20 Angriff. Bei Sieg wechselt die Kontrolle. Besitzer behalten Produktion und Bauplätze und können die Hauptstadt zurückerobern.</p>
-        <p>Am Rundenende kostet jede angefangene Gruppe von drei Einheiten eine Nahrung. Ritter und Kampfmagier zählen dabei doppelt. Logistik reduziert die anschließend benötigte Nahrung auf zwei Drittel, aufgerundet. Je fehlender Nahrung geht eine Einheit verloren. Danach enden die vorübergehenden Zauber.</p>`,
+        <p>Am Rundenende kostet jede angefangene Gruppe von drei Einheiten einen Rohstoff. Ritter und Kampfmagier zählen doppelt. Logistik senkt den Gesamtbedarf auf zwei Drittel, aufgerundet. Du zahlst je zur Hälfte Gold und Nahrung, bei ungeradem Bedarf ein Gold mehr.</p>
+        <p>Pro fehlender Nahrung verlierst du eine Einheit, die schwächsten zuerst. Fehlender Sold senkt in der nächsten Runde die Kampfkraft aller Truppen um bis zu 50 %. Fehlt die Hälfte des Goldes, verlieren sie 25 %. Held und Befestigungen bleiben unverändert. Vorübergehende Zauber enden beim Rundenwechsel.</p>`,
       )}
       ${chapter(
         'Ruhmespunkte',

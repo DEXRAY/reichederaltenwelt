@@ -32,7 +32,7 @@ Für den **Militärsieg** zählen Ruhm und Herrschaftspunkte zusammen. Wer am Ru
 | Mittel | Erschließt neue Gebiete und schätzt vor Kämpfen die Stärke der Gegner ein. |
 | Schwer | Berücksichtigt zusätzlich Versorgung und Marktgeschäfte, greift gezielt führende Reiche an und plant Feldzüge gegen verwundbare Hauptstädte. |
 
-Alle haben dieselben Startbedingungen für ihr Volk, Kosten, Aktionspunkte und Würfelchancen. Computer handeln selbstständig am Markt. Sie unterbreiten anderen Reichen keine Angebote. Sie nehmen einen Tausch nur an, wenn sie mehr einlagern können, als sie abgeben. Sie bieten nur Waren über dem Durchschnitt ihrer fünf Grundvorräte und nehmen nur Waren unter diesem Durchschnitt an. Mindestens 80 % des bisherigen Durchschnitts müssen von der abgegebenen Ware übrig bleiben. Die Nahrung für den Armeeunterhalt bleibt reserviert. Wer mit Truppen an einer ihrer Siedlungen steht, ihren Helden direkt angreifen kann oder ihre Hauptstadt besetzt, erhält eine Absage. Ihre Spielstärke siehst du in der Spielerübersicht, ihre Aktionen in der Chronik.
+Alle haben dieselben Startbedingungen für ihr Volk, Kosten, Aktionspunkte und Würfelchancen. Computer handeln selbstständig am Markt. Sie unterbreiten anderen Reichen keine Angebote. Sie nehmen einen Tausch nur an, wenn sie mehr einlagern können, als sie abgeben. Sie bieten nur Waren über dem Durchschnitt ihrer fünf Grundvorräte und nehmen nur Waren unter diesem Durchschnitt an. Mindestens 80 % des bisherigen Durchschnitts müssen von der abgegebenen Ware übrig bleiben. Gold und Nahrung für den Armeeunterhalt bleiben reserviert. Wer mit Truppen an einer ihrer Siedlungen steht, ihren Helden direkt angreifen kann oder ihre Hauptstadt besetzt, erhält eine Absage. Ihre Spielstärke siehst du in der Spielerübersicht, ihre Aktionen in der Chronik.
 
 Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den aktuellen Stand. Sind alle Menschen fertig, ziehen die übrigen Computer schneller. Beim Wiedereinstieg bleiben ihre Spielstärken und die bereits verbrauchten Aktionen erhalten.
 
@@ -52,7 +52,7 @@ Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den 
 
 Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder das **Minilog** unabhängig ein und aus. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
 
-Im **Minilog** siehst du die Zugänge deines Reichs in der aktuellen Runde, zuerst als Summe je Ressource und darunter nach Quelle. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin zu den Zugängen. In Runde 1 siehst du den Startvorrat, das Volksmana und die Erträge des zweiten Startdorfs getrennt. Daneben findest du deine Truppen nach Typ, ihren Nahrungsbedarf am Rundenende und die aktiven Zauber mit ihren Urhebern. Sofortige gegnerische Zauber erscheinen separat mit ihrer Wirkung. Beim Rundenwechsel beginnt die Liste neu.
+Im **Minilog** siehst du die Zugänge deines Reichs in der aktuellen Runde, zuerst als Summe je Ressource und darunter nach Quelle. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin zu den Zugängen. In Runde 1 siehst du den Startvorrat, das Volksmana und die Erträge des zweiten Startdorfs getrennt. Daneben findest du deine Truppen nach Typ, ihren Bedarf an Gold und Nahrung, die aktuelle Moralstrafe, eine Warnung bei fehlendem Sold und die aktiven Zauber mit ihren Urhebern. Sofortige gegnerische Zauber erscheinen separat mit ihrer Wirkung. Beim Rundenwechsel beginnt die Liste neu.
 
 Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Im Mehrspielermodus stehen die Herrschaftspunkte neben dem Ruhm. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
 
@@ -156,7 +156,19 @@ Ein **Kampfmagier** kostet 2 Gold und 1 Mana des eigenen Volkes. Alle fünf Vari
 | Orks | Glutschamane | 1 Feuermana |
 | Schattenelfen | Nachtweber | 1 Schattenmana |
 
-Jede angefangene Gruppe aus drei Einheiten braucht am Rundenende 1 Nahrung. Ritter und Kampfmagier zählen dafür doppelt. Logistik reduziert den errechneten Bedarf auf zwei Drittel, aufgerundet. Je fehlender Nahrung verlierst du eine Einheit.
+Am Rundenende kostet jede angefangene Gruppe aus drei Einheiten einen Rohstoff. Ritter und Kampfmagier zählen doppelt. **Logistik** senkt den Gesamtbedarf auf zwei Drittel, aufgerundet. Die Hälfte zahlst du in Gold, die andere Hälfte in Nahrung. Bei ungeradem Bedarf zahlst du ein Gold mehr.
+
+| Gesamtbedarf | Gold | Nahrung |
+| ---: | ---: | ---: |
+| 1 | 1 | 0 |
+| 2 | 1 | 1 |
+| 3 | 2 | 1 |
+| 4 | 2 | 2 |
+
+Beide Beträge stehen vor den Verlusten fest. Die Abrechnung erfolgt vor der nächsten Produktion.
+
+- **Hunger** kostet dich je fehlender Nahrung eine Einheit. Zuerst gehen Milizen, dann Bogenschützen, dann Kampfmagier und zuletzt Ritter.
+- **Fehlender Sold** schwächt alle Truppen in der gesamten Folgerunde, auch neue Rekruten. Fehlt 1 von 2 Gold, sinkt ihre Kampfkraft um 25 %. Fehlt der gesamte Sold, sinkt sie um 50 %. Das gilt für Angriff und Verteidigung einschließlich der Einheitenboni. Held, Gelände und Befestigungen bleiben unverändert. Am nächsten Rundenende wird die Moral neu berechnet.
 
 ### Kämpfe und Abenteuer
 

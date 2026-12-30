@@ -116,7 +116,7 @@ const Computer = ((W) => {
       hard = p.computer === 'hard';
     const used = (type) => W.actionUsed(p, type);
     const { bag, tech, race } = p;
-    const supply = W.supply(p);
+    const upkeep = W.upkeep(p);
     const owned = W.towns(g, p),
       counts = W.buildingCounts(g, p),
       tower = W.maxTower(g, p);
@@ -125,8 +125,8 @@ const Computer = ((W) => {
     const opponents = g.players.filter((o) => o !== p);
     const invader = opponents.find((o) => capital.cells.includes(o.pos) || o.id === capital.town.control);
     const plans = [];
-    function plan(priority, cmd, cost = {}) {
-      if (priority > 0 && !used(W.actionType(g, cmd))) plans.push({ priority, cmd, cost });
+    function plan(priority, cmd, cost = {}, due = upkeep) {
+      if (priority > 0 && !used(W.actionType(g, cmd))) plans.push({ priority, cmd, cost, due });
     }
 
     // Expand to productive new fields, then upgrade and train troops.
@@ -161,7 +161,7 @@ const Computer = ((W) => {
     build('tower', race === 4 ? 115 : 80);
     build('market', hard ? (counts.market === 2 ? 95 : 86) : 62);
     build('wall', invader && !occupied ? 164 : 49);
-    build('farm', bag.food <= supply + 1 ? 128 : 73);
+    build('farm', bag.food <= upkeep.food + 1 ? 128 : 73);
     build('quarry', 80);
     build('mill', 81);
     build('mint', hard ? 100 : 84);
@@ -176,14 +176,18 @@ const Computer = ((W) => {
     if (W.size(p) < 10 || invader) {
       for (const i of W.strongestFirst) {
         if (!limits[i].limit) continue;
-        const costs = W.recruitCost(p, i);
-        if (!easy && bag.food - (costs.food || 0) < supply) continue;
+        const { cost, army } = W.recruitPlan(
+          p,
+          W.units.map((_, index) => Number(index === i)),
+        );
+        const due = W.upkeep({ ...p, army });
+        if (!easy && bag.food < due.food) continue;
         const priority =
           [38, 97, 102, 102][i] +
           (invader ? 64 : 0) +
           (race === 3 ? 10 : 0) +
           (hard && i >= 1 && p.army[1] < 3 ? 28 : 0);
-        plan(priority, { type: 'recruit', index: i, count: 1 }, costs);
+        plan(priority, { type: 'recruit', index: i, count: 1 }, cost, due);
       }
     }
 
@@ -207,7 +211,7 @@ const Computer = ((W) => {
     if (p.effects.roots || p.effects.curse) spell(158, 'white', 0);
     spell(182, 'white', 4);
     spell(169, 'green', 4);
-    if (bag.food < supply) spell(180, 'green', 0);
+    if (bag.food < upkeep.food) spell(180, 'green', 0);
     if (bag.wood < 2) spell(71, 'green', 1);
     if (!bag.ore) spell(73, 'blue', 0);
     if (W.size(p) < 9) {
@@ -245,7 +249,7 @@ const Computer = ((W) => {
         });
         if (goals.length)
           march(
-            bag.food >= supply ? 145 : 65,
+            bag.food >= upkeep.food ? 145 : 65,
             goals.flatMap((k) => g.vertices[k].cells),
           );
       }
@@ -261,15 +265,15 @@ const Computer = ((W) => {
     }
 
     plans.sort((a, b) => b.priority - a.priority);
-    const goal = plans.find((x) => Object.keys(x.cost).length)?.cost || {};
+    const { cost: goal, due } = plans.find((x) => Object.keys(x.cost).length) || { cost: {}, due: upkeep };
     // Cleared dragon lairs are legal destinations but do not grant any resource.
-    const deficit = (k) => Math.max(0, (goal[k] || 0) + (k === 'food' ? supply : 0) - (bag[k] || 0));
+    const deficit = (k) => Math.max(0, (goal[k] || 0) + (due[k] || 0) - (bag[k] || 0));
     const need = (k) =>
       deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k === 'mana' ? W.races[race].mana : k] || 0));
     if (hard && !used('trade')) {
       const goods = Object.keys(W.goods);
       const take = maxBy(goods, deficit);
-      const surplus = (k) => bag[k] - (goal[k] || 0) - (k === 'food' ? supply : 0);
+      const surplus = (k) => bag[k] - (goal[k] || 0) - (due[k] || 0);
       const give = maxBy(
         goods.filter((k) => k !== take),
         surplus,
@@ -305,10 +309,13 @@ const Computer = ((W) => {
       return maxBy([sample(), sample(), sample()], (x) => x.priority).cmd;
     }
     if (!hard) return maxBy(choices, (x) => x.priority + random() * 36).cmd;
-    // A hard opponent keeps enough food for upkeep and can collect a missing resource first.
+    // A hard opponent avoids desertion first, then unpaid wages.
     return maxBy(
       choices,
-      ({ priority, cost }) => priority - (cost.food && bag.food - cost.food < supply ? 100 : 0),
+      ({ priority, cost, due }) =>
+        priority -
+        (cost.food && bag.food - cost.food < due.food ? 100 : 0) -
+        (cost.gold && bag.gold - cost.gold < due.gold ? 50 : 0),
     ).cmd;
   }
 
