@@ -135,6 +135,27 @@ test('simultaneous neighboring village orders keep only the first build and char
   assert.ok(!W.sites(room.game, room.game.players[0]).includes(second));
 });
 
+test('a late hero move blocks field hits for a finished player in the shared round', () => {
+  const room = game();
+  const g = room.game;
+  const [host, rival] = g.players;
+  const [index, adjacent] = g.vertices[rival.home].cells;
+  for (const c of g.cells) if (c.roll) c.roll = 12;
+  Object.assign(g.cells[index], { type: 'food', roll: 2 });
+  rival.pos = adjacent;
+  host.pos = g.cells[index].near.find((id) => id !== rival.pos && !W.encounter(g.cells[id]));
+  play(room, guest, act('pass'));
+  const intent = Room.intent(room.game, { type: 'move', index });
+  play(room, null, act('move', { index, intent }));
+  assert.equal(room.game.players[0].bag.food, host.bag.food + 2);
+  Room.dispatch(room, null, packet(room, null, act('pass')), new Set([guest]), () => 0);
+  const resumed = JSON.parse(JSON.stringify(room));
+  const view = Room.snapshot(resumed, guest, new Set([guest])).game;
+  assert.equal(view.round, 2);
+  assert.equal(view.players[1].income.food, 0);
+  assert.deepEqual(view.players[1].blockedHits, [{ id: index, blocker: host.id, lost: 3 }]);
+});
+
 test('both can alternate actions, finish on their second AP and advance only once', () => {
   const room = game();
   for (const p of room.game.players) p.bag.gold = 3;

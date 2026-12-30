@@ -277,6 +277,7 @@ const Art = (() => {
     const colorOf = (id) => colors[g.players?.[id]?.color ?? id];
     const game = !!g.players,
       p = game && g.players[g.active];
+    const fields = game && !g.setup && World.productiveFields(g, p);
     const moves = game && !g.setup ? World.reach(g, p) : [];
     const planning = mode === 'road' || mode === 'village';
     const targets =
@@ -314,9 +315,10 @@ const Art = (() => {
               : `<ellipse cx="${dx}" cy="${dy}" rx="${2 + (i % 3)}" ry="1.5" opacity=".34" fill="${i % 2 ? '#fffbd2' : '#394524'}"/>`;
         }).join('');
         const labelY = raisedLabel(c) ? 18 : 31;
+        const blocked = fields && fields.has(c.id) && World.fieldBlocker(g, p, c.id);
         const number =
           game && c.roll
-            ? `<circle cy="${labelY}" r="13" fill="#fff0c1" stroke="#5d4834" stroke-width="2"/><text y="${labelY + 7}" text-anchor="middle" fill="${[6, 8].includes(c.roll) ? '#ad331d' : '#292325'}" font-size="20" font-weight="800">${c.roll}</text>`
+            ? `<circle cy="${labelY}" r="13" fill="#fff0c1" stroke="${blocked ? '#ca2c1a' : '#5d4834'}" stroke-width="${blocked ? 4 : 2}"/><text y="${labelY + 7}" text-anchor="middle" fill="${[6, 8].includes(c.roll) ? '#ad331d' : '#292325'}" font-size="20" font-weight="800">${c.roll}</text>`
             : '';
         const body = `
         <use href="#tile-${c.type}"/>${site?.rank === 'dragon' ? use('dragon', 0, 1, 0.95) : ''}${texture}
@@ -330,7 +332,7 @@ const Art = (() => {
         <use href="#hex" class="glow" fill="transparent" data-target="cell-${c.id}"/>`;
         const content =
           game && !g.setup && (!mode || available)
-            ? interactive('cell', c.id, label + (c.roll ? ' · ' + c.roll : ''), body)
+            ? interactive('cell', c.id, label + (c.roll ? ' · ' + c.roll : '') + (blocked ? ' · Ertrag blockiert' : ''), body)
             : body;
         return `<g transform="translate(${x} ${y})">${content}</g>`;
       })

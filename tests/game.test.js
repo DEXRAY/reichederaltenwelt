@@ -109,9 +109,10 @@ test('production applies three rolls to everyone, seven triggers a shared event'
   assert.equal(g.events.length, 1);
 });
 
-test('a shared field pays every adjacent village, city and metropolis to its own player', () => {
+test('an unoccupied shared field pays each adjacent settlement to its own player', () => {
   const g = game(),
     [a, b] = g.players;
+  a.pos = g.vertices[a.home].cells[1];
   const c = g.cells[g.vertices[a.home].cells[0]];
   for (const other of g.cells) if (other !== c && other.roll) other.roll = 12;
   const start = c.points.indexOf(a.home);
@@ -127,6 +128,57 @@ test('a shared field pays every adjacent village, city and metropolis to its own
   assert.equal(a.income.wood, 3);
   assert.equal(b.income.wood, 2);
   assert.deepEqual(a.gains.find((row) => row.source === 'Wald · Wurf 5').items, { wood: 3 });
+});
+
+test('a hero blocks repeated field hits for all rivals, leaving farms and own settlements productive', () => {
+  const g = game(3),
+    [a, b, owner] = g.players;
+  const home = g.vertices[a.home];
+  const field = g.cells[home.cells[2]];
+  const start = field.points.indexOf(a.home);
+  for (const c of g.cells) if (c.roll) c.roll = 12;
+  field.roll = 2;
+  home.town.build.push('farm');
+  g.vertices[field.points[(start + 2) % 6]].town = { owner: b.id, level: 2, build: [] };
+  g.vertices[field.points[(start + 4) % 6]].town = { owner: owner.id, level: 3, build: [] };
+  a.pos = home.cells[0];
+  owner.pos = field.id;
+  a.tech.economy = 1;
+  for (const p of g.players) pass(g);
+  assert.deepEqual(g.rolls, [2, 2, 2]);
+  assert.equal(a.income.food, 1);
+  assert.equal(a.income.gold, 0);
+  assert.deepEqual(a.gains, [{ source: 'Bauernhof', items: { food: 1 } }]);
+  assert.deepEqual(a.blockedHits, [{ id: field.id, blocker: owner.id, lost: 3 }]);
+  assert.equal(b.income.food, 0);
+  assert.deepEqual(b.blockedHits, [{ id: field.id, blocker: owner.id, lost: 6 }]);
+  assert.equal(owner.income.food, 6);
+  assert.deepEqual(owner.blockedHits, []);
+  owner.pos = g.vertices[owner.home].cells[0];
+  for (const p of g.players) pass(g);
+  assert.equal(a.income.food, 3);
+  assert.equal(b.income.food, 6);
+  assert.deepEqual(a.blockedHits, []);
+});
+
+test('blockades are local and do not trigger hit bonuses for forest or mana', () => {
+  const g = game(3),
+    [p, a, b] = g.players;
+  const [forest, free, mana] = g.vertices[p.home].cells;
+  Object.assign(g.cells[forest], { roll: 2 });
+  Object.assign(g.cells[free], { roll: 2, type: 'food' });
+  Object.assign(g.cells[mana], { roll: 2, type: 'mana' });
+  p.pos = free;
+  a.pos = forest;
+  b.pos = mana;
+  Object.assign(p.tech, { economy: 2, magic: 1 });
+  for (const player of g.players) pass(g);
+  assert.equal(p.income.food, 3);
+  assert.equal(p.income.gold, 1);
+  assert.equal(p.income.wood, 0);
+  for (const key of Object.keys(W.schools)) assert.equal(p.income[key], 0);
+  assert.ok(W.fieldTypes(g, p).has('wood'));
+  assert.ok(W.fieldTypes(g, p).has('mana'));
 });
 
 test('research adds a single bonus per matching resource and round regardless of repeat hits', () => {

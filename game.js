@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.28';
+  const version = '1.29';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -482,6 +482,7 @@ const World = (() => {
     done: false,
     used: [],
     gains: [],
+    blockedHits: [],
     activeSpells: [],
     hits: [],
     effects: { boost: 0, curse: 0, shield: 0, speed: 0 },
@@ -799,6 +800,11 @@ const World = (() => {
         const c = g.cells[id];
         const hits = g.rolls.filter((r) => r === c.roll).length;
         if (!hits) continue;
+        const blocker = fieldBlocker(g, p, id);
+        if (blocker) {
+          p.blockedHits.push({ id, blocker: blocker.id, lost: hits * quantity });
+          continue;
+        }
         fieldCredit(p, terrain[c.type] + ' · Wurf ' + c.roll, c.type, hits * quantity, random);
         produced.add(c.type);
       }
@@ -812,6 +818,10 @@ const World = (() => {
       p.income = Object.fromEntries(Object.keys(resources).map((k) => [k, p.bag[k] - before[p.id][k]]));
     }
     log(g, 'Produktion ' + g.rolls.join(' · ') + (g.events.length ? ' – ' + g.events.join(', ') : ''));
+  }
+  // Occupation affects production rolls only. The field stays connected for buildings and expansion.
+  function fieldBlocker(g, p, id) {
+    return g.players.find((other) => other.id !== p.id && other.pos === id);
   }
   // The keys identify distinct fields for exploration. Values sum the yield of all adjacent settlements.
   function productiveFields(g, p) {
@@ -1777,6 +1787,7 @@ const World = (() => {
     quoteTrade,
     enough,
     productiveFields,
+    fieldBlocker,
     fieldTypes,
     roads,
     roadClear,

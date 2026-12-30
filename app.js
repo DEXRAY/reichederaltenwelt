@@ -1259,8 +1259,14 @@
         return amounts ? `<li><span>${esc(source)}</span><b>${amounts}</b></li>` : '';
       })
       .join('');
+    const blocked = p.blockedHits
+      .map(({ id, blocker, lost }) => {
+        const c = game.cells[id];
+        return `<li class="short"><span>${W.terrain[c.type]} · Wurf ${c.roll} · blockiert durch ${name(game.players[blocker])}</span><b>${lost} ${resourceName(c.type)} entgangen</b></li>`;
+      })
+      .join('');
     return `<div class="receipts"><strong>Zugänge</strong> ${gains(totals) || 'Keine'}
-      <ul>${rows}</ul></div>
+      <ul>${rows}${blocked}</ul></div>
       <div class="forces"><strong>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'}</strong> · Unterhalt ${upkeepAmounts(p)}
         ${p.moralePenalty ? `<p class="short">Aktuell · ${W.moraleText(p.moralePenalty)}</p>` : ''}
         ${payWarning(p)}
@@ -1535,6 +1541,11 @@
     const other = game.players.find((o) => o.pos === id);
     const can = W.reach(game, p).includes(id);
     const production = c.roll && W.productiveFields(game, p).get(id);
+    const blocker = c.roll && W.fieldBlocker(game, p, id);
+    const fieldInfo = blocker
+      ? `<p class="short">${name(blocker)} blockiert dieses Feld. Dein Ertrag · 0 je Treffer. Gebäude produzieren weiter.</p>`
+      : (production ? `<p class="stat">Dein Ertrag · ${amount(c.type, '+' + production)} je Treffer</p>` : '') +
+        (other === p ? muted('Dein Held blockiert Feldtreffer für alle anderen Reiche.') : '');
     const details = site
       ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp} EP · ${site.gold} ${terms.Gold}</p>` +
         muted(
@@ -1544,7 +1555,7 @@
               : ' Der Drache verschwindet, der Hort bleibt leer.'),
         )
       : c.roll
-        ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${production ? `<p class="stat">Dein Ertrag · ${amount(c.type, '+' + production)} je Treffer</p>` : ''}${c.type === 'mana' ? muted(manaNote(p)) : ''}`
+        ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${fieldInfo}${c.type === 'mana' ? muted(manaNote(p)) : ''}`
         : muted('Abenteuer bereits abgeschlossen.');
     let body;
     if (other && other !== p && can) body = battle(p, other);
@@ -1599,7 +1610,10 @@
       `${W.fieldYield[v.town.level]} je Feldtreffer · ` +
       v.cells
         .map((id) => game.cells[id])
-        .map((c) => W.terrain[c.type] + (c.roll ? ' (' + c.roll + ')' : ''))
+        .map((c) => {
+          const blocked = c.roll && W.fieldBlocker(game, game.players[v.town.owner], c.id);
+          return W.terrain[c.type] + (c.roll ? ' (' + c.roll + ')' : '') + (blocked ? ' · blockiert' : '');
+        })
         .join(' · ')
     );
   }
@@ -2129,6 +2143,7 @@
         'Rohstoffe und Handel',
         `
         <p>Dein Held startet mit zwei Milizen. Du erhältst je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Volksmana und je 1 Mana der beiden Nachbarfarben. Das zweite Dorf liefert einmalig je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder liefern dabei zusammen 2 Holz. Manaquellen liefern 1 zufälliges Mana. Mindestens eines deiner beiden Dörfer muss an ein Produktionsfeld grenzen. Ab Runde 2 fallen zu Rundenbeginn dreimal zwei Würfel. Bei jedem Treffer erhält jedes angrenzende Dorf 1 Einheit, jede Stadt und jede Metropole 2 Einheiten. Ein Dorf und eine Stadt am selben Wald bringen also zusammen 3 Holz pro Treffer. Das gilt auch bei wiederholten Würfen und für Manaquellen. Eine 7 löst ein Ereignis aus. Würfe und Ereignisse stehen in der Chronik.</p>
+        <p>Steht beim Würfeln ein fremder Held auf einem Feld, erhältst du dort keine Erträge aus Treffern. Das gilt auch für Manaquellen. Ein roter Ring um die Zahl markiert blockierte Felder deiner Siedlungen. Gebäude wie der Bauernhof produzieren weiter. Dein Held blockiert nur andere Reiche.</p>
         <p>Du kannst einmal je Zug kostenlos handeln. Ohne Marktplatz gibst du 4 gleiche Waren für 1 andere. Mit einem Marktplatz tauschst du bis zu zweimal je 3 gegen 1. Mit zwei Marktplätzen sind drei Tauschpaare möglich. Mit drei Marktplätzen gibst du pro Paar zwei frei kombinierbare Waren für eine andere ab, insgesamt bis zu sechs gegen drei. Wähle den Umfang und bestätige den gesamten Tausch.</p>
         <p>Mit Mitspielern vereinbart ihr eigene Mengen. Der Handelspartner muss zustimmen.</p>
         <p>Nach der Versorgung verfällt alles über dem Lagerlimit. Je Rohstoff passen 7 plus die Anzahl deiner Siedlungen ins Lager (maximal 16), je Manafarbe 5 plus 2 pro Stufe deines höchsten Magierturms. Bis zum Rundenende kannst du Überschüsse noch nutzen.</p>
@@ -2153,7 +2168,7 @@
         <p>Dein Held erhält nur das Startmana. Ein Magierturm liefert 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
         <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Bewegung.</p>
         <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und listet die Angriffsziele nach absteigender Siegchance auf. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Auch ein erfolgloser Angriff verbraucht die Heldenaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Erst nächste Runde kannst du wieder ziehen oder angreifen.</p>
-        <p>Jede Ruine trägt das Zeichen ihrer Bewohner. Benachbarte Ruinen gehören häufig derselben Fraktion an. Untote, Goblins und Räuber bewachen jeweils vier oder fünf Ruinen. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten in allen Ruinen. Nach einem Sieg entsteht dort ein zufälliges Rohstofffeld. Jede angrenzende Siedlung profitiert ab dem nächsten Treffer. Der Drachenhort bleibt nach dem Sieg leer.</p>
+        <p>Jede Ruine trägt das Zeichen ihrer Bewohner. Benachbarte Ruinen gehören häufig derselben Fraktion an. Untote, Goblins und Räuber bewachen jeweils vier oder fünf Ruinen. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten in allen Ruinen. Nach einem Sieg entsteht dort ein zufälliges Rohstofffeld. Solange dein Held dort steht, profitieren nur deine angrenzenden Siedlungen von Treffern. Der Drachenhort bleibt nach dem Sieg leer.</p>
         ${Object.entries(W.monsterThemes)
           .map(([id, t]) =>
             row(
@@ -2356,12 +2371,14 @@
             .map((id) => {
               const c = game.cells[id];
               if (!c.roll) return row(W.terrain[c.type], 'Keine Produktion');
+              const blocker = W.fieldBlocker(game, p, id);
               return row(
                 item(c.type) + ' ' + W.terrain[c.type] + ' · ' + c.roll,
                 (known.has(id) ? 'Bereits erschlossen' : 'Neu') +
                   ' · +1 ' +
                   resourceName(c.type) +
-                  ' je Treffer',
+                  ' je Treffer' +
+                  (blocker ? ' · derzeit blockiert durch ' + name(blocker) : ''),
               );
             })
             .join('');

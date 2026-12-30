@@ -126,6 +126,36 @@ def attack_target_order(page):
     load_state(page, original)
 
 
+def field_blockade(page):
+    original = state(page)
+    g = state(page)
+    farmer, rival = g["players"]
+    home = g["vertices"][farmer["home"]]
+    home["town"]["build"] = ["farm"]
+    rival["pos"], farmer["pos"] = home["cells"][:2]
+    for cell in g["cells"]:
+        if cell.get("roll"):
+            cell["roll"] = 12
+    field = g["cells"][rival["pos"]]
+    field.update(type="food", roll=2, rank=None, theme=None)
+    load_state(page, g)
+    tile = page.locator(f'.map [data-do=cell][data-key="{field["id"]}"]')
+    assert "Ertrag blockiert" in tile.get_attribute("aria-label")
+    tile.click()
+    assert "Dein Ertrag · 0 je Treffer" in page.locator("dialog").inner_text()
+    click(page, "close")
+    page.evaluate("Math.random = () => 0")
+    for _ in range(2):
+        click(page, "pass")
+        command(page, "pass")
+        click(page, "ready")
+    log = page.locator("#minilog-body .receipts").inner_text()
+    assert "Bauernhof" in log and "3 Nahrung entgangen" in log
+    assert "blockiert durch " + rival["name"] in log
+    assert state(page)["players"][0]["income"]["food"] == 1
+    load_state(page, original)
+
+
 def turns(page):
     assert [(p["color"],p["emblem"]) for p in state(page)["players"]] == [(1,5),(0,1)]
     # Give both players known production fields for the subsequent economic tests.
@@ -1074,11 +1104,12 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.28 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.29 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
         attack_target_order(page)
+        field_blockade(page)
         turns(page)
         economy(page)
         trade_defaults(page)

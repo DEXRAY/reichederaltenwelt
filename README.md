@@ -92,6 +92,7 @@ Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksf
 
 - **Pionierdörfer** — Bei zwei neuen Produktionsfeldern bekommst du nach der Bezahlung 1 Holz. Bei drei neuen Feldern erhältst du zusätzlich 1 Ertrag eines zufällig ausgewählten neuen Feldes. Nur erstmals für dein Reich erschlossene Felder mit Würfelzahl zählen.
 - **Feldertrag** — Ein Dorf und eine Stadt am selben Wald bringen bei einem Treffer 3 Holz, bei zwei Treffern 6 Holz. Grenzt außerdem eine fremde Metropole an diesen Wald, erhält deren Reich pro Treffer 2 Holz. Die Erträge zählen auch bei bereits erschlossenen Feldern. Klicke auf ein Feld, um unter **Dein Ertrag** die Summe deiner angrenzenden Siedlungen pro Treffer zu sehen.
+- **Blockade** — Steht beim Würfeln ein Held auf einem Feld, erhalten nur die angrenzenden Siedlungen seines Reichs den Feldertrag. Das gilt auch für Manaquellen. Für die anderen Reiche lösen diese Würfe auf dem besetzten Feld auch keine Forschungsboni aus. Gebäude wie Bauernhöfe produzieren wie gewohnt. Ein roter Ring um die Zahl zeigt dir blockierte Felder deiner Siedlungen. Im Minilog siehst du entgangene Erträge und den Verursacher. Sobald der Held das Feld verlässt, zählen neue Treffer wieder für alle.
 
 | Siedlung | Bauplätze | Einheiten pro angrenzendem Feld und Treffer |
 | --- | ---: | ---: |
@@ -188,7 +189,7 @@ Die Karte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrig
 
 Alle 14 Ruinen bringen zusammen 19 Ruhm, mit dem Drachen sind es 23. Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Er behält nach einem abgewehrten Angriff seine gesamte Stärke.
 
-Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Ab dem nächsten Treffer profitieren **alle angrenzenden Siedlungen**, auch die anderer Spieler. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
+Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Solange der siegreiche Held dort steht, blockiert er die Feldtreffer für andere Reiche. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
 
 Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Mit zwei Startmilizen beträgt die Siegchance gegen Ruine I bei Elfen und Schattenelfen **58,3 %**, bei Menschen, Zwergen und Orks **72,2 %**. Im Mittel über alle fünf Völker sind es **66,7 %**. Gegen Ruine II hat ein menschlicher Held der Stufe 1 ohne weitere Boni mit acht Milizen **8,3 %**, mit zwei Rittern **95 %** Siegchance.
 
