@@ -1,7 +1,7 @@
 // The same rules run in the browser and in Node's test runner.
 const World = (() => {
   'use strict';
-  const version = '1.27';
+  const version = '1.28';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;

@@ -1386,8 +1386,7 @@
   const decimal = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
   const odds = (chance) => `<strong class="odds">Siegchance ${decimal.format(100 * chance)} %</strong>`;
   const expected = (outcome, side) => outcome?.[side] ?? '–';
-  function targetInfo(other, key) {
-    const { chance, victory, defeat, attack, defense } = W.forecast(game, player(), other, key);
+  function targetInfo(other, { chance, victory, defeat, attack, defense }) {
     const enemyHero = other.effects ? ' gegen ' + W.signed(defense.hero) : '';
     return `${odds(chance)}<br>Kampfkraft ${attack.total} gegen ${defense.total} · <span class="hero-power">Held ${W.signed(attack.hero)}${enemyHero}</span><br>Ø eigene Verluste · bei&nbsp;Sieg&nbsp;${expected(victory, 'ours')} · bei&nbsp;Niederlage&nbsp;${expected(defeat, 'ours')}`;
   }
@@ -1415,40 +1414,44 @@
   function attackTargets() {
     const p = player();
     const range = W.reach(game, p);
-    const targets = game.players
-      .filter((o) => o !== p)
-      .map((o) =>
-        row(
-          name(o) + ' · ' + W.size(o) + ' Einh. · Stärke ' + W.strength(o),
-          range.includes(o.pos) ? targetInfo(o) : powerSplit(o) + '<br>Außer Reichweite',
-          btn('cell', 'Angreifen', o.pos, '', !range.includes(o.pos)),
-        ),
-      )
-      .join('');
-    const sites = range
-      .map((i) => {
-        const site = W.encounter(game.cells[i]);
-        if (!site || game.players.some((o) => o !== p && o.pos === i)) return '';
-        return row(
-          (site.theme ? Art.monster(site.theme) : '') + site.title + ' · +' + site.fame + ' ' + terms.Ruhm,
-          targetInfo(site),
-          btn('cell', 'Angreifen', i),
-        );
-      })
-      .join('');
-    const sieges = W.sieges(game, p)
-      .map((key) => {
-        const t = game.vertices[key].town;
-        return row(
-          'Hauptstadt von ' + name(game.players[t.owner]),
-          targetInfo(game.players[t.control], key),
-          btn('siege', 'Belagern', key),
-        );
-      })
-      .join('');
+    const sieges = W.sieges(game, p);
+    const targets = [];
+    const distant = [];
+    function addTarget(title, other, button, key) {
+      const forecast = W.forecast(game, p, other, key);
+      targets.push({ chance: forecast.chance, html: row(title, targetInfo(other, forecast), button) });
+    }
+    for (const i of range) {
+      const site = W.encounter(game.cells[i]);
+      if (!site || game.players.some((o) => o !== p && o.pos === i)) continue;
+      addTarget(
+        (site.theme ? Art.monster(site.theme) : '') + site.title + ' · +' + site.fame + ' ' + terms.Ruhm,
+        site,
+        btn('cell', 'Angreifen', i),
+      );
+    }
+    for (const key of sieges) {
+      const t = game.vertices[key].town;
+      addTarget(
+        'Hauptstadt von ' + name(game.players[t.owner]),
+        game.players[t.control],
+        btn('siege', 'Belagern', key),
+        key,
+      );
+    }
+    for (const o of game.players) {
+      if (o === p) continue;
+      const title = name(o) + ' · ' + W.size(o) + ' Einh. · Stärke ' + W.strength(o);
+      const reachable = range.includes(o.pos);
+      const button = btn('cell', 'Angreifen', o.pos, '', !reachable);
+      if (reachable) addTarget(title, o, button);
+      else distant.push(row(title, powerSplit(o) + '<br>Außer Reichweite', button));
+    }
+    targets.sort((a, b) => b.chance - a.chance);
+    const rows = targets.map((target) => target.html).concat(distant);
     return `
-      ${sites || sieges || targets ? stack(sites + sieges + targets) : muted('Kein Abenteuer in Reichweite. Ziehe näher an eine Ruine oder den Drachenhort heran.')}
-      ${sieges || game.players.length === 1 ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`;
+      ${rows.length ? stack(rows.join('')) : muted('Kein Abenteuer in Reichweite. Ziehe näher an eine Ruine oder den Drachenhort heran.')}
+      ${sieges.length || game.players.length === 1 ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`;
   }
   function battlePreview({ chance, victory, defeat }) {
     const line = (label, result) =>
@@ -2149,7 +2152,7 @@
         ${W.races.map((r) => row(r.name + ' · ' + r.hero + ' (' + r.role + ')', raceInfo(r) + '<br>Kampfmagier · ' + r.mage + ' · 2 Gold und 1 ' + resourceName(r.mana))).join('')}
         <p>Dein Held erhält nur das Startmana. Ein Magierturm liefert 1 Volksmana in geraden Runden, ab Stufe II in jeder Runde. Jede Schule hat einen Grundzauber. Für alle weiteren Zauber brauchst du die angegebene Turmstufe. Baue einen Turm pro Siedlung und verbessere ihn ohne weiteren Bauplatz. Stufe II braucht eine Stadt und insgesamt 2 eigene Siedlungen, III eine Metropole und 3 Siedlungen. Zauber wirken weltweit.</p>
         <p>Der Manakreis verbindet Licht, Arkan, Schatten, Feuer und Natur wieder mit Licht. Deine Schule erlaubt alle Stufen. Die beiden Nachbarschulen brauchen für den Grundzauber Turm I, für Stufe I Turm II und für Stufe II Turm III. Ihre Meisterzauber bleiben gesperrt. Manaquellen liefern pro Einheit zufällig zu 50 % Volksmana und zu je 25 % eine der Nachbarfarben. Das gilt auch bei Bewegung.</p>
-        <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und die Angriffsziele. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Auch ein erfolgloser Angriff verbraucht die Heldenaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Erst nächste Runde kannst du wieder ziehen oder angreifen.</p>
+        <p>Der Helm markiert den Helden samt Armee. „Held ziehen“ zeigt die Reichweite und listet die Angriffsziele nach absteigender Siegchance auf. Fahre mit der Maus über ein Ziel, um es auf der Karte zu finden. Ziehe bis zu 2 Felder pro Aktion, Gebirge kosten 2 Schritte. Auf einem freien Ressourcenfeld erhältst du ${W.moveYield} Einheiten des dortigen Rohstoffs oder Manas. Jede Ruine und der Drache können nur einmal besiegt werden. Je 3 Erfahrungspunkte (EP) steigt der Held eine Stufe auf, bis Stufe 10. Jede Stufe gibt +10 Stärke. Auch ein erfolgloser Angriff verbraucht die Heldenaktion. Nach einer Niederlage bleiben die überlebenden Wächter zurück, dein Held bleibt am Ausgangsort. Bei einem Sieg betritt er das Feld. Erst nächste Runde kannst du wieder ziehen oder angreifen.</p>
         <p>Jede Ruine trägt das Zeichen ihrer Bewohner. Benachbarte Ruinen gehören häufig derselben Fraktion an. Untote, Goblins und Räuber bewachen jeweils vier oder fünf Ruinen. Sie zählen als Monster und kämpfen wie die Truppentypen in Klammern. Gegen Monster erhält dein Held +${W.monsterBonus.hero} Stärke und jeder Kampfmagier zusätzlich +${W.monsterBonus.mage}. Diese Boni gelten in allen Ruinen. Nach einem Sieg entsteht dort ein zufälliges Rohstofffeld. Jede angrenzende Siedlung profitiert ab dem nächsten Treffer. Der Drachenhort bleibt nach dem Sieg leer.</p>
         ${Object.entries(W.monsterThemes)
           .map(([id, t]) =>

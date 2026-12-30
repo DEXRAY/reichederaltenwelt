@@ -95,6 +95,37 @@ def exchange(frame):
     assert frame.locator('[data-do="trade"]').is_disabled()
 
 
+def attack_target_order(page):
+    original = state(page)
+    g = state(page)
+    hero, rival = g["players"]
+    for cell in g["cells"]:
+        cell.update(type="wood", roll=5, rank=None, theme=None)
+    hero["pos"] = g["vertices"][rival["home"]]["cells"][0]
+    hero["army"] = [4, 0, 0, 0]
+    dragon, ruin, rival["pos"] = sorted(g["cells"][hero["pos"]]["near"])[:3]
+    g["cells"][dragon].update(type="dragon", roll=None)
+    g["cells"][ruin].update(type="ruin", rank=1, theme="goblins", roll=None)
+    load_state(page, g)
+    click(page, "move")
+    rows = page.locator(".hero-panel .row")
+    odds = rows.locator(".odds").all_inner_texts()
+    chances = [float(text.split()[1].replace(",", ".")) for text in odds]
+    assert len(chances) == 4 and len(set(chances)) >= 3, odds
+    assert chances == sorted(chances, reverse=True), odds
+    assert rows.last.locator("button").get_attribute("data-key") == str(dragon)
+    rows.first.locator("button").click()
+    assert page.locator(".forecast .odds").inner_text() == odds[0]
+
+    rival["pos"] = g["vertices"][hero["home"]]["cells"][0]
+    load_state(page, g)
+    click(page, "move")
+    assert rows.count() == 4
+    assert "Außer Reichweite" in rows.last.inner_text()
+    assert rows.last.locator("button").is_disabled()
+    load_state(page, original)
+
+
 def turns(page):
     assert [(p["color"],p["emblem"]) for p in state(page)["players"]] == [(1,5),(0,1)]
     # Give both players known production fields for the subsequent economic tests.
@@ -1043,10 +1074,11 @@ def main():
         release_stamp(page, html)
         page.goto(URL)
         stamp = page.locator(".lobby time")
-        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.27 · ")
+        assert stamp.is_visible() and stamp.inner_text().startswith("Version 1.28 · ")
         assert stamp.evaluate("el => Date.parse(el.dateTime) === Date.parse(document.querySelector('meta[name=release]').content)")
         market(page)
         assert not stamp.is_visible()
+        attack_target_order(page)
         turns(page)
         economy(page)
         trade_defaults(page)
