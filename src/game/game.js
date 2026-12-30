@@ -86,6 +86,7 @@ const World = (() => {
     trainingPower,
     recruitCost,
     level,
+    levelXp,
     strength,
     heroPower,
     heroParts,
@@ -107,6 +108,8 @@ const World = (() => {
     towerLevel,
     towerPlan,
     buildingCounts,
+    tavernBonus,
+    tavernLimit,
     buildingIncome,
     requiredTerrain,
     buildingSite,
@@ -116,7 +119,7 @@ const World = (() => {
   } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { cast, spells, requiredTower, spellTower, spellCost } =
     typeof module === 'undefined' ? GameMagic : require('./magic.js');
-  const { move, fight, moveYield, matchup, forecast } =
+  const { move, fight, moveYield, battleXp, matchup, forecast } =
     typeof module === 'undefined' ? GameCombat : require('./combat.js');
 
   const startingArmy = [2, 0, 0, 0];
@@ -461,6 +464,8 @@ const World = (() => {
     towns,
     startBonus,
     buildingCounts,
+    tavernBonus,
+    tavernLimit,
     buildingIncome,
     requiredTerrain,
     buildingSite,
@@ -475,7 +480,9 @@ const World = (() => {
     recruitCost,
     recruitPlan,
     moveYield,
+    battleXp,
     level,
+    levelXp,
     strength,
     heroPower,
     heroParts,

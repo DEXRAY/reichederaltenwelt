@@ -7,6 +7,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
     W,
     btn,
     powerSplit,
+    heroXp,
     terms,
     icon,
     upkeepAmounts,
@@ -60,7 +61,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
       ${action ? `<p class="used">Genutzt · ${action}</p>` : ''}
       ${btn(
         'profile',
-        `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${p.xp} EP</small><small>${powerSplit(p)}</small></span>
+        `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${heroXp(p)}</small><small>${powerSplit(p)}</small></span>
       <span class="stat" title="Kampfkraft">${terms.Kampfkraft}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${p.effects.roots ? 0 : W.speed(p)}</span>`,
         p.id,
         'profile',

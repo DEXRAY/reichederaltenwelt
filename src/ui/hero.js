@@ -184,7 +184,7 @@ function createHeroPanel(view, ui) {
           ? `<p class="stat">Dein Ertrag · ${amount(c.type, '+' + production)} je Treffer</p>`
           : '') + (other === p ? muted('Dein Held blockiert Feldtreffer für alle anderen Reiche.') : '');
     const details = site
-      ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp} EP · ${site.gold} ${terms.Gold}</p>` +
+      ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp + W.tavernBonus(view.game, p)} EP · ${site.gold} ${terms.Gold}</p>` +
         muted(
           'Der Angriff verbraucht deine Heldenaktion. Bei Sieg betrittst du das Feld.' +
             (site.rolls

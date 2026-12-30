@@ -101,7 +101,8 @@ const ComputerStrategy = (() => {
     build('quarry', 80);
     build('mill', 81);
     build('mint', hard ? 100 : 84);
-    build('tavern', hard && p.xp < 6 ? 93 : 56);
+    // First secure the experience bonus, then support a hero who keeps winning battles.
+    build('tavern', !hard ? 56 : p.xp < 6 ? 93 : p.xp < 10 ? 56 : 104);
     const research = { economy: 96, magic: 65, war: invader ? 172 : hard ? 124 : 108 };
     for (const key of Object.keys(tech)) {
       if (tech[key] === 3) continue;

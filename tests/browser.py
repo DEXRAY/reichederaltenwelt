@@ -967,7 +967,7 @@ def dispatches(page):
     g["vertices"][me["home"]]["town"]["control"] = 1
     g["vertices"][third["home"]]["town"]["control"] = 0
     g["round"] = 7
-    battle = dict(type="battle", target=None, town=None, power=[120, 90], losses=[2, 1], fallen=["2 × Miliz", "1 × Ritter"])
+    battle = dict(type="battle", target=None, town=None, power=[120, 90], losses=[2, 1], xp=[4, 1], fallen=["2 × Miliz", "1 × Ritter"])
     g["dispatches"] = [
         dict(battle, id=1, round=6, to=0, won=False, **{"from": 2}),
         dict(type="spell", id=2, round=6, to=0, key="red", index=1, result="2 Einh. verloren.", **{"from": 2}),
@@ -981,6 +981,7 @@ def dispatches(page):
     load_state(page, g)
     body = page.locator("#dispatch-body")
     conditions = body.locator(".conditions").inner_text()
+    assert "6/7 EP" in page.locator(".profile").inner_text()
     assert "Deine Hauptstadt ist besetzt von Boran" in conditions
     assert "Du hältst die Hauptstadt von Cira <I>" in conditions
     assert "Fluch · von Cira <I>" in body.locator(".conditions .bad", has_text="Fluch").inner_text()
@@ -997,8 +998,8 @@ def dispatches(page):
     assert body.locator(".new").count() == 2
     click(page, "dispatch")
     report = page.locator("dialog .report").inner_text()
-    assert "90 gegen 120 · Deine Verluste 1 × Ritter · Verluste Gegenseite 2 × Miliz" in report
-    assert "120 gegen 90 · Deine Verluste 2 × Miliz · Verluste Gegenseite 1 × Ritter" in report
+    assert "90 gegen 120 · Deine Verluste 1 × Ritter · Verluste Gegenseite 2 × Miliz · +1 EP" in report
+    assert "120 gegen 90 · Deine Verluste 2 × Miliz · Verluste Gegenseite 1 × Ritter · +4 EP" in report
     click(page, "close")
     load_state(page, original)
 

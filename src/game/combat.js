@@ -17,7 +17,7 @@ const GameCombat = (() => {
     typeof module === 'undefined' ? GameRules : require('./rules.js');
   const { monsterBonus, retreat, control, encounter, reach } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
-  const { buildingCounts } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
+  const { buildingCounts, tavernBonus } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { credit, fieldCredit } = typeof module === 'undefined' ? GameEconomy : require('./economy.js');
   const { award } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
 
@@ -163,6 +163,10 @@ const GameCombat = (() => {
       defeat: average(defeats),
     };
   }
+  const battleXp = { attack: 2, defense: 1, defeat: 1 };
+  // A victory adds the stories told in the taverns. A defeat only teaches a hero who lost troops.
+  const experience = (g, side, won, reward, fallen) =>
+    won ? reward + tavernBonus(g, side) : fallen ? battleXp.defeat : 0;
   function resolveBattle(g, p, other, key, random) {
     const sides = matchup(g, p, other, key);
     const odds = battleOdds(sides.attack.total, sides.defense.total);
@@ -172,6 +176,12 @@ const GameCombat = (() => {
     const theirs = defenderLosses(other, result, won);
     p.army = p.army.map((n, i) => n - ours[i]);
     other.army = other.army.map((n, i) => n - theirs[i]);
+    const xp = [
+      experience(g, p, won, other.effects ? battleXp.attack : other.xp, sum(ours)),
+      other.effects ? experience(g, other, !won, battleXp.defense, sum(theirs)) : 0,
+    ];
+    p.xp += xp[0];
+    if (other.effects) other.xp += xp[1];
     // Both sides read this entry, so losses are stored per side and not from the attacker's view.
     dispatch(g, {
       type: 'battle',
@@ -182,6 +192,7 @@ const GameCombat = (() => {
       won,
       power: [attack.total, defense.total],
       losses: [sum(ours), sum(theirs)],
+      xp,
       fallen: [armyText(ours, p), armyText(theirs, other)],
     });
     return {
@@ -199,18 +210,17 @@ const GameCombat = (() => {
         armyText(ours, p) +
         '. Gegenseite · ' +
         armyText(theirs, other) +
-        '.',
+        '.' +
+        (xp[0] ? ' +' + xp[0] + ' EP.' : ''),
     };
   }
 
   function fight(g, p, other, key, random) {
     const { won, report } = resolveBattle(g, p, other, key, random);
     if (!won) {
-      other.xp++;
       retreat(g, p);
       return 'Niederlage gegen ' + other.name + ' · Rückzug. ' + report;
     }
-    p.xp += 2;
     if (key) {
       g.vertices[key].town.control = p.id;
       if (control(g, other).length <= g.players.length / 2) other.dominion = 0;
@@ -220,7 +230,7 @@ const GameCombat = (() => {
       p.pos = dest;
       credit(p, 'Feldsieg · ' + other.name, 'gold', 2);
     }
-    return (key ? 'Hauptstadt erobert' : 'Sieg über ' + other.name + ', +2 Gold') + ', +2 EP. ' + report;
+    return (key ? 'Hauptstadt erobert' : 'Sieg über ' + other.name + ', +2 Gold') + '. ' + report;
   }
   const moveYield = 2;
   function move(g, p, id, random) {
@@ -246,7 +256,6 @@ const GameCombat = (() => {
         delete c.rank;
         delete c.theme;
       }
-      p.xp += site.xp;
       award(p, site.name, site.fame);
       credit(p, site.title, 'gold', site.gold);
       return (
@@ -254,8 +263,6 @@ const GameCombat = (() => {
         ' besiegt! +' +
         site.fame +
         ' Ruhm, +' +
-        site.xp +
-        ' EP, +' +
         site.gold +
         ' Gold. ' +
         (site.rolls ? `${terrain[c.type]} entsteht (Trefferzahl ${c.roll}). ` : '') +
@@ -271,6 +278,6 @@ const GameCombat = (() => {
     return terrain[c.type] + ' erreicht.';
   }
 
-  return { move, fight, moveYield, matchup, forecast };
+  return { move, fight, moveYield, battleXp, matchup, forecast };
 })();
 if (typeof module !== 'undefined') module.exports = GameCombat;

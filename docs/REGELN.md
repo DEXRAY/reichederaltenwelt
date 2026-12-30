@@ -152,11 +152,35 @@ Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Mit zwei
 
 - **Konter** — Alle Boni sind feste Zahlen. Jede Einheit kontert höchstens eine passende gegnerische Einheit. 5 Bogenschützen gegen 3 Milizen bringen 3 × 13 = +39. 2 Ritter gegen 2 Milizen und 5 Bogenschützen bringen 2 × 30 = +60. Bogenschützen und Ritter zählen ihre Gegner getrennt.
 - **Kampfkraft des Helden** — Dein Held bringt +10 je Stufe, dazu den Volksbonus und laufende Zauber wie Flammenschwert oder Fluch. Gegen Monster kommen +10 hinzu. Heldenprofil, Zielauswahl und Kampfansicht zeigen diesen Anteil golden und getrennt von den Truppen. Die Kampfansicht listet für beide Seiten alle Boni auf, die zusammen die Gesamtstärke vor dem Würfeln ergeben. Auch der Kampfbericht nennt den Anteil des Helden.
+- **Erfahrung** — Mit Erfahrungspunkten (EP) steigt dein Held von Stufe 1 bis Stufe 20 auf. Alle zwei Stufen kostet der nächste Aufstieg 1 EP mehr, siehe [Heldenstufen](#heldenstufen). Das Heldenprofil zeigt deine EP und die nächste Schwelle.
 - **Berufssoldaten** — Die Forschung bringt +5 Kampfkraft je eigener Einheit im Angriff und in der Verteidigung. Mit sechs Einheiten sind das +30. Ohne Truppen entfällt der Bonus.
 - **Siegchance** — Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
 - **Verluste** — Das Spiel rundet die Gesamtverluste je Seite und die Durchschnittswerte der Vorschau auf ganze Einheiten auf. Zuerst fallen Milizen, dann Bogenschützen, Kampfmagier und zuletzt Ritter. Bei einem Sieg über eine Ruine zählt die vollständige verbliebene Besatzung als Verlust. Nach einem abgewehrten Angriff bleibt mindestens ein Verteidiger zurück.
 - **Belagerung** — Dein Held kann angreifen, wenn er auf einem Feld an der fremd kontrollierten Hauptstadt steht. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff.
 - **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 3 Ruhm. Jeder abgeschlossene Forschungszweig bringt 3 Ruhm. Eroberte Hauptstädte zählen für die Mehrheit beim Militärsieg. Hinzu kommen Abenteuer, Ruhmzauber, der erste Turm III, Volks- und Rangboni.
+
+### Heldenstufen
+
+| Stufe | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| EP insgesamt | 0 | 2 | 4 | 7 | 10 | 14 | 18 | 23 | 28 | 34 |
+
+| Stufe | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| EP insgesamt | 40 | 47 | 54 | 62 | 70 | 79 | 88 | 98 | 108 | 119 |
+
+| Quelle | EP |
+| --- | --- |
+| Ruine I, II, III, IV | 2, 4, 7, 9 |
+| Drache | 10 |
+| Sieg im Feld oder bei einer Belagerung | 2 |
+| Erfolgreiche Verteidigung | 1 |
+| Niederlage in Angriff oder Verteidigung | 1, wenn dabei eigene Truppen gefallen sind |
+| Taverne | +1 je Runde und +1 je gewonnenem Kampf, auch in der Verteidigung. Im Reich zählen höchstens 3 Tavernen. |
+| Segnung | 3 |
+| Lebensbaum | 5 |
+
+Ein Held ohne Truppen lernt aus einer Niederlage nichts. EP über Stufe 20 hinaus zählen weiter für den Rangbonus.
 
 ## Monster in Ruinen
 

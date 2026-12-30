@@ -79,7 +79,7 @@ test('hero power is itemized and all listed parts add up to the battle strength 
   const g = game(),
     [p, enemy] = g.players;
   p.race = 0;
-  p.xp = 7;
+  p.xp = 4;
   p.tech.war = 3;
   p.effects.boost = 80;
   p.effects.curse = 40;

@@ -15,6 +15,7 @@ Browser-Strategiespiel ohne Build-Schritt und ohne Abhängigkeiten. `index.html`
 | Würfelerträge, Blockaden, Lager | `src/game/economy.js` | `production`, `economy` |
 | Zauber, Türme | `src/game/magic.js` | `magic` |
 | Handel | `src/game/trade.js` | `trade`, `economy` |
+| Heldenstufen, EP, Tavernen | `army.js`, `combat.js`, `buildings.js` in `src/game/` | `experience` |
 | Ruhm, Rangboni, Sieg | `src/game/scoring.js` | `scoring`, `expansion` |
 | Computerspieler (`strategy.js` plant, `computer.js` wählt) | `src/ai/` | `computer` |
 | Onlinespiel (`room.js` Host-Regeln, `network.js` Verbindung) | `src/multiplayer/` | `room`, `online.py` |

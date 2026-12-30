@@ -5,7 +5,7 @@ const GameEconomy = (() => {
     typeof module === 'undefined' ? GameRules : require('./rules.js');
   const { towns, fieldTypes, productiveFields, fieldBlocker } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
-  const { maxTower, buildingCounts, buildingIncome } =
+  const { maxTower, buildingCounts, buildingIncome, tavernBonus } =
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { upkeep, size } = typeof module === 'undefined' ? GameArmy : require('./army.js');
 
@@ -96,7 +96,7 @@ const GameEconomy = (() => {
         if (counts.barracks && size(p) < 5) p.army[0]++;
         if (p.tech.economy >= 3) credit(p, 'Bankwesen', 'gold');
       }
-      p.xp += counts.tavern;
+      p.xp += tavernBonus(g, p);
     }
     const events = [
       ['Goldrausch', { gold: 1 }],

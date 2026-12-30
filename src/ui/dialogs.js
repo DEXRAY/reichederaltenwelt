@@ -13,6 +13,7 @@ function createDialogs(view, ui, submit) {
     stack,
     row,
     powerSplit,
+    heroXp,
     partList,
     upkeepAmounts,
     activeMagic,
@@ -41,7 +42,7 @@ function createDialogs(view, ui, submit) {
       name(p),
       `
       <h3>${r.hero} · ${r.role}${computerLabel(p)}</h3>
-      <p>Stufe ${W.level(p)} · ${p.xp} EP · ${p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
+      <p>Stufe ${W.level(p)} · ${heroXp(p)} · ${p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
       ${muted(r.name + ' · ' + symbols(r.bonus))}<p class="race-start">Startbonus ${bonusLine(r)}</p>
       ${stack(
         row(

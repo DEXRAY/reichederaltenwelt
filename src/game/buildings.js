@@ -10,6 +10,7 @@ const GameBuildings = (() => {
     { stone: 4, ore: 4, gold: 4 },
   ];
 
+  const tavernLimit = 3;
   const buildings = {
     barracks: {
       name: 'Kaserne',
@@ -52,7 +53,11 @@ const GameBuildings = (() => {
       cost: { stone: 4 },
       detail: '+40 bei der Verteidigung der eigenen Hauptstadt.',
     },
-    tavern: { name: 'Taverne', cost: { wood: 2, food: 3 }, detail: '+1 Erfahrung je Runde.' },
+    tavern: {
+      name: 'Taverne',
+      cost: { wood: 2, food: 3 },
+      detail: `+1 EP je Runde und je gewonnenem Kampf. Im Reich zählen höchstens ${tavernLimit} Tavernen.`,
+    },
   };
   const product = (building, p) => (building.resource === 'mana' ? races[p.race].mana : building.resource);
 
@@ -122,6 +127,8 @@ const GameBuildings = (() => {
     for (const key of towns(g, p)) counts[g.vertices[key].town.level]++;
     return counts;
   }
+  const tavernBonus = (g, p) => Math.min(tavernLimit, buildingCounts(g, p).tavern);
+
   // After an upgrade, a realm needs at least as many settlements of every smaller tier.
   // The upgraded settlement itself no longer counts towards its previous tier.
   function upgradeProblem(g, p, level) {
@@ -137,6 +144,8 @@ const GameBuildings = (() => {
 
   return {
     buildingCounts,
+    tavernBonus,
+    tavernLimit,
     buildings,
     towerLevel,
     maxTower,

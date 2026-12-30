@@ -17,7 +17,7 @@ Im Hotseat berechnet der Browser die Computerzüge zwischen den menschlichen Spi
 | --- | --- |
 | Leicht | Zieht dreimal zufällig eine bezahlbare Aktion und wählt die mit der höchsten Priorität. Eine erreichbare Ruine kommt auch mit bis zu 30 Punkten Nachteil infrage. |
 | Mittel | Addiert zu jeder Priorität einen Zufallswert von 0 bis unter 36. Greift eine erreichbare Ruine ab Gleichstand der Kampfwerte an. Prüft vor der Rekrutierung, ob die Nahrung ausreicht. |
-| Schwer | Gewichtet die Prioritäten ohne zusätzlichen Zufallswert bei der Aktionswahl. Wertet Ausgaben ab, die zu Hunger oder fehlendem Sold führen. Prüft Markttausch, Märsche zu angreifbaren Hauptstädten und Zauber gegen einen Eindringling oder das führende Reich. |
+| Schwer | Gewichtet die Prioritäten ohne zusätzlichen Zufallswert bei der Aktionswahl. Wertet Ausgaben ab, die zu Hunger oder fehlendem Sold führen. Prüft Markttausch, Märsche zu angreifbaren Hauptstädten und Zauber gegen einen Eindringling oder das führende Reich. Baut eine Taverne bevorzugt bei weniger als 6 EP für den Rangbonus und ab 10 EP für einen kampferprobten Helden. |
 
 Die Zufallskomponente bei der Gründung ist auf Leicht am größten und auf Schwer am kleinsten. Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
 

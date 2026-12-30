@@ -90,7 +90,10 @@ const GameArmy = (() => {
     if (total && p.race === 3) army[0]++;
     return { cost, army, total };
   }
-  const level = (p) => Math.min(10, 1 + Math.floor(p.xp / 3));
+  // Total experience for levels 1 to 20. Every second level raises the price of the next by one.
+  const levelXp = [0];
+  for (let n = 1; n < 20; n++) levelXp.push(levelXp[n - 1] + 1 + Math.ceil(n / 2));
+  const level = (p) => levelXp.filter((n) => p.xp >= n).length;
   const size = (p) => sum(p.army);
   const troopPower = (p) => sum(p.army.map((n, i) => n * combatUnits[i].strength));
   const trainingPower = (p) => (p.tech?.war >= 1 ? trainingBonus * size(p) : 0);
@@ -170,6 +173,7 @@ const GameArmy = (() => {
     shortage,
     recruitCost,
     level,
+    levelXp,
     strength,
     heroParts,
     supply,

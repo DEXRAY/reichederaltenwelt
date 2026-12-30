@@ -38,7 +38,7 @@ const GameMagic = (() => {
       ['Waldwachstum', 3, '+1 Holz.'],
       ['Wolfsrudel', 4, '+3 Milizen.'],
       ['Wurzeln', 5, 'Verhindere Bewegung und Angriffe bis Rundenende.', 'enemy'],
-      ['Lebensbaum', 8, '+1 Ruhm, +3 Erfahrung.'],
+      ['Lebensbaum', 8, '+1 Ruhm, +5 Erfahrung.'],
     ],
     blue: [
       ['Verwandlung', 2, '+1 Erz.'],
@@ -111,7 +111,7 @@ const GameMagic = (() => {
         () => applyEffect('roots'),
         () => {
           award(p, 'Lebensbaum', 1);
-          p.xp += 3;
+          p.xp += 5;
         },
       ],
       blue: [

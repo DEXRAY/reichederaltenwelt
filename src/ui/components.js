@@ -202,6 +202,10 @@ function createComponents(view) {
     return lines.join('<br>') || 'Keine';
   }
 
+  const heroXp = (p) => {
+    const next = W.levelXp[W.level(p)];
+    return next ? `${p.xp}/${next} EP` : `${p.xp} EP · Höchststufe`;
+  };
   const partList = (parts) => parts.map(([label, n]) => label + ' ' + W.signed(n)).join(' · ');
   const powerSplit = (p) =>
     `<span class="hero-power">Held ${W.signed(W.heroPower(p))}</span> · Truppen ${W.signed(W.strength(p) - W.heroPower(p))}`;
@@ -256,6 +260,7 @@ function createComponents(view) {
     symbols,
     bonusLine,
     powerSplit,
+    heroXp,
     partList,
     used,
     cost,

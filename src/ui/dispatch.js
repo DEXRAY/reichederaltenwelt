@@ -146,7 +146,7 @@ function createDispatch(view, ui) {
       const labels =
         side < 0 ? ['Verluste Angriff', 'Verluste Verteidigung'] : ['Deine Verluste', 'Verluste Gegenseite'];
       const [ours, theirs] = side === 1 ? [1, 0] : [0, 1];
-      extra = `<small>${entry.power[ours]} gegen ${entry.power[theirs]} · ${labels[0]} ${entry.fallen[ours]} · ${labels[1]} ${entry.fallen[theirs]}</small>`;
+      extra = `<small>${entry.power[ours]} gegen ${entry.power[theirs]} · ${labels[0]} ${entry.fallen[ours]} · ${labels[1]} ${entry.fallen[theirs]}${side >= 0 && entry.xp[side] ? ` · +${entry.xp[side]} EP` : ''}</small>`;
     } else if (side >= 0 && entry.losses[side]) extra = ` · ${units(entry.losses[side])} verloren`;
     return [tone, icon('swords'), battleText(p, entry), extra];
   }
