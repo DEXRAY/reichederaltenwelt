@@ -1,6 +1,13 @@
 # Reiche der Alten Welt
 
-Browser-Strategiespiel ohne Build-Schritt und ohne Abhängigkeiten. `index.html` lädt die Skripte direkt. Oberfläche, Doku und Commits sind deutsch, Code, Kommentare und Testnamen englisch.
+Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt. Oberfläche, Doku und Commits sind deutsch, Code, Kommentare und Testnamen englisch.
+
+## Ein Feature eingrenzen
+
+1. Kläre aus dem Auftrag, welches Verhalten sich für den Spieler ändert und was gleich bleiben soll. Bei einem Fehler zuerst den kleinsten reproduzierbaren Fall finden.
+2. Wähle aus der Tabelle den Einstieg und den passenden Test. Lies dort zuerst eine ähnliche Funktion und den zugehörigen Test. Kurznamen wie `combat` stehen für `tests/combat.test.js`.
+3. Suche nach dem konkreten Funktionsnamen, Befehl oder CSS-Selektor. Verfolge die Treffer bis zur Berechnung, ihren Aufrufern und den betroffenen Anzeigen. Erweitere die Suche, wenn eine Abhängigkeit oder ein Test darauf hinweist.
+4. Ändere die gemeinsame Regel an einer Stelle. Ergänze einen Test für das gewünschte Verhalten und bei Bedarf einen Grenzfall. Prüfe während der Arbeit gezielt, zum Abschluss vollständig.
 
 ## Wo was steht
 
@@ -15,21 +22,31 @@ Browser-Strategiespiel ohne Build-Schritt und ohne Abhängigkeiten. `index.html`
 | Würfelerträge, Blockaden, Lager | `src/game/economy.js` | `production`, `economy` |
 | Zauber, Türme | `src/game/magic.js` | `magic` |
 | Handel | `src/game/trade.js` | `trade`, `economy` |
-| Heldenstufen, EP, Tavernen | `army.js`, `combat.js`, `buildings.js` in `src/game/` | `experience` |
+| Heldenstufen, Kampf-EP, Tavernen und Runden-EP | `army.js`, `combat.js`, `buildings.js`, `economy.js` in `src/game/` | `experience` |
 | Ruhm, Rangboni, Sieg | `src/game/scoring.js` | `scoring`, `expansion` |
-| Computerspieler (`strategy.js` plant, `computer.js` wählt) | `src/ai/` | `computer` |
+| Computerspieler (`evaluation.js` bewertet Standorte, `strategy.js` plant, `computer.js` wählt) | `src/ai/` | `computer` |
 | Onlinespiel (`room.js` Host-Regeln, `network.js` Verbindung) | `src/multiplayer/` | `room`, `online.py` |
 | Botenbericht: `dispatch` in `rules.js` speichert Ereignisse, `src/ui/dispatch.js` zeigt sie | `src/game/`, `src/ui/` | `dispatch`, `browser.py` |
-| Ansichten, Zustand in `view`, Partie in `view.game` | `src/ui/`, Einstieg `app.js` | `browser.py` |
+| Ansichten, Zustand in `view`, Partie in `view.game` | `src/ui/app.js`, gemeinsame Elemente in `components.js`, Layout in `styles/` | `browser.py` |
+| Karte, Bau, Heldenziele, Dialoge, Spielerübersicht | `board.js`, `construction.js`, `hero.js`, `dialogs.js`, `dashboard.js` in `src/ui/` | `browser.py` |
+| Ladereihenfolge, Versionsangaben, Offline-Export | `index.html`, `scripts/release.js`, `scripts/export.js` | `release` |
 
-Die erste Zeile jedes Skripts nennt seine Aufgabe. Gemeinsame Testpartien stehen in `tests/helpers.js`. Neue Skripte und Stylesheets müssen in `index.html` an der passenden Stelle der Ladereihenfolge stehen.
+## Was je nach Änderung zu prüfen ist
 
-## Token sparen
+- **Darstellung.** Vom sichtbaren Text oder `data-do` in `src/ui/` zur Komponente und ihrem Selektor in `styles/` gehen. Bei reinen Layoutänderungen die betroffenen Ansichten und Bildschirmgrößen prüfen.
+- **Spielregel.** Werte und Berechnungen im zuständigen Spielmodul halten. Über `World` (meist `W`) in Vorschau, Oberfläche und KI wiederverwenden. Bei geänderten Kosten oder Belohnungen prüfen, ob Vorschau und tatsächliches Ergebnis übereinstimmen.
+- **Neuer Befehl.** Einer ähnlichen Aktion von `submit` in `src/ui/app.js` bis `World.act` und `execute` in `src/game/game.js` folgen. `actionType` in `map.js`, `actionGroup` in `rules.js` und Verbrauch von Aktionspunkten prüfen. Ungültige Befehle vor der ersten Zustandsänderung abweisen.
+- **Online und KI.** Online verarbeitet nur der Host Spielbefehle. Bei neuen Befehlsdaten `validateCommand` und `action` in `src/multiplayer/room.js` prüfen. Bei neuen Entscheidungen für Computer die Kandidaten in `strategy.js` und die Auswahl in `computer.js` prüfen. Für Balanceversuche siehe `docs/AUSWERTUNG.md`.
+- **Neue Dateien.** Skripte und Stylesheets in `index.html` in Ladereihenfolge einbinden. Bei neuen Modulen die vorhandene Einbindung für Browser und Node übernehmen. Die Tabelle bei geänderten Zuständigkeiten mitpflegen.
 
-- Tests immer mit kurzer Ausgabe: `node --test --test-reporter=dot`, einzeln z. B. `node --test --test-reporter=dot tests/combat.test.js`.
-- `vendor/` nie lesen oder durchsuchen. `rg` lässt es dank `.ignore` aus, bei `grep -r` `--exclude-dir=vendor` angeben.
-- Große Dateien nur ausschnittweise lesen, erst suchen: `tests/browser.py`, `tests/room.test.js`, `src/ui/art.js`, `src/ui/help.js`, `docs/REGELN.md`.
-- Diffs ohne die erzeugten Versionsangaben ansehen: `git diff -- . ':!index.html'`.
+## Token sparen beim Lesen und Testen
+
+- Bei vielen Treffern zuerst mit `rg -l` die Dateinamen ermitteln. Mit `rg -n` die relevanten Zeilen lesen und bei Bedarf mit `-C 3` oder einem größeren Ausschnitt den Zusammenhang prüfen. Die erste Zeile jedes Spielskripts beschreibt seine Aufgabe.
+- Beim Tavernenbonus findet `rg -l 'tavern(Bonus|Limit)' src tests` auch Vorschau und Hilfe. `rg -n 'tavernBonus\(' src/game` zeigt die Aufrufe in Kampf und Rundenertrag. `rg -n '^test\(' tests/experience.test.js` listet die vorhandenen Fälle.
+- Große Dateien über Funktionsnamen oder Überschriften erschließen, etwa `rg -n '^def ' tests/browser.py` und `rg -n '^##' docs/REGELN.md`. Nach Änderungen den Diff lesen, bereits bekannten Code nur bei Bedarf erneut laden.
+- `vendor/` nie lesen oder durchsuchen. `rg` beachtet `.ignore`. Bei `grep -r` mit `--exclude-dir=vendor` ausschließen. Den erzeugten HTML-Export, eingebettete Grafiken und lange Testprotokolle nicht vollständig ausgeben.
+- Für Regeltests die Testpartien aus `tests/helpers.js` nutzen. Mit `low` und `high` gezielt Würfelergebnisse steuern. Während der Umsetzung z. B. `node --test --test-reporter=dot tests/experience.test.js` ausführen. Bei Fehlern zuerst die fehlgeschlagene Prüfung und die zugehörige Codezeile untersuchen. Für einen einzelnen Fall vor dem Dateinamen z. B. `--test-name-pattern=taverns` einsetzen.
+- Vor dem Versionswechsel `git status --short` und `git diff HEAD --stat` prüfen. Neue Dateien und Änderungen an `index.html` einschließlich Ladereihenfolge separat ansehen. Erst danach kann `git diff HEAD -- . ':!index.html'` die vielen erzeugten Versionsangaben ausblenden.
 
 ## Regeltexte
 
@@ -40,6 +57,6 @@ Die erste Zeile jedes Skripts nennt seine Aufgabe. Gemeinsame Testpartien stehen
 
 Alte Spielstände und Versionen nie berücksichtigen: keine Migration, keine Ersatzwerte für fehlende Felder, keine Kompatibilitätspfade. Der Spielstand darf sich jederzeit ändern, die Versionsprüfung sperrt alte Partien.
 
-Version bei jeder Änderung am Spiel erhöhen, genau einmal ganz am Ende: `version` in `src/game/rules.js` ändern, `node scripts/release.js` ausführen, alle Tests starten. Browser- und Onlinetests sowie Export: `docs/ENTWICKLUNG.md`.
+Bei Spieländerungen genau einmal am Ende `version` in `src/game/rules.js` erhöhen und `node scripts/release.js` ausführen. Reine Dokumentationsänderungen lassen die Spielversion unverändert. Alle Tests ausführen, für Node mit `node --test --test-reporter=dot`. Browser- und Onlinetests sowie Export sind in `docs/ENTWICKLUNG.md` beschrieben.
 
 Sind alle Tests grün, jede Änderung ohne Rückfrage übernehmen. Zuerst den Arbeitsbranch pushen, dann `main` per Fast-Forward: `git push origin HEAD:main`. Bei Änderungen am Spiel danach dieselbe Version veröffentlichen: `git push origin HEAD:gh-pages`. GitHub Pages liefert `gh-pages` aus und steht immer auf einem Stand von `main`. Nie mit Force pushen. Ist `main` weitergelaufen, erst zusammenführen und erneut testen.
