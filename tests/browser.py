@@ -123,6 +123,12 @@ def attack_target_order(page):
     assert rows.count() == 4
     assert "Außer Reichweite" in rows.last.inner_text()
     assert rows.last.locator("button").is_disabled()
+    # Scrolling the target list must not move the ornamental corners of the frame.
+    corners = page.locator(".side > .corner")
+    placed = [corners.nth(i).bounding_box() for i in range(4)]
+    body = page.locator(".side-body")
+    assert body.evaluate("el => { el.scrollTop = el.scrollHeight; return el.scrollTop }") > 0
+    assert [corners.nth(i).bounding_box() for i in range(4)] == placed
     load_state(page, original)
 
 

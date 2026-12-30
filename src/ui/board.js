@@ -110,7 +110,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
       <nav>${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
       </header>${view.net ? `<div class="online-bar">${btn('online-roster', icon('users') + 'Raum ' + view.net.state.code)} <strong>${name(view.game.players[view.net.state.id])}</strong> <span>${esc(connectionText())}</span></div>` : ''}</div>
       <div class="field"><aside class="panel side">
-        ${corners}<div class="identity">${crest(p.id)}<div><h2>${name(p)}</h2><small>${W.races[p.race].name}${computerLabel(p)} · ${second ? 'Rückrunde' : 'Hinrunde'}</small></div></div>
+        ${corners}<div class="side-body"><div class="identity">${crest(p.id)}<div><h2>${name(p)}</h2><small>${W.races[p.race].name}${computerLabel(p)} · ${second ? 'Rückrunde' : 'Hinrunde'}</small></div></div>
         <h3>${who} ${view.draftSite ? '· Straße wählen' : 'setzen'}</h3>
         ${
           !mine
@@ -123,7 +123,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
         }
         ${!view.draftSite ? muted('Jeder setzt zweimal ein Dorf mit Straße. Im zweiten Durchgang kehrt sich die Reihenfolge um. Beide Gründungen sind kostenlos.') : ''}
         ${btn('zoom', view.enlarged ? 'Ganze Karte' : 'Karte vergrößern')}
-      </aside>
+      </div></aside>
       <section class="atlas${view.enlarged ? ' enlarged' : ''}">${Art.board(view.game, selection, view.draftSite)}</section></div>`;
   }
   function selectStart(key) {
@@ -162,6 +162,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
       <div class="field">
         <aside class="panel side">
           ${corners}
+          <div class="side-body">
           <div class="identity">${crest(p.id)}
             <div><h2>${name(p)}</h2><small>${race.name}</small></div>
             ${btn('scores', icon('crown') + scores[p.id].total + '/' + view.game.target, '', 'score', false, 'Ruhm und Rangliste')}
@@ -197,6 +198,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
             ${btn('pass', icon('pass') + (view.net ? 'Runde beenden' : 'Runde passen'), '', 'pass')}
           `
           }
+          </div>
         </aside>
         <section class="atlas">
           ${Art.board(view.game, view.mode)}
