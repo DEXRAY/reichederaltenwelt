@@ -253,7 +253,6 @@ function createComponents(view) {
     debuffs,
     payWarning,
     activeMagic,
-    spellLine,
     symbols,
     bonusLine,
     powerSplit,

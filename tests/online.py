@@ -231,7 +231,7 @@ def contested_road(host, guest):
     click(host, "pass")
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 3")
-    assert "Ernte" not in guest.locator("#minilog-body").inner_text()
+    assert "Ernte" not in guest.locator("#dispatch-body").inner_text()
     host.reload()
     edges = host.evaluate("""() => {
         const data = JSON.parse(localStorage['reiche-online'])

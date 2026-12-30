@@ -42,7 +42,7 @@ Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksf
 
 - **Pionierdörfer** — Bei zwei neuen Produktionsfeldern bekommst du nach der Bezahlung 1 Holz. Bei drei neuen Feldern erhältst du zusätzlich 1 Ertrag eines zufällig ausgewählten neuen Feldes. Nur erstmals für dein Reich erschlossene Felder mit Würfelzahl zählen.
 - **Feldertrag** — Ein Dorf und eine Stadt am selben Wald bringen bei einem Treffer 3 Holz, bei zwei Treffern 6 Holz. Grenzt außerdem eine fremde Metropole an diesen Wald, erhält deren Reich pro Treffer 2 Holz. Die Erträge zählen auch bei bereits erschlossenen Feldern. Klicke auf ein Feld, um unter **Dein Ertrag** die Summe deiner angrenzenden Siedlungen pro Treffer zu sehen.
-- **Blockade** — Steht beim Würfeln ein Held auf einem Feld, erhalten nur die angrenzenden Siedlungen seines Reichs den Feldertrag. Das gilt auch für Manaquellen. Für die anderen Reiche lösen diese Würfe auf dem besetzten Feld auch keine Forschungsboni aus. Gebäude wie Bauernhöfe produzieren wie gewohnt. Ein roter Ring um die Zahl zeigt dir blockierte Felder deiner Siedlungen. Im Minilog siehst du entgangene Erträge und den Verursacher. Sobald der Held das Feld verlässt, zählen neue Treffer wieder für alle.
+- **Blockade** — Steht beim Würfeln ein Held auf einem Feld, erhalten nur die angrenzenden Siedlungen seines Reichs den Feldertrag. Das gilt auch für Manaquellen. Für die anderen Reiche lösen diese Würfe auf dem besetzten Feld auch keine Forschungsboni aus. Gebäude wie Bauernhöfe produzieren wie gewohnt. Ein roter Ring um die Zahl zeigt dir blockierte Felder deiner Siedlungen. Im Botenbericht siehst du entgangene Erträge und den Verursacher. Sobald der Held das Feld verlässt, zählen neue Treffer wieder für alle.
 
 | Siedlung | Bauplätze | Einheiten pro angrenzendem Feld und Treffer |
 | --- | ---: | ---: |
@@ -123,7 +123,7 @@ Beide Beträge stehen vor den Verlusten fest. Die Abrechnung erfolgt vor der nä
 
 ## Kämpfe und Abenteuer
 
-Zieht dein Held auf ein freies Ressourcenfeld, erhältst du **2 Einheiten** des dortigen Rohstoffs oder Manas. Nur das Zielfeld gibt einen Ertrag. Das Minilog zeigt ihn unter „Bewegung“ an.
+Zieht dein Held auf ein freies Ressourcenfeld, erhältst du **2 Einheiten** des dortigen Rohstoffs oder Manas. Nur das Zielfeld gibt einen Ertrag. Der Botenbericht zeigt ihn in den Details unter „Bewegung“ an.
 
 Schon in der ersten Runde darf dein Held jedes erreichbare Ziel auch allein angreifen. Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Bewegung, Angriff und Belagerung teilen sich eine Heldenaktion. Nach einem Sieg oder einer Niederlage kannst du erst in der nächsten Runde wieder ziehen oder angreifen.
 

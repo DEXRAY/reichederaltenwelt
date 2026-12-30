@@ -16,7 +16,7 @@ Welche Datei wofür zuständig ist und wo man etwas ändert, steht in [AGENTS.md
 
 1. Ändere `version` in [src/game/rules.js](../src/game/rules.js). Ein Versionswechsel sperrt ältere Spielstände in allen Modi.
 2. Führe `node scripts/release.js` aus. Das Skript setzt in `index.html` den UTC-Zeitstempel und die Versionsangaben für alle Skripte und Stylesheets. Die Startseite zeigt die Berliner Ortszeit an. Auf dem Server hat `Last-Modified` Vorrang vor dem eingebetteten Zeitpunkt.
-3. Führe die Tests aus und veröffentliche `index.html` zusammen mit den zugehörigen Verzeichnissen `src`, `styles`, `assets` und `vendor`.
+3. Führe die Tests aus und übernimm die Änderung in `main`. GitHub Pages veröffentlicht den Branch `gh-pages`, der per Fast-Forward auf denselben Stand kommt. Auf einem anderen Server brauchst du `index.html` mit den Verzeichnissen `src`, `styles`, `assets` und `vendor`.
 4. Mit `node scripts/export.js > Reiche-der-Alten-Welt.html` kannst du zusätzlich eine einzelne Datei zum Offline-Spielen erzeugen.
 
 ## Verbindungen und Lizenzen

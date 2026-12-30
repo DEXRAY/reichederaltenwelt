@@ -38,6 +38,7 @@ const World = (() => {
     races,
     startingStock,
     log,
+    dispatch,
     dominionGain,
     actionUsed,
     roadCost,
@@ -144,6 +145,8 @@ const World = (() => {
       version,
       active: first,
       history: [],
+      dispatches: [],
+      dispatchCount: 0,
       handoff: null,
       win: null,
       players: config.map(({ name, race, computer, color, emblem }, id) => ({
@@ -168,6 +171,7 @@ const World = (() => {
         tech: { economy: 0, war: 0, magic: 0 },
         honors: {},
         dominion: 0,
+        dispatchSeen: 0,
       })),
     };
     log(
@@ -218,6 +222,7 @@ const World = (() => {
     const actor = g.players[prev];
     if (actor.ap > 0) return;
     actor.done = true;
+    actor.dispatchSeen = g.dispatchCount;
     if (g.players.every((p) => p.done)) {
       const upkeepReports = [];
       for (const p of g.players) {
@@ -228,8 +233,11 @@ const World = (() => {
         p.bag.food -= food - missingFood;
         p.moralePenalty = penalty;
         const reports = [];
-        if (missingFood)
-          reports.push(p.name + ' verliert ' + casualties(p, missingFood) + ' Einh. durch Hunger.');
+        if (missingFood) {
+          const starved = casualties(p, missingFood);
+          reports.push(p.name + ' verliert ' + starved + ' Einh. durch Hunger.');
+          dispatch(g, { type: 'hunger', to: p.id, losses: starved });
+        }
         if (missingGold)
           reports.push(
             `${p.name} · Fehlender Sold ${missingGold} von ${gold} Gold. ${moraleText(penalty)} für alle Truppen in der nächsten Runde.`,
@@ -248,6 +256,8 @@ const World = (() => {
         return;
       }
       g.round++;
+      // The report covers the current and the previous round only.
+      g.dispatches = g.dispatches.filter((entry) => entry.round >= g.round - 1);
       g.active = (prev + 1) % g.players.length;
       produce(g, random);
       if (!g.online) g.handoff = { prev, message, upkeepReports, newRound: true };

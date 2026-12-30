@@ -43,11 +43,17 @@ Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den 
 
 **Verbindung und Datenschutz.** Für verschiedene Geräte vermittelt der öffentliche PeerServer von PeerJS die Verbindung. WebRTC nutzt die in PeerJS hinterlegten STUN- und TURN-Dienste von Google und PeerJS. Je nach Netzwerk fließen die verschlüsselten Spieldaten direkt oder über einen TURN-Server. Wie bei anderen Direktverbindungen können IP-Adressen für Teilnehmer und Verbindungsdienste sichtbar sein. Nutzt Spitznamen und teilt den kurzen Code nur mit vertrauten Mitspielern. Er kann erraten werden. Im selben Browserprofil können weitere Tabs der Spielseite auch ohne Vermittlungsdienst beitreten. Ein solcher Gastplatz bleibt an diesen Tab gebunden.
 
-### Spielerübersicht und Minilog
+### Spielerübersicht und Botenbericht
 
-Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder das **Minilog** unabhängig ein und aus. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
+Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder den **Botenbericht** unabhängig ein und aus. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
 
-Im **Minilog** siehst du die Zugänge deines Reichs in der aktuellen Runde, zuerst als Summe je Ressource und darunter nach Quelle. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin zu den Zugängen. In Runde 1 siehst du den Startvorrat, das Volksmana und die Erträge des zweiten Startdorfs getrennt. Daneben findest du deine Truppen nach Typ, ihren Bedarf an Gold und Nahrung, die aktuelle Moralstrafe, eine Warnung bei fehlendem Sold und die aktiven Zauber mit ihren Urhebern. Sofortige gegnerische Zauber erscheinen separat mit ihrer Wirkung. Beim Rundenwechsel beginnt die Liste neu.
+Der **Botenbericht** fasst zusammen, was dein Reich betrifft:
+
+- **Ertrag** zeigt die Zugänge der aktuellen Runde als Summe je Ressource, dazu entgangene Erträge. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin mit.
+- **Lage** zeigt, was gerade gilt: besetzte Hauptstädte, die Mehrheit der Hauptstädte, wirkende Zauber mit ihren Urhebern, die Moralstrafe, fehlenden Sold oder fehlende Nahrung sowie Heer und Unterhalt. Vorteile sind grün, Nachteile rot.
+- **Diese Runde** und **Letzte Runde** listen getrennt deine Angriffe und Zauber, Angriffe und Zauber gegen dich, Verluste durch Hunger und jede eroberte Hauptstadt. **Neu** markiert, was andere seit dem Ende deines letzten Zuges getan haben.
+
+Über **Details** öffnest du die Ertragsquellen sowie Kampfwerte und Verluste beider Seiten. In Runde 1 siehst du dort Startvorrat, Volksmana und die Erträge des zweiten Startdorfs getrennt. Die **Chronik** bleibt das Protokoll aller Reiche.
 
 Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Im Mehrspielermodus stehen die Herrschaftspunkte neben dem Ruhm. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
 

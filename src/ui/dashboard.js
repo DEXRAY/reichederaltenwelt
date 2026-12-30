@@ -1,4 +1,4 @@
-// Player comparison, per-seat display preferences and production log.
+// Player comparison and per-seat display preferences.
 'use strict';
 
 function createDashboard(view, ui, save) {
@@ -20,14 +20,11 @@ function createDashboard(view, ui, save) {
     modal,
     dialog,
     muted,
-    esc,
-    payWarning,
-    activeMagic,
-    spellLine,
     app,
     stack,
     row,
   } = ui;
+  const dispatch = createDispatch(view, ui);
 
   function stockButton(p) {
     const cap = W.capacity(view.game, p);
@@ -143,36 +140,6 @@ function createDashboard(view, ui, save) {
     );
   }
 
-  function miniLog(p) {
-    const totals = {};
-    const gains = (items) =>
-      Object.entries(items)
-        .filter(([, n]) => n > 0)
-        .map(([k, n]) => amount(k, '+' + n))
-        .join(' ');
-    const rows = p.gains
-      .map(({ source, items }) => {
-        for (const [k, n] of Object.entries(items)) totals[k] = (totals[k] || 0) + n;
-        const amounts = gains(items);
-        return amounts ? `<li><span>${esc(source)}</span><b>${amounts}</b></li>` : '';
-      })
-      .join('');
-    const blocked = p.blockedHits
-      .map(({ id, blocker, lost }) => {
-        const c = view.game.cells[id];
-        return `<li class="short"><span>${W.terrain[c.type]} · Wurf ${c.roll} · blockiert durch ${name(view.game.players[blocker])}</span><b>${lost} ${resourceName(c.type)} entgangen</b></li>`;
-      })
-      .join('');
-    return `<div class="receipts"><strong>Zugänge</strong> ${gains(totals) || 'Keine'}
-      <ul>${rows}${blocked}</ul></div>
-      <div class="forces"><strong>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'}</strong> · Unterhalt ${upkeepAmounts(p)}
-        ${p.moralePenalty ? `<p class="short">Aktuell · ${W.moraleText(p.moralePenalty)}</p>` : ''}
-        ${payWarning(p)}
-        <p>${W.armyText(p.army, p)}</p>
-        <strong>Aktive Zauber</strong> ${activeMagic(p)}
-        ${p.hits.map((hit) => `<p class="short">Sofort · ${spellLine(hit)} · ${esc(hit.result)}</p>`).join('')}
-      </div>`;
-  }
   function dashboard(p, scores) {
     const panel = (key, title, body, extra = '') => {
       const open = !p.view?.[key];
@@ -182,7 +149,7 @@ function createDashboard(view, ui, save) {
       </section>`;
     };
     return `<div class="dock">${panel('comparison', icon('users') + 'Spielerübersicht', realmTable(scores, true), btn('columns', 'Spalten') + btn('scores', icon('crown') + 'Wertung'))}
-      ${panel('minilog', icon('log') + 'Minilog · Runde ' + view.game.round + '<span>' + name(p) + '</span>', miniLog(p), btn('history', 'Chronik'))}</div>`;
+      ${panel('dispatch', dispatch.title(p), dispatch.summary(p), dispatch.actions())}</div>`;
   }
   function updateView(p, changes) {
     p.view = { ...p.view, ...changes };
@@ -234,5 +201,6 @@ function createDashboard(view, ui, save) {
     configure,
     defaultColumns,
     overview,
+    dispatchDetails: dispatch.details,
   };
 }

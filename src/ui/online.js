@@ -192,7 +192,7 @@ function createOnlineLobby(view, ui, lobby, render) {
     } else if (result?.attack) {
       modal('Kampfbericht', '<p>' + esc(result.message) + '</p>' + btn('close', 'Weiter', '', 'primary'));
     } else if (oldRound && oldRound !== view.game.round) {
-      notice('Runde ' + view.game.round + ' beginnt. Die neuen Erträge stehen im Minilog.');
+      notice('Runde ' + view.game.round + ' beginnt. Die neuen Erträge stehen im Botenbericht.');
     } else if (result?.message && !view.game.setup) notice(result.message);
   }
   function sendOnline(action) {

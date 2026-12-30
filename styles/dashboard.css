@@ -207,60 +207,98 @@ dialog.overview {
 .dock .realms tr > th:first-child {
   padding-left: 1em;
 }
-.minilog .dock-body:not([hidden]) {
+.dispatch .dock-body:not([hidden]) {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  padding: 0.6em 1em;
-  gap: 1em;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-content: start;
+  padding: 0.5em 1em;
+  gap: 0.4em 1em;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.minilog strong {
+:is(.dispatch, .report) strong {
   color: var(--gold);
   font-weight: 650;
 }
-.receipts ul {
-  padding: 0;
-  list-style: none;
-  margin: 0.3em 0 0;
-}
-.receipts li {
-  display: flex;
-  gap: 0.6em;
-  justify-content: space-between;
-  align-items: baseline;
-  color: var(--muted);
-  border-top: 1px solid #ffffff12;
-  padding: 0.12em 0;
-}
-.receipts li > span {
-  min-width: min(6em, 52%);
-  hyphens: auto;
-}
-.receipts b {
-  text-align: right;
-}
-.receipts .amount {
-  color: #9ce7bc;
-}
-.minilog .amount {
+:is(.dispatch, .report) .amount {
   white-space: nowrap;
   gap: 0.12em;
 }
-.minilog .item {
+:is(.dispatch, .report) .item {
   width: 1.1em;
   height: 1.1em;
 }
-.forces {
+:is(.dispatch, .report) .good {
+  color: #9ce7bc;
+}
+:is(.dispatch, .report) .bad {
+  color: #ffac9a;
+}
+:is(.dispatch, .report) .muted {
+  margin: 0.1em 0 0.3em;
+}
+.receipts {
+  grid-column: 1/-1;
+  margin: 0;
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid #405767;
+}
+.receipts .amount {
+  color: #9ce7bc;
+  margin-right: 0.35em;
+}
+.report-list,
+.sources {
+  padding: 0;
+  list-style: none;
+  margin: 0.15em 0 0.4em;
+}
+.report-list li {
+  display: flex;
+  gap: 0.45em;
+  align-items: baseline;
+  padding: 0.1em 0;
+}
+.report-list li > svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.2em;
+}
+.report-list li > span {
+  min-width: 0;
+}
+.report-list small {
+  display: block;
+  color: var(--muted);
+}
+.sources li {
+  display: flex;
+  gap: 0.2em 0.8em;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff12;
+  padding: 0.2em 0;
+}
+.sources li:not(.bad) .amount {
+  color: #9ce7bc;
+}
+.events {
   border-left: 1px solid #405767;
   padding-left: 1em;
 }
-.forces p {
-  margin: 0.2em 0 0.4em;
-  color: var(--muted);
+/* The previous round stays readable but steps back behind the current one. */
+.before {
+  opacity: 0.72;
 }
-.forces p.short {
-  color: #ffac9a;
+.new {
+  background: var(--gold);
+  color: var(--ink);
+  border-radius: 0.6em;
+  padding: 0 0.45em;
+  font-size: 0.8em;
+  white-space: nowrap;
 }
 @media (min-width: 851px) {
   .dock:has(.dock-body[hidden]) .dock-panel {
@@ -353,15 +391,19 @@ dialog.overview {
   .dock .realms th span {
     max-width: 6em;
   }
-  .minilog .dock-body:not([hidden]) {
+  .dispatch .dock-body:not([hidden]) {
     padding: 0.5em;
     gap: 0.45em;
   }
-  .forces {
+  .events {
     padding-left: 0.5em;
   }
 }
 @media (max-width: 850px) {
+  /* The seat's name already heads the side panel. */
+  .dispatch .dock-head span:has(+ .new) {
+    display: none;
+  }
   .dock {
     grid-template-columns: 100%;
     font-size: 14px;
@@ -398,13 +440,6 @@ dialog.overview {
   }
   .play .main-actions button {
     min-height: 3.35em;
-  }
-  .minilog .receipts li {
-    flex-wrap: wrap;
-    gap: 0 0.25em;
-  }
-  .minilog .receipts b {
-    text-align: left;
   }
   .play .atlas {
     grid-template-columns: minmax(0, 1fr);

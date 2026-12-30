@@ -58,7 +58,7 @@
   const online = createOnlineLobby(view, ui, lobby, (keepDialog) => render(keepDialog));
   const { openRoom, onlineClick, roomScreen, sendOnline } = online;
   const panels = createDashboard(view, ui, save);
-  const { updateView, configure, defaultColumns, overview, standings } = panels;
+  const { updateView, configure, defaultColumns, overview, standings, dispatchDetails } = panels;
   const { stock, profile, research, recruit, spell, aim, trade, storageWarningText } = createDialogs(
     view,
     ui,
@@ -374,6 +374,9 @@
       case 'history':
         modal('Chronik', stack(view.game.history.map((h) => row('Runde ' + h.round, esc(h.text))).join('')));
         view.refreshDialog = () => handle('history');
+        break;
+      case 'dispatch':
+        dispatchDetails();
         break;
       case 'overview':
         overview();

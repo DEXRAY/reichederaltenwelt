@@ -18,6 +18,7 @@ Browser-Strategiespiel ohne Build-Schritt und ohne Abhängigkeiten. `index.html`
 | Ruhm, Rangboni, Sieg | `src/game/scoring.js` | `scoring`, `expansion` |
 | Computerspieler (`strategy.js` plant, `computer.js` wählt) | `src/ai/` | `computer` |
 | Onlinespiel (`room.js` Host-Regeln, `network.js` Verbindung) | `src/multiplayer/` | `room`, `online.py` |
+| Botenbericht: `dispatch` in `rules.js` speichert Ereignisse, `src/ui/dispatch.js` zeigt sie | `src/game/`, `src/ui/` | `dispatch`, `browser.py` |
 | Ansichten, Zustand in `view`, Partie in `view.game` | `src/ui/`, Einstieg `app.js` | `browser.py` |
 
 Die erste Zeile jedes Skripts nennt seine Aufgabe. Gemeinsame Testpartien stehen in `tests/helpers.js`. Neue Skripte und Stylesheets müssen in `index.html` an der passenden Stelle der Ladereihenfolge stehen.
@@ -36,4 +37,8 @@ Die erste Zeile jedes Skripts nennt seine Aufgabe. Gemeinsame Testpartien stehen
 
 ## Abschluss
 
-Version nur bei Änderungen am Spiel erhöhen, denn sie sperrt alte Spielstände. Dann genau einmal ganz am Ende: `version` in `src/game/rules.js` ändern, `node scripts/release.js` ausführen, alle Tests starten. Browser- und Onlinetests sowie Export: `docs/ENTWICKLUNG.md`.
+Alte Spielstände und Versionen nie berücksichtigen: keine Migration, keine Ersatzwerte für fehlende Felder, keine Kompatibilitätspfade. Der Spielstand darf sich jederzeit ändern, die Versionsprüfung sperrt alte Partien.
+
+Version bei jeder Änderung am Spiel erhöhen, genau einmal ganz am Ende: `version` in `src/game/rules.js` ändern, `node scripts/release.js` ausführen, alle Tests starten. Browser- und Onlinetests sowie Export: `docs/ENTWICKLUNG.md`.
+
+Sind alle Tests grün, jede Änderung ohne Rückfrage übernehmen. Zuerst den Arbeitsbranch pushen, dann `main` per Fast-Forward: `git push origin HEAD:main`. Bei Änderungen am Spiel danach dieselbe Version veröffentlichen: `git push origin HEAD:gh-pages`. GitHub Pages liefert `gh-pages` aus und steht immer auf einem Stand von `main`. Nie mit Force pushen. Ist `main` weitergelaufen, erst zusammenführen und erneut testen.

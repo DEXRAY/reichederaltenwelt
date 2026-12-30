@@ -2,7 +2,7 @@
 const GameMagic = (() => {
   'use strict';
   const { affinities, pay, credit } = typeof module === 'undefined' ? GameEconomy : require('./economy.js');
-  const { check, sum, goods } = typeof module === 'undefined' ? GameRules : require('./rules.js');
+  const { check, sum, goods, dispatch } = typeof module === 'undefined' ? GameRules : require('./rules.js');
   const { maxTower } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { casualties, strongestFirst, unitName } =
     typeof module === 'undefined' ? GameArmy : require('./army.js');
@@ -159,9 +159,8 @@ const GameMagic = (() => {
         () => (p.army[1] += 3),
       ],
     };
-    const prior = target.activeSpells.length;
     effects[key][index]();
-    if (spell[3] && target.activeSpells.length === prior) target.hits.push({ ...castInfo, result });
+    dispatch(g, { type: 'spell', from: p.id, to: target.id, key, index, result });
     return spell[0] + (spell[3] ? ' gegen ' + other.name : '') + ' · ' + result;
   }
 

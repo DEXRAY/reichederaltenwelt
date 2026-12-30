@@ -13,7 +13,7 @@ const GameCombat = (() => {
     lossesByType,
     armyText,
   } = typeof module === 'undefined' ? GameArmy : require('./army.js');
-  const { sum, tier, die, signed, check, goods, terrain, resources } =
+  const { sum, tier, die, signed, check, goods, terrain, resources, dispatch } =
     typeof module === 'undefined' ? GameRules : require('./rules.js');
   const { monsterBonus, retreat, control, encounter, reach } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
@@ -172,6 +172,18 @@ const GameCombat = (() => {
     const theirs = defenderLosses(other, result, won);
     p.army = p.army.map((n, i) => n - ours[i]);
     other.army = other.army.map((n, i) => n - theirs[i]);
+    // Both sides read this entry, so losses are stored per side and not from the attacker's view.
+    dispatch(g, {
+      type: 'battle',
+      from: p.id,
+      to: other.effects ? other.id : null,
+      target: other.effects ? null : other.title,
+      town: key || null,
+      won,
+      power: [attack.total, defense.total],
+      losses: [sum(ours), sum(theirs)],
+      fallen: [armyText(ours, p), armyText(theirs, other)],
+    });
     return {
       won,
       report:

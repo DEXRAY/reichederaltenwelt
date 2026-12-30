@@ -1,0 +1,211 @@
+// Realm report (Botenbericht): income, current conditions and events of the last two rounds.
+'use strict';
+
+function createDispatch(view, ui) {
+  const { W, amount, btn, name, icon, item, terms, upkeepAmounts, resourceName, modal, esc, muted } =
+    ui;
+  const harmful = ['curse', 'roots'];
+  const units = (n) => n + (n === 1 ? ' Einheit' : ' Einheiten');
+  const line = (tone, symbol, text, extra = '') =>
+    `<li class="${tone}">${symbol}<span>${text}${extra}</span></li>`;
+  const list = (lines) => `<ul class="report-list">${lines.join('')}</ul>`;
+  const gains = (items) =>
+    Object.entries(items)
+      .filter(([, n]) => n > 0)
+      .map(([k, n]) => amount(k, '+' + n))
+      .join(' ');
+
+  function incomeTotal(p) {
+    const totals = {};
+    const lost = {};
+    for (const { items } of p.gains) {
+      for (const [k, n] of Object.entries(items)) totals[k] = (totals[k] || 0) + n;
+    }
+    for (const hit of p.blockedHits) {
+      const { type } = view.game.cells[hit.id];
+      lost[type] = (lost[type] || 0) + hit.lost;
+    }
+    const missed = Object.entries(lost).map(([type, n]) => n + ' ' + resourceName(type));
+    return `<p class="receipts"><strong>Ertrag</strong> ${gains(totals) || 'Keiner'}
+      ${missed.length ? `<span class="bad">${missed.join(', ')} entgangen</span>` : ''}</p>`;
+  }
+  function incomeSources(p) {
+    const rows = p.gains
+      .filter(({ items }) => gains(items))
+      .map(({ source, items }) => `<li><span>${esc(source)}</span><b>${gains(items)}</b></li>`);
+    const blocked = p.blockedHits.map(({ id, blocker, lost }) => {
+      const c = view.game.cells[id];
+      return `<li class="bad"><span>${W.terrain[c.type]} · Wurf ${c.roll} · blockiert durch ${name(view.game.players[blocker])}</span><b>${lost} ${resourceName(c.type)} entgangen</b></li>`;
+    });
+    return `<ul class="sources">${[...rows, ...blocked].join('')}</ul>`;
+  }
+
+  // Everything that holds right now: capitals, dominion, spells, morale and unpaid upkeep.
+  function conditions(p, detailed = false) {
+    const until = (text) => (detailed ? text : text.replace(/ bis Rundenende/, '').replace(/\.$/, ''));
+    const g = view.game;
+    const lines = [];
+    for (const owner of g.players) {
+      const holder = g.players[g.vertices[owner.home].town.control];
+      if (holder === owner) continue;
+      if (owner === p)
+        lines.unshift(line('bad', icon('town'), `Deine Hauptstadt ist besetzt von ${name(holder)}`));
+      else if (holder === p)
+        lines.push(line('good', icon('town'), `Du hältst die Hauptstadt von ${name(owner)}`));
+      else lines.push(line('', icon('town'), `${name(holder)} hält die Hauptstadt von ${name(owner)}`));
+    }
+    for (const o of g.players) {
+      const held = W.control(g, o).length;
+      if (g.players.length < 2 || held <= g.players.length / 2) continue;
+      lines.push(
+        line(
+          o === p ? 'good' : 'bad',
+          icon('crown'),
+          `${o === p ? 'Du kontrollierst' : name(o) + ' kontrolliert'} ${held} von ${g.players.length} Hauptstädten · +${W.dominionGain} Herrschaft am Rundenende`,
+        ),
+      );
+    }
+    for (const spell of p.activeSpells) {
+      const [title, , effect] = W.spells[spell.key][spell.index];
+      const caster = spell.caster === p.id ? '' : ' · von ' + name(g.players[spell.caster]);
+      lines.push(
+        line(harmful.includes(spell.effect) ? 'bad' : 'good', icon('magic'), title + caster + ' · ' + until(effect)),
+      );
+    }
+    if (p.moralePenalty)
+      lines.push(
+        line('bad', icon('down'), until(W.moraleText(p.moralePenalty) + ' für alle Truppen bis Rundenende')),
+      );
+    const { gold, missingGold, missingFood, penalty } = W.upkeepStatus(p);
+    if (missingGold)
+      lines.push(
+        line(
+          'bad',
+          item('gold'),
+          `Fehlender Sold ${missingGold} von ${gold} Gold · Nächste Runde ${W.moraleText(penalty)}`,
+        ),
+      );
+    if (missingFood)
+      lines.push(
+        line(
+          'bad',
+          item('food'),
+          `Es fehlen ${missingFood} Nahrung · Am Rundenende droht Verlust von ${units(missingFood)}`,
+        ),
+      );
+    lines.push(
+      line(
+        '',
+        icon('shield'),
+        `${units(W.size(p))} · Unterhalt ${upkeepAmounts(p)}<br>${W.armyText(p.army, p)}`,
+      ),
+    );
+    return list(lines);
+  }
+
+  const townOwner = (entry) => view.game.vertices[entry.town].town.owner;
+  // Conquered capitals concern every realm, other events only those involved.
+  const concerns = (p, entry) =>
+    entry.from === p.id ||
+    entry.to === p.id ||
+    (entry.town && (entry.won || townOwner(entry) === p.id));
+  const isNew = (p, entry) => entry.id > p.dispatchSeen && entry.from !== p.id;
+  const events = (p) => view.game.dispatches.filter((entry) => concerns(p, entry)).reverse();
+
+  function battleText(p, entry) {
+    const { players } = view.game;
+    const mine = entry.from === p.id;
+    const attacker = mine ? 'Du' : name(players[entry.from]);
+    if (entry.town) {
+      const owner = townOwner(entry);
+      const town =
+        owner === entry.from
+          ? mine
+            ? 'deine Hauptstadt'
+            : 'die eigene Hauptstadt'
+          : owner === p.id
+            ? 'deine Hauptstadt'
+            : 'die Hauptstadt von ' + name(players[owner]);
+      const again = owner === entry.from ? ' zurück' : '';
+      if (entry.won) return `${attacker} ${mine ? 'eroberst' : 'erobert'} ${town}${again}`;
+      return `${attacker} ${mine ? 'belagerst' : 'belagert'} ${town} · ${mine ? 'gescheitert' : 'abgewehrt'}`;
+    }
+    if (mine) {
+      const foe = entry.to == null ? esc(entry.target) : name(players[entry.to]);
+      return entry.won ? `Du besiegst ${foe}` : `Dein Angriff auf ${foe} scheitert`;
+    }
+    return entry.won ? `${attacker} besiegt dich` : `${attacker} greift dich an · abgewehrt`;
+  }
+  function battleLine(p, entry, detailed) {
+    const side = entry.from === p.id ? 0 : entry.to === p.id ? 1 : -1;
+    const success = side < 0 ? null : side === 0 ? entry.won : !entry.won;
+    const tone =
+      success === null ? (townOwner(entry) === p.id ? 'bad' : '') : success ? 'good' : 'bad';
+    let extra = '';
+    if (detailed) {
+      const labels =
+        side < 0 ? ['Verluste Angriff', 'Verluste Verteidigung'] : ['Deine Verluste', 'Verluste Gegenseite'];
+      const [ours, theirs] = side === 1 ? [1, 0] : [0, 1];
+      extra = `<small>${entry.power[ours]} gegen ${entry.power[theirs]} · ${labels[0]} ${entry.fallen[ours]} · ${labels[1]} ${entry.fallen[theirs]}</small>`;
+    } else if (side >= 0 && entry.losses[side]) extra = ` · ${units(entry.losses[side])} verloren`;
+    return [tone, icon('swords'), battleText(p, entry), extra];
+  }
+  function eventLine(p, entry, detailed) {
+    const { players } = view.game;
+    const fresh = isNew(p, entry) ? ' <b class="new">Neu</b>' : '';
+    let parts;
+    if (entry.type === 'battle') parts = battleLine(p, entry, detailed);
+    else if (entry.type === 'hunger')
+      parts = ['bad', item('food'), `Hunger · ${units(entry.losses)} verloren`];
+    else {
+      const title = W.spells[entry.key][entry.index][0];
+      const mine = entry.from === p.id;
+      const text = !mine
+        ? `${title} von ${name(players[entry.from])}`
+        : entry.to === p.id
+          ? `Du wirkst ${title}`
+          : `Du wirkst ${title} gegen ${name(players[entry.to])}`;
+      // Own lasting spells already appear with their effect among the conditions.
+      const result = mine && !detailed ? '' : ' · ' + esc(entry.result);
+      parts = [mine ? 'good' : 'bad', icon('magic'), text + result];
+    }
+    const [tone, symbol, text, extra = ''] = parts;
+    return line(tone, symbol, text, detailed ? fresh + extra : extra + fresh);
+  }
+  function eventRounds(p, detailed = false) {
+    const all = events(p);
+    const { round } = view.game;
+    return [round, round - 1]
+      .filter((r) => r > 0)
+      .map((r) => {
+        const entries = all.filter((entry) => entry.round === r);
+        const title = r === round ? 'Diese Runde' : 'Letzte Runde';
+        return `<div class="${r === round ? 'now' : 'before'}"><strong>${title}</strong>
+        ${entries.length ? list(entries.map((entry) => eventLine(p, entry, detailed))) : muted('Keine Kämpfe oder Zauber.')}</div>`;
+      })
+      .join('');
+  }
+
+  const title = (p) => {
+    const fresh = events(p).filter((entry) => isNew(p, entry)).length;
+    return `${icon('log')}Botenbericht · Runde ${view.game.round}<span>${name(p)}</span>${fresh ? `<b class="new">${fresh} neu</b>` : ''}`;
+  };
+  const summary = (p) => `${incomeTotal(p)}
+    <div class="conditions"><strong>Lage</strong>${conditions(p)}</div>
+    <div class="events">${eventRounds(p)}</div>`;
+  const actions = () => btn('dispatch', 'Details') + btn('history', 'Chronik');
+  function details() {
+    const p = ui.player();
+    modal(
+      'Botenbericht · Runde ' + view.game.round,
+      `<div class="report">${incomeTotal(p)}${incomeSources(p)}
+        <h3>Lage</h3>${conditions(p, true)}
+        <h3>Ereignisse</h3>${eventRounds(p, true)}
+        ${p.dominion ? muted(`Herrschaftspunkte ${p.dominion} · ${terms.Ruhm} ${W.scores(view.game)[p.id].total} · Ziel ${view.game.target}`) : ''}</div>`,
+      true,
+    );
+    view.refreshDialog = details;
+  }
+
+  return { title, summary, actions, details };
+}

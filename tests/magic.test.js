@@ -17,7 +17,10 @@ test('magic accumulates across rounds and barriers block hostile spells without 
   pass(g);
   assert.throws(() => play(g, { type: 'spell', key: 'red', index: 0, enemy: 0 }));
   assert.deepEqual(a.activeSpells, [{ caster: 0, key: 'blue', index: 2, effect: 'barrier' }]);
-  assert.deepEqual(a.hits, []);
+  assert.deepEqual(
+    g.dispatches.map(({ from, to, key }) => [from, to, key]),
+    [[0, 0, 'blue']],
+  );
   assert.equal(b.bag.red, 2);
   pass(g);
   pass(g);
@@ -27,10 +30,16 @@ test('magic accumulates across rounds and barriers block hostile spells without 
   assert.equal(a.army[0], 1);
   assert.equal(b.bag.red, 0);
   assert.deepEqual(a.activeSpells, []);
-  assert.equal(a.hits[0].caster, 1);
-  assert.equal(a.hits[0].key, 'red');
-  pass(g);
-  assert.deepEqual(a.hits, []);
+  const { id, ...bolt } = g.dispatches.at(-1);
+  assert.deepEqual(bolt, {
+    round: 2,
+    type: 'spell',
+    from: 1,
+    to: 0,
+    key: 'red',
+    index: 0,
+    result: '1 Einh. verloren.',
+  });
 });
 
 test('all 25 spells consume the specified mana and exactly one action', () => {
@@ -160,7 +169,6 @@ test('stacked curses retain both casters until healing, including after reload',
     [0, 1],
   );
   assert.equal(p.effects.curse, 80);
-  assert.deepEqual(p.hits, []);
   play(g, { type: 'spell', key: 'white', index: 0 });
   assert.deepEqual(p.activeSpells, []);
   assert.equal(p.effects.curse, 0);

@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.31';
+  const version = '1.32';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -136,7 +136,6 @@ const GameRules = (() => {
     gains: [],
     blockedHits: [],
     activeSpells: [],
-    hits: [],
     effects: { boost: 0, curse: 0, shield: 0, speed: 0 },
   });
 
@@ -145,6 +144,11 @@ const GameRules = (() => {
   function log(g, text) {
     g.history.unshift({ round: g.round, text });
     g.history.length = Math.min(100, g.history.length);
+  }
+
+  // Structured events for the realm report. The counter lets each seat mark what it has already seen.
+  function dispatch(g, entry) {
+    g.dispatches.push({ id: ++g.dispatchCount, round: g.round, ...entry });
   }
 
   // Keep the specific action in the turn log, but spend the shared action for the round.
@@ -173,6 +177,7 @@ const GameRules = (() => {
     startingStock,
     resources,
     log,
+    dispatch,
     turnDefaults,
     die,
     branches,

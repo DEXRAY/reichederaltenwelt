@@ -149,9 +149,12 @@ def field_blockade(page):
         click(page, "pass")
         command(page, "pass")
         click(page, "ready")
-    log = page.locator("#minilog-body .receipts").inner_text()
+    assert "3 Nahrung entgangen" in page.locator("#dispatch-body .receipts").inner_text()
+    click(page, "dispatch")
+    log = page.locator("dialog .sources").inner_text()
     assert "Bauernhof" in log and "3 Nahrung entgangen" in log
     assert "blockiert durch " + rival["name"] in log
+    click(page, "close")
     assert state(page)["players"][0]["income"]["food"] == 1
     load_state(page, original)
 
@@ -391,7 +394,9 @@ def mixed_recruitment_and_movement(page):
     command(page, "move")
     assert page.locator('.main-actions [data-do=move]').is_disabled()
     assert state(page)["players"][0]["bag"]["wood"] == p["bag"]["wood"] + 2
-    assert page.locator(".receipts li").filter(has_text="Bewegung · Wald").locator(".amount").inner_text() == "+2"
+    click(page, "dispatch")
+    assert page.locator("dialog .sources li").filter(has_text="Bewegung · Wald").locator(".amount").inner_text() == "+2"
+    click(page, "close")
     load_state(page, original)
 
 
@@ -812,15 +817,15 @@ def solo(page):
     g["players"][0]["army"] = [7, 0, 0, 0]
     g["players"][0]["bag"].update(wood=3, stone=3, food=5, gold=1)
     load_state(page,g)
-    assert "Nächste Runde Moral −25 %" in page.locator("#minilog-body").inner_text()
+    assert "Nächste Runde Moral −25 %" in page.locator("#dispatch-body").inner_text()
     click(page, "pass")
     command(page, "pass")
     page.reload()
     click(page, "resume")
     assert "2 / 3" in page.locator(".ranking").inner_text()
     click(page, "ready")
-    assert "Ernte" not in page.locator("#minilog-body").inner_text()
-    assert "Aktuell · Moral −25 %" in page.locator("#minilog-body").inner_text()
+    assert "Ernte" not in page.locator("#dispatch-body").inner_text()
+    assert "Moral −25 % für alle Truppen" in page.locator("#dispatch-body").inner_text()
     assert state(page)["players"][0]["moralePenalty"] == 0.25
     click(page, "scores")
     assert "mindestens 3 Ruhm" in page.locator("dialog").inner_text()
@@ -944,6 +949,54 @@ def overview(page):
     assert values("Buffs")[0] == values("Debuffs")[0] == "–"
 
 
+def dispatches(page):
+    # Every kind of event and condition from the point of view of the first realm.
+    original = state(page)
+    g = state(page)
+    me, foe, third = g["players"][:3]
+    me.update(name="Alva", dispatchSeen=2, moralePenalty=0.25)
+    foe["name"], third["name"] = "Boran", "Cira <I>"
+    me["effects"].update(curse=40, shield=100)
+    me["activeSpells"] = [dict(key="white", index=2, caster=0, effect="shield"), dict(key="dark", index=0, caster=2, effect="curse")]
+    g["vertices"][me["home"]]["town"]["control"] = 1
+    g["vertices"][third["home"]]["town"]["control"] = 0
+    g["round"] = 7
+    battle = dict(type="battle", target=None, town=None, power=[120, 90], losses=[2, 1], fallen=["2 × Miliz", "1 × Ritter"])
+    g["dispatches"] = [
+        dict(battle, id=1, round=6, to=0, won=False, **{"from": 2}),
+        dict(type="spell", id=2, round=6, to=0, key="red", index=1, result="2 Einh. verloren.", **{"from": 2}),
+        dict(battle, id=3, round=7, to=2, town=third["home"], won=True, **{"from": 0}),
+        dict(battle, id=4, round=7, to=0, town=me["home"], won=True, **{"from": 1}),
+        dict(type="spell", id=5, round=7, to=2, key="red", index=0, result="1 Einh. verloren.", **{"from": 1}),
+        dict(type="spell", id=6, round=7, to=0, key="white", index=2, result="+100 Verteidigung bis Rundenende.", **{"from": 0}),
+        dict(type="hunger", id=7, round=6, to=0, losses=1),
+    ]
+    g["dispatchCount"] = 7
+    load_state(page, g)
+    body = page.locator("#dispatch-body")
+    conditions = body.locator(".conditions").inner_text()
+    assert "Deine Hauptstadt ist besetzt von Boran" in conditions
+    assert "Du hältst die Hauptstadt von Cira <I>" in conditions
+    assert "Fluch · von Cira <I>" in body.locator(".conditions .bad", has_text="Fluch").inner_text()
+    assert body.locator(".conditions .good", has_text="Heiliges Schild").count() == 1
+    assert "Moral −25 %" in conditions
+    now, before = body.locator(".now").inner_text(), body.locator(".before").inner_text()
+    assert "Boran erobert deine Hauptstadt · 1 Einheit verloren" in now
+    assert "Du eroberst die Hauptstadt von Cira <I> · 2 Einheiten verloren" in now
+    assert "Du wirkst Heiliges Schild" in now and "Blitzschlag" not in now
+    assert "Cira <I> greift dich an · abgewehrt" in before
+    assert "Feuerball von Cira <I> · 2 Einh. verloren." in before
+    assert "Hunger · 1 Einheit verloren" in before
+    assert "2 neu" in page.locator("[data-do=fold][data-key=dispatch]").inner_text()
+    assert body.locator(".new").count() == 2
+    click(page, "dispatch")
+    report = page.locator("dialog .report").inner_text()
+    assert "90 gegen 120 · Deine Verluste 1 × Ritter · Verluste Gegenseite 2 × Miliz" in report
+    assert "120 gegen 90 · Deine Verluste 2 × Miliz · Verluste Gegenseite 1 × Ritter" in report
+    click(page, "close")
+    load_state(page, original)
+
+
 def dashboard(page):
     click(page, "close")
     click(page, "ready")
@@ -953,25 +1006,29 @@ def dashboard(page):
     second["effects"]["curse"] = 40
     second["activeSpells"] = [dict(key="dark", index=0, caster=0, effect="curse")]
     load_state(page, g)
+    dispatches(page)
     table = page.locator("#comparison-body")
-    log = page.locator("#minilog-body")
+    log = page.locator("#dispatch-body")
     comparison = page.locator("[data-do=fold][data-key=comparison]")
-    minilog = page.locator("[data-do=fold][data-key=minilog]")
+    report = page.locator("[data-do=fold][data-key=dispatch]")
     assert table.locator("tbody tr").count() == 6
     assert "2 Einheiten" in log.inner_text()
-    assert log.locator('.forces .amount[title="Gold"]').inner_text() == "1"
-    assert log.locator('.forces .amount[title="Nahrung"]').inner_text() == "0"
+    assert log.locator('.conditions .amount[title="Gold"]').inner_text() == "1"
+    assert log.locator('.conditions .amount[title="Nahrung"]').inner_text() == "0"
     click(page, "columns")
     page.locator('.column-options input[value=wood]').check()
     click(page, "apply-columns")
     assert table.locator("tr.current .col-wood").inner_text() == str(first["bag"]["wood"])
     assert "Ernte" not in log.inner_text()
-    assert "Wald · Wurf 5" in log.inner_text()
+    assert "Wald · Wurf 5" not in log.inner_text()
+    click(page, "dispatch")
+    assert "Wald · Wurf 5" in page.locator("dialog .sources").inner_text()
+    click(page, "close")
     gained = sum(r["items"].get("wood", 0) for r in state(page)["players"][0]["gains"])
     assert log.locator('.receipts > .amount[title="Holz"]').inner_text() == f"+{gained}"
     comparison.click()
     assert table.is_hidden() and log.is_visible()
-    minilog.click()
+    report.click()
     assert log.is_hidden() and state(page)["players"][0]["ap"] == 2
     page.reload()
     click(page, "resume")
@@ -998,7 +1055,7 @@ def dashboard(page):
     click(page, "ready")
     assert table.is_hidden() and log.is_hidden()
     comparison.click()
-    minilog.click()
+    report.click()
     assert table.locator("tr.current .col-wood").count() == 1
     assert "Ernte" not in log.inner_text()
 
