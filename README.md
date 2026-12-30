@@ -169,12 +169,12 @@ Die Karte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrig
 | Ziel | Anzahl | Milizen | Bogenschützen | Ritter | Kampfmagier | Verteidigung vor Kontern | Ruhm | Trefferzahl nach Sieg |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Ruine I | 5 | 3 | 0 | 0 | 0 | 42 | 1 | 3 oder 11 |
-| Ruine II | 4 | 6 | 2 | 0 | 0 | 152 | 2 | 4 oder 10 |
-| Ruine III | 3 | 3 | 6 | 1 | 0 | 304 | 3 | 5 oder 9 |
-| Ruine IV | 2 | 2 | 2 | 5 | 1 | 428 | 4 | 6 oder 8 |
-| Drachenhort | 1 | – | – | – | – | 554 | 5 | – |
+| Ruine II | 4 | 6 | 2 | 0 | 0 | 152 | 1 | 4 oder 10 |
+| Ruine III | 3 | 3 | 6 | 1 | 0 | 304 | 2 | 5 oder 9 |
+| Ruine IV | 2 | 2 | 2 | 5 | 1 | 428 | 2 | 6 oder 8 |
+| Drachenhort | 1 | – | – | – | – | 554 | 4 | – |
 
-Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Er behält nach einem abgewehrten Angriff seine gesamte Stärke.
+Alle 14 Ruinen bringen zusammen 19 Ruhm, mit dem Drachen sind es 23. Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Er behält nach einem abgewehrten Angriff seine gesamte Stärke.
 
 Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Ab dem nächsten Treffer profitieren **alle angrenzenden Siedlungen**, auch die anderer Spieler. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
 

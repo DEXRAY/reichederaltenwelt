@@ -131,7 +131,7 @@ test('each difficulty expands beyond its first junction instead of clustering th
 test('a computer can win a complete game using ordinary actions through the round barrier', () => {
   const g = local(bot('hard', 0), bot('medium', 2), bot('easy', 4));
   const random = rng(620);
-  while (!g.win && g.round <= 45) {
+  while (!g.win && g.round <= 60) {
     const round = g.round;
     assert.equal(g.active, 0);
     g.handoff = null;

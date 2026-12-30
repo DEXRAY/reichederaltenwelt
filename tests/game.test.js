@@ -692,12 +692,12 @@ test('monster previews agree with combat, survivors retain names and Orc glory u
   assert.deepEqual(site.army, c.guards);
   loaded.players[0].army = [0, 4, 8, 4];
   play(loaded, { type: 'move', index }, high);
-  assert.equal(loaded.players[0].honors['Ruine III'], 3);
+  assert.equal(loaded.players[0].honors['Ruine III'], 2);
   assert.equal(W.racialGlory(loaded, loaded.players[0]), 1);
   assert.equal(W.encounter(loaded.cells[index]), null);
 });
 
-test('ruin rewards and difficulty rise by rank, victory spends the hero action until next round', () => {
+test('ruin experience, gold and difficulty rise by rank, victory spends the hero action until next round', () => {
   const g = game(),
     [p] = g.players;
   const pos = p.pos;
@@ -705,7 +705,7 @@ test('ruin rewards and difficulty rise by rank, victory spends the hero action u
   for (const [i, level] of levels.entries()) {
     if (!i) continue;
     const prev = levels[i - 1];
-    assert.ok(level.xp > prev.xp && level.gold > prev.gold && level.fame > prev.fame);
+    assert.ok(level.xp > prev.xp && level.gold > prev.gold);
     assert.ok(W.matchup(g, p, level).defense.total > W.matchup(g, p, prev).defense.total);
   }
   const index = g.cells[pos].near[0];
@@ -745,6 +745,7 @@ test('clearing every rank converts the tile in place and pays adjacent villages 
       assert.ok(!W.productiveFields(g, p).has(index));
       const draws = [0.9, 0, 0.9, 0.65, i ? 0.9 : 0];
       play(g, { type: 'move', index }, () => draws.shift());
+      assert.equal(p.honors[W.expeditions[rank].name], rank <= 2 ? 1 : 2);
       assert.equal(c.type, 'ore');
       assert.equal(c.roll, roll);
       assert.equal(W.encounter(c), null);
@@ -789,7 +790,7 @@ test('defeating the dragon leaves an empty, unproductive lair with no repeat enc
   play(g, { type: 'move', index: c.id }, high);
   assert.deepEqual(c, { ...before, cleared: true });
   assert.equal(W.encounter(c), null);
-  assert.equal(p.honors.Drachenhort, 5);
+  assert.equal(p.honors.Drachenhort, 4);
   assert.match(g.history[0].text, /Gegenseite · 1 × Drache/);
 });
 
@@ -830,7 +831,7 @@ test('a failed expedition spends the hero action and allows a retry next round',
   pass(g);
   p.army[2] = 12;
   play(g, { type: 'move', index }, high);
-  assert.equal(p.honors['Ruine III'], 3);
+  assert.equal(p.honors['Ruine III'], 2);
   assert.equal(W.encounter(c), null);
   assert.equal(c.type, 'gold');
   assert.equal(c.roll, 9);
@@ -1307,7 +1308,7 @@ test('a saved turn remembers used actions and rejects mismatched or missing vers
   const loaded = W.restore(JSON.parse(JSON.stringify(g)));
   assert.equal(loaded.players[0].ap, 1);
   assert.throws(() => play(loaded, { type: 'research', key: 'war' }), /bereits/);
-  for (const version of [undefined, 2, '1.9', '1.18', '1.21', '1.23', '1.24', '2.0']) {
+  for (const version of [undefined, 2, '1.9', '1.18', '1.21', '1.23', '1.24', '1.25', '2.0']) {
     const old = { ...g, version };
     assert.throws(() => W.restore(old), /Spielversion/);
     assert.throws(() => play(old, { type: 'pass' }), /Spielversion/);
@@ -1393,13 +1394,13 @@ test('each people earns up to three points for its own path', () => {
     Object.assign(g.cells[i], { roll: 6, type: ['wood', 'stone', 'food', 'ore', 'gold', 'mana'][j] }),
   );
   dwarf.tech = { war: 3, economy: 3, magic: 3 };
-  orc.honors = { 'Ruine I': 6, 'Ruine II': 4, 'Ruine III': 3 };
+  orc.honors = { 'Ruine I': 5, 'Ruine II': 4, 'Ruine III': 2 };
   Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 3 });
   const scores = W.scores(g);
   for (const p of g.players) assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], 3);
   assert.equal(scores[2].total, 13);
   assert.equal(scores[4].total, 8);
-  orc.honors['Ruine IV'] = 4;
+  orc.honors['Ruine IV'] = 2;
   assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
   delete orc.honors['Ruine I'];
   assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
