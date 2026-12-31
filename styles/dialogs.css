@@ -249,3 +249,38 @@ details summary {
   font-weight: 600;
   cursor: pointer;
 }
+
+dialog:has(.spell-list) {
+  width: min(94vw, 920px);
+}
+dialog:has(.spell-list) .contents {
+  gap: 0.65em;
+}
+.spell-list .row {
+  padding-block: 0.55em;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.spell-list .row > div:first-child {
+  flex: 1 1 19em;
+}
+.spell-choices {
+  display: flex;
+  gap: 0.45em;
+  flex: 1 1 17em;
+  flex-wrap: wrap;
+}
+.spell-choices > div {
+  flex: 1 1 8em;
+  min-width: 0;
+  text-align: center;
+}
+.spell-choices button {
+  width: 100%;
+  white-space: normal;
+}
+@media (max-width: 520px) {
+  .spell-choices > div {
+    flex-basis: 100%;
+  }
+}

@@ -311,7 +311,7 @@
           btn('close', 'Fertig', '', 'primary'),
       );
     } else if (!view.game.handoff && !view.game.win) {
-      if (player().used.at(-1) === 'attack')
+      if (cmd.type !== 'dismiss' && player().used.at(-1) === 'attack')
         modal('Kampfbericht', '<p>' + esc(message) + '</p>' + btn('close', 'Weiter', '', 'primary'));
       else notice(message);
     }
@@ -437,13 +437,7 @@
         break;
       case 'move':
         if (used('move')) return;
-        if (p.effects.roots)
-          modal(
-            'Wurzeln',
-            muted('Du bist bis zum Rundenende gebunden. Der Zauber Heilung hebt den Effekt auf.') +
-              (W.affinities(p).includes('white') ? btn('spell', 'Lichtzauber', 'white') : ''),
-          );
-        else setMode('move');
+        setMode('move');
         break;
       case 'cancel':
         setMode('');

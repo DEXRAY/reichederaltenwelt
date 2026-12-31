@@ -425,10 +425,10 @@ def magic(page):
     assert page.locator('dialog [data-do=spell][data-key=dark]').is_disabled()
     assert page.locator('dialog [data-do=spell][data-key=red]').is_disabled()
     page.locator('dialog [data-do=spell][data-key=green]').click()
-    assert "Magierturm III" in page.locator("dialog .row").filter(has_text="Wolfsrudel").inner_text()
-    assert not page.locator("dialog .row").filter(has_text="Lebensbaum").locator("button").count()
+    assert "Magierturm III" in page.locator("dialog .row").filter(has_text="Erntemond").inner_text()
+    assert not page.locator("dialog .row").filter(has_text="Wilde Jagd").locator("button").count()
     page.locator('dialog [data-do=spell][data-key=white]').click()
-    spell = page.locator("dialog .row").filter(has_text="Göttliches Licht")
+    spell = page.locator("dialog .row").filter(has_text="Königsfrieden")
     assert "Magierturm III" in spell.inner_text() and spell.locator("button").is_disabled()
     click(page, "close")
     home = page.locator(f'.map [data-do=town][data-key="{p["home"]}"]')
@@ -446,7 +446,7 @@ def magic(page):
     assert page.locator(".stock-value small").all_text_contents() == ["/10"] * 5 + ["/11"] * 3
     click(page, "spell")
     spell.locator("button").click()
-    assert state(page)["players"][0]["honors"]["Göttliches Licht"] == 2
+    assert state(page)["players"][0]["honors"]["Königsfrieden"] == 1
     load_state(page, original)
 
 
@@ -819,6 +819,14 @@ def solo(page):
     assert state(page)["setup"]["step"] == 1
     place(page, "5,5")
     assert page.locator(".score").inner_text() == "2/3"
+    click(page, "spell")
+    page.locator('dialog [data-do=spell][data-key=green]').click()
+    forest = page.locator(".spell-list .row").filter(has_text="Wandelwald")
+    assert "Gestrüpp" not in forest.inner_text()
+    assert forest.locator("button").count() == 1
+    assert forest.locator("button").inner_text() == "Marsch +4"
+    assert not page.locator("dialog [data-do=aim]").count()
+    click(page, "close")
     g = state(page)
     g["players"][0]["army"] = [7, 0, 0, 0]
     g["players"][0]["bag"].update(wood=3, stone=3, food=5, gold=1)
@@ -882,10 +890,71 @@ def solo_bonuses(page):
     click(page, "close")
 
 
+def spell_choices(page):
+    original = state(page)
+    g = state(page)
+    p = g["players"][0]
+    p.update(race=4, army=[0, 0, 1, 0])
+    p["bag"].update(dark=11, food=8, gold=7)
+    g["vertices"][p["home"]]["town"].update(level=3, tower=3, build=["tower"])
+    for rival in g["players"][1:]:
+        rival["bag"]["gold"] = 1
+    g["players"][1].update(name="Boran <II>")
+    g["players"][1]["bag"]["gold"] = 3
+    load_state(page, g)
+    page.set_viewport_size({"width": 360, "height": 640})
+    click(page, "spell")
+    row = lambda text: page.locator("dialog .spell-list .row").filter(has_text=text)
+    assert row("Verbotenes Wissen").locator("button").inner_text() == "1 Ritter opfern · +3 EP"
+    assert row("Pakt der Nacht").locator("button").count() == 2
+    assert row("Pakt der Nacht").locator("button").last.is_disabled()
+    assert page.locator("dialog .contents").evaluate("el => el.scrollWidth <= el.clientWidth")
+    take = row("Grabzehnt").locator("button").last
+    assert take.inner_text() == "Boran <II> · 2 Gold stehlen"
+    take.press("Enter")
+    after = state(page)["players"]
+    assert after[1]["bag"]["gold"] == 1
+    assert after[0]["bag"]["dark"] == 7 and after[0]["ap"] == 1
+    assert after[0]["bag"]["gold"] == 9
+    page.set_viewport_size({"width": 1280, "height": 720})
+    g["players"][2]["bag"]["gold"] = 2
+    load_state(page, g)
+    click(page, "spell")
+    click(page, "aim")
+    assert page.locator("dialog [data-do=cmd]:enabled").count() == 2
+    page.locator('dialog [data-do=spell]').click()
+    assert state(page) == g
+    click(page, "aim")
+    page.locator("dialog [data-do=cmd]:enabled").last.click()
+    assert state(page)["players"][2]["bag"]["gold"] == 1
+    p.update(race=2, ap=2, maxAp=3, used=["research"])
+    p["bag"]["blue"] = 6
+    load_state(page, g)
+    assert page.locator(".ap i").count() == 3
+    assert page.locator(".main-actions [data-do=research]").is_disabled()
+    click(page, "spell")
+    rune = row("Doppelrune")
+    assert "0 AP" in rune.inner_text()
+    rune.locator("button").click()
+    assert state(page)["players"][0]["ap"] == 2
+    page.reload()
+    click(page, "resume")
+    assert page.locator(".main-actions [data-do=research]").is_enabled()
+    click(page, "research")
+    click(page, "close")
+    assert "rune" in state(page)["players"][0]["effects"]
+    click(page, "research")
+    command(page, "research")
+    assert page.locator(".main-actions [data-do=research]").is_disabled()
+    assert state(page)["players"][0]["used"] == ["research", "spell", "research"]
+    load_state(page, original)
+
+
 def overview(page):
     page.reload()
     page.locator('[data-do=count][data-key="6"]').click()
     begin(page, ["-5,-5","0,-10","5,-5","5,5","0,10","-5,5"]+[None]*6)
+    spell_choices(page)
     g = state(page)
     for k, v in g["vertices"].items():
         if k not in g["homes"]:
@@ -898,7 +967,9 @@ def overview(page):
     first, second = g["players"][:2]
     first["name"] = "Alva <I>"
     first["xp"] = 6
-    first["effects"].update(boost=80, shield=100, speed=4, barrier=True, curse=40, roots=True)
+    first["effects"].update(ready=dict(key="red", index=0, id="spark", caster=0, bonus=20),
+                            shield=dict(key="white", index=1, id="grace", caster=0, points=2),
+                            thicket=dict(key="green", index=2, id="forest", caster=1, phase="active"))
     g["vertices"][first["home"]]["town"].update(level=2, build=["tower", "tower"])
     g["vertices"][second["home"]]["town"]["level"] = 3
     next(iter(g["roads"].values()))["owner"] = 0
@@ -918,7 +989,7 @@ def overview(page):
     assert values("Ruhmpunkte")[:2] == ["4", "3"]
     assert values("Herrschaftspunkte") == ["0"] * 6
     assert values("Heldenstufe")[:2] == ["3", "1"]
-    assert values("Armeestärke")[:2] == ["108", "38"]
+    assert values("Armeestärke")[:2] == ["68", "38"]
     assert values("Gebäude")[:2] == ["2", "0"]
     assert values("Höchste Turmstufe")[:2] == ["1", "–"]
     assert values("Straßen")[:2] == ["1", "0"]
@@ -929,8 +1000,8 @@ def overview(page):
                          "Arkanmana", "Lichtmana", "Schattenmana"),
                         ("wood", "stone", "food", "ore", "gold", "red", "green", "blue", "white", "dark")):
         assert values(row) == [str(player["bag"][key]) for player in g["players"]]
-    assert values("Buffs")[0].splitlines() == ["Barriere", "Stärke +80", "Schutz +100", "Windlauf +4"]
-    assert values("Debuffs")[0].splitlines() == ["Wurzeln", "Fluch −40"]
+    assert values("Buffs")[0].splitlines() == ["Zündfunke +20", "Gnadenlicht · 2"]
+    assert values("Debuffs")[0].splitlines() == ["Dieser Zug nur 1 Bewegungspunkt"]
     assert values("Debuffs")[1] == "–"
     assert state(page) == g
     click(page, "close")
@@ -952,7 +1023,8 @@ def overview(page):
         click(page, "pass")
         command(page, "pass")
     click(page, "overview")
-    assert values("Buffs")[0] == values("Debuffs")[0] == "–"
+    assert values("Buffs")[0].splitlines() == ["Zündfunke +20", "Gnadenlicht · 2", "Immun gegen Gestrüpp"]
+    assert values("Debuffs")[0] == "–"
 
 
 def dispatches(page):
@@ -962,19 +1034,19 @@ def dispatches(page):
     me, foe, third = g["players"][:3]
     me.update(name="Alva", dispatchSeen=2, moralePenalty=0.25)
     foe["name"], third["name"] = "Boran", "Cira <I>"
-    me["effects"].update(curse=40, shield=100)
-    me["activeSpells"] = [dict(key="white", index=2, caster=0, effect="shield"), dict(key="dark", index=0, caster=2, effect="curse")]
+    me["effects"].update(shield=dict(key="white", index=1, id="grace", caster=0, points=2),
+                         thicket=dict(key="green", index=2, id="forest", caster=2, phase="active"))
     g["vertices"][me["home"]]["town"]["control"] = 1
     g["vertices"][third["home"]]["town"]["control"] = 0
     g["round"] = 7
-    battle = dict(type="battle", target=None, town=None, power=[120, 90], losses=[2, 1], xp=[4, 1], fallen=["2 × Miliz", "1 × Ritter"])
+    battle = dict(type="battle", magic=[], target=None, town=None, power=[120, 90], losses=[2, 1], xp=[4, 1], fallen=["2 × Miliz", "1 × Ritter"])
     g["dispatches"] = [
         dict(battle, id=1, round=6, to=0, won=False, **{"from": 2}),
-        dict(type="spell", id=2, round=6, to=0, key="red", index=1, result="2 Einh. verloren.", **{"from": 2}),
+        dict(type="spell", id=2, round=6, to=0, key="green", index=2, result="Gestrüpp", **{"from": 2}),
         dict(battle, id=3, round=7, to=2, town=third["home"], won=True, **{"from": 0}),
         dict(battle, id=4, round=7, to=0, town=me["home"], won=True, **{"from": 1}),
-        dict(type="spell", id=5, round=7, to=2, key="red", index=0, result="1 Einh. verloren.", **{"from": 1}),
-        dict(type="spell", id=6, round=7, to=0, key="white", index=2, result="+100 Verteidigung bis Rundenende.", **{"from": 0}),
+        dict(type="spell", id=5, round=7, to=2, key="dark", index=2, result="1 Gold stehlen", **{"from": 1}),
+        dict(type="spell", id=6, round=7, to=0, key="white", index=1, result="2 Schutzpunkte", **{"from": 0}),
         dict(type="hunger", id=7, round=6, to=0, losses=1),
     ]
     g["dispatchCount"] = 7
@@ -984,15 +1056,15 @@ def dispatches(page):
     assert "6/7 EP" in page.locator(".profile").inner_text()
     assert "Deine Hauptstadt ist besetzt von Boran" in conditions
     assert "Du hältst die Hauptstadt von Cira <I>" in conditions
-    assert "Fluch · von Cira <I>" in body.locator(".conditions .bad", has_text="Fluch").inner_text()
-    assert body.locator(".conditions .good", has_text="Heiliges Schild").count() == 1
+    assert "Wandelwald · von Cira <I>" in body.locator(".conditions .bad", has_text="Wandelwald").inner_text()
+    assert body.locator(".conditions .good", has_text="Gnadenlicht").count() == 1
     assert "Moral −25 %" in conditions
     now, before = body.locator(".now").inner_text(), body.locator(".before").inner_text()
     assert "Boran erobert deine Hauptstadt · 1 Einheit verloren" in now
     assert "Du eroberst die Hauptstadt von Cira <I> · 2 Einheiten verloren" in now
-    assert "Du wirkst Heiliges Schild" in now and "Blitzschlag" not in now
+    assert "Du wirkst Gnadenlicht" in now and "Grabzehnt" not in now
     assert "Cira <I> greift dich an · abgewehrt" in before
-    assert "Feuerball von Cira <I> · 2 Einh. verloren." in before
+    assert "Wandelwald von Cira <I> · Gestrüpp" in before
     assert "Hunger · 1 Einheit verloren" in before
     assert "2 neu" in page.locator("[data-do=fold][data-key=dispatch]").inner_text()
     assert body.locator(".new").count() == 2
@@ -1010,8 +1082,7 @@ def dashboard(page):
     g = state(page)
     first, second = g["players"][:2]
     first.update(name="Alva <I>", gains=[dict(source="Wald · Wurf 5", items=dict(wood=3))])
-    second["effects"]["curse"] = 40
-    second["activeSpells"] = [dict(key="dark", index=0, caster=0, effect="curse")]
+    second["effects"]["thicket"] = dict(key="green", index=2, id="forest", caster=0, phase="active")
     load_state(page, g)
     dispatches(page)
     table = page.locator("#comparison-body")
@@ -1044,7 +1115,7 @@ def dashboard(page):
     command(page, "pass")
     click(page, "ready")
     assert log.is_visible() and table.is_visible() and not table.locator(".col-wood").count()
-    assert "Fluch · von Alva <I>" in log.inner_text()
+    assert "Wandelwald · von Alva <I>" in log.inner_text()
     assert "Ernte" not in log.inner_text()
     page.set_viewport_size({"width": 360, "height": 640})
     for _ in range(4):

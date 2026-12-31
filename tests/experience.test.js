@@ -90,13 +90,11 @@ test('at most three taverns count, each round and for every victory but not for 
   assert.equal(g.players[0].xp, W.tavernLimit);
 });
 
-test('the tree of life grants five experience and one glory', () => {
+test('enlightenment grants two experience without a tavern multiplier', () => {
   const g = game();
   const [p] = g.players;
-  p.race = 1;
-  p.bag.green = 9;
-  Object.assign(g.vertices[p.home].town, { level: 3, build: ['tower'], tower: 3 });
-  play(g, { type: 'spell', key: 'green', index: 4 });
-  assert.equal(p.xp, 5);
-  assert.equal(p.honors.Lebensbaum, 1);
+  g.vertices[p.home].town.build.push('tavern');
+  play(g, { type: 'spell', key: 'white', index: 0 });
+  assert.equal(p.xp, 2);
+  assert.equal(W.level(p), 2);
 });

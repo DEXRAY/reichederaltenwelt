@@ -123,33 +123,62 @@ const ComputerStrategy = (() => {
       const fight = W.matchup(g, p, other, key);
       return fight.attack.total - fight.defense.total;
     };
-    const spell = (priority, key, index, enemy) => {
-      if (tower < W.spellTower(p, key, index) || enemy?.effects.barrier) return;
-      const cost = W.spellCost(p, key, index);
-      if (W.enough(p, cost)) plan(priority, { type: 'spell', key, index, enemy: enemy?.id }, cost);
-    };
-    if (p.effects.roots || p.effects.curse) spell(158, 'white', 0);
+    function spell(priority, key, index, variant, enemy) {
+      if (used('spell') || tower < W.spellTower(p, key, index)) return;
+      const cmd = { type: 'spell', key, index };
+      if (variant) cmd.variant = variant;
+      if (enemy) cmd.enemy = enemy.id;
+      const option = W.spellPlan(g, p, cmd);
+      if (option.problem || (!easy && option.due?.food > bag.food)) return;
+      if (hard && option.due?.gold > bag.gold) priority -= 50;
+      plan(priority, cmd, option.cost, option.due);
+    }
+    // A preparation is only useful if it can change a reachable battle.
+    function prepare(priority, other, key) {
+      if (p.ap < 2 || p.effects.ready) return;
+      const { defense } = W.matchup(g, p, other, key);
+      const light = other.army[0] + other.army[1];
+      if (light && (!other.rank || W.size(other) > 1)) spell(priority, 'red', 2);
+      if (defense.counters.some(Boolean)) spell(priority, 'blue', 1);
+      if (W.size(p)) spell(priority, 'white', 2);
+      spell(priority + 3, 'red', 4);
+      spell(priority + 2, 'dark', 3);
+      spell(priority - 8, 'red', 0, margin(other, key) < -20 ? 'risk' : 'safe');
+    }
     spell(182, 'white', 4);
     spell(169, 'green', 4);
-    if (bag.food < upkeep.food) spell(180, 'green', 0);
-    if (bag.wood < 2) spell(71, 'green', 1);
-    if (!bag.ore) spell(73, 'blue', 0);
+    spell(179, 'blue', 4);
+    spell(126, 'blue', 2);
+    spell(141, 'green', 3);
+    if (bag.food <= upkeep.food) spell(180, 'green', 0, 'food');
+    if (bag.wood < 2) spell(71, 'green', 0, 'wood');
+    if (bag.ore < 2 || bag.stone < 2) spell(93, 'red', 1);
+    if (bag.gold <= upkeep.gold + 1) spell(119, 'blue', 0);
+    if (bag.gold < 5) spell(125, 'dark', 2, 'loot');
+    if (W.level(p) < W.levelXp.length) {
+      spell(63, 'white', 0);
+      if (p.army[0] && (W.size(p) >= 4 || bag.food < upkeep.food)) spell(87, 'dark', 0);
+    }
+    spell(132, 'white', 1, 'heal');
+    if (invader || W.size(p) >= 4) spell(90, 'white', 1, 'protect');
     if (W.size(p) < 9) {
-      spell(93, 'green', 2);
-      spell(108, 'white', 3);
-      spell(115, 'dark', 4);
+      spell(93, 'green', 1);
+      spell(108, 'white', 3, p.army[0] ? 'promote' : 'summon');
+      spell(115, 'dark', 4, p.army[0] >= 2 ? 'offer' : 'summon');
+      spell(p.lastBattle?.ours.some(Boolean) ? 127 : 83, 'dark', 1);
+      spell(114, 'blue', 3);
     }
     if (!used('attack')) {
       if (occupied && !capital.cells.includes(p.pos)) march(190, capital.cells);
       for (const key of W.sieges(g, p)) {
         const enemy = g.players[g.vertices[key].town.control];
         if (margin(enemy, key) >= 0 || key === p.home) plan(200, { type: 'siege', key });
-        else if (p.ap === 2) spell(188, 'red', 2);
+        else prepare(188, enemy, key);
       }
       for (const o of opponents) {
         if (!reach.includes(o.pos)) continue;
         if (margin(o) >= (hard ? 15 : 0)) move(o === invader ? 184 : 104, o.pos);
-        else if (p.ap === 2) spell(145, 'red', 2);
+        else prepare(145, o);
       }
       const targets = [];
       for (const c of g.cells) {
@@ -158,10 +187,16 @@ const ComputerStrategy = (() => {
         const advantage = margin(site);
         if (reach.includes(c.id)) {
           if (advantage >= (easy ? -30 : 0)) move(144 + site.fame * 6, c.id);
-          else if (p.ap === 2) spell(153, 'red', 2);
+          else prepare(153, site);
         } else if (advantage >= 15) targets.push(c.id);
       }
-      if (targets.length) march(race === 3 ? 127 : 88, targets);
+      if (targets.length) {
+        march(race === 3 ? 127 : 88, targets);
+        if (p.ap > 1) {
+          spell(132, 'red', 3);
+          spell(129, 'green', 2, 'march');
+        }
+      }
       if (hard && !occupied) {
         const goals = g.homes.filter((k) => {
           const defender = g.vertices[k].town.control;
@@ -177,11 +212,8 @@ const ComputerStrategy = (() => {
     const scores = hard && opponents.length ? W.scores(g) : null;
     if (scores) {
       const rival = invader || maxBy(opponents, (o) => scores[o.id].total + o.dominion);
-      if (rival.bag.gold && bag.gold < 4) spell(89, 'dark', 1, rival);
-      if (W.size(rival)) {
-        spell(127, 'blue', 3, rival);
-        spell(invader ? 162 : 53, 'red', tower && p.bag.red >= 4 ? 1 : 0, rival);
-      }
+      if (bag.gold < 4) spell(89, 'dark', 2, 'steal', rival);
+      if (invader) spell(117, 'green', 2, 'thicket', rival);
     }
     const blockades = blockadeValues(g, p, free, scores);
     return { plans, free, move, upkeep, markets: counts.market, blockades };

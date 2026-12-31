@@ -41,6 +41,7 @@ const World = (() => {
     dispatch,
     dominionGain,
     actionUsed,
+    repeatable,
     roadCost,
     goods,
     costs,
@@ -117,8 +118,22 @@ const World = (() => {
     product,
     tierCounts,
   } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
-  const { cast, spells, requiredTower, spellTower, spellCost } =
-    typeof module === 'undefined' ? GameMagic : require('./magic.js');
+  const {
+    cast,
+    dismiss,
+    beginMagic,
+    endMagic,
+    spellAP,
+    spellPlan,
+    spellOptions,
+    spellIntent,
+    spellEffects,
+    repeatOptions,
+    spells,
+    requiredTower,
+    spellTower,
+    spellCost,
+  } = typeof module === 'undefined' ? GameMagic : require('./magic.js');
   const { move, fight, moveYield, battleXp, matchup, forecast } =
     typeof module === 'undefined' ? GameCombat : require('./combat.js');
 
@@ -156,6 +171,8 @@ const World = (() => {
         color: color ?? id,
         emblem: emblem ?? id,
         ...turnDefaults(),
+        effects: {},
+        lastBattle: null,
         moralePenalty: 0,
         id,
         name,
@@ -224,6 +241,7 @@ const World = (() => {
     log(g, g.players[prev].name + ' – ' + message);
     const actor = g.players[prev];
     if (actor.ap > 0) return;
+    endMagic(g, actor);
     actor.done = true;
     actor.dispatchSeen = g.dispatchCount;
     if (g.players.every((p) => p.done)) {
@@ -263,6 +281,7 @@ const World = (() => {
       g.dispatches = g.dispatches.filter((entry) => entry.round >= g.round - 1);
       g.active = (prev + 1) % g.players.length;
       produce(g, random);
+      for (const p of g.players) beginMagic(g, p);
       if (!g.online) g.handoff = { prev, message, upkeepReports, newRound: true };
     } else if (!g.online) {
       do {
@@ -282,7 +301,9 @@ const World = (() => {
     let message;
     check(!p.done, 'Du hast diese Runde bereits beendet.');
     check(p.ap > 0, 'Keine Aktionspunkte mehr.');
+    if (type === 'dismiss') return dismiss(p, cmd.slot);
     const action = actionType(g, cmd);
+    const repeated = repeatable(p, action);
     check(!actionUsed(p, action), 'Diese Aktion hast du in diesem Zug bereits genutzt.');
     switch (type) {
       case 'trade':
@@ -375,10 +396,12 @@ const World = (() => {
         message = tech[key][p.tech[key]++][0] + ' erforscht.';
         break;
       case 'spell':
-        message = cast(g, p, cmd);
+        message = cast(g, p, cmd, random);
         break;
       case 'move':
         message = move(g, p, index, random);
+        delete p.effects.march;
+        if (p.effects.ready?.id === 'leap') delete p.effects.ready;
         break;
       case 'siege':
         check(sieges(g, p).includes(key));
@@ -392,7 +415,8 @@ const World = (() => {
         throw new Error('Unbekannte Aktion.');
     }
     p.used.push(action);
-    if (type !== 'trade') p.ap--;
+    if (repeated) delete p.effects.rune;
+    if (type !== 'trade') p.ap -= type === 'spell' ? spellAP(key, index) : 1;
     return message;
   }
   function act(g, cmd, random = Math.random) {
@@ -451,6 +475,12 @@ const World = (() => {
     expeditions,
     requiredTower,
     spellTower,
+    spellAP,
+    spellPlan,
+    spellOptions,
+    spellIntent,
+    spellEffects,
+    repeatOptions,
     affinities,
     schoolsFor,
     manaCircle,
@@ -520,6 +550,7 @@ const World = (() => {
     restore,
     actionType,
     actionUsed,
+    repeatable,
     archerDefense,
     mageSiege,
     size,

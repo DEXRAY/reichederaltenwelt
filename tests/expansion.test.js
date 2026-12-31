@@ -299,8 +299,8 @@ test('all five peoples only use their own school and the two neighbors at the co
     p = g.players[0],
     t = g.vertices[p.home].town;
   Object.assign(t, { level: 3, tower: 2, build: ['tower'] });
-  p.bag.green = 4;
-  const cmd = { type: 'spell', key: 'green', index: 2 };
+  p.bag.green = 7;
+  const cmd = { type: 'spell', key: 'green', index: 3 };
   assert.throws(() => W.act(g, cmd), /Stufe 3/);
   t.tower = 3;
   W.act(g, cmd);

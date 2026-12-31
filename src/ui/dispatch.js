@@ -2,9 +2,7 @@
 'use strict';
 
 function createDispatch(view, ui) {
-  const { W, amount, btn, name, icon, item, terms, upkeepAmounts, resourceName, modal, esc, muted } =
-    ui;
-  const harmful = ['curse', 'roots'];
+  const { W, amount, btn, name, icon, item, terms, upkeepAmounts, resourceName, modal, esc, muted } = ui;
   const units = (n) => n + (n === 1 ? ' Einheit' : ' Einheiten');
   const line = (tone, symbol, text, extra = '') =>
     `<li class="${tone}">${symbol}<span>${text}${extra}</span></li>`;
@@ -65,13 +63,30 @@ function createDispatch(view, ui) {
         ),
       );
     }
-    for (const spell of p.activeSpells) {
-      const [title, , effect] = W.spells[spell.key][spell.index];
+    for (const spell of W.spellEffects(p)) {
       const caster = spell.caster === p.id ? '' : ' · von ' + name(g.players[spell.caster]);
       lines.push(
-        line(harmful.includes(spell.effect) ? 'bad' : 'good', icon('magic'), title + caster + ' · ' + until(effect)),
+        line(
+          spell.negative ? 'bad' : 'good',
+          icon('magic'),
+          spell.name + caster + ' · ' + until(spell.detail),
+        ),
       );
     }
+    const last = p.lastBattle;
+    if (last && (last.ours.some(Boolean) || last.theirs))
+      lines.push(
+        line(
+          '',
+          icon('swords'),
+          'Verwertbare Verluste bis zu deinem Zugende in Runde ' +
+            last.until +
+            ' · eigene ' +
+            W.armyText(last.ours, p) +
+            ' · Gegenseite ' +
+            last.theirs,
+        ),
+      );
     if (p.moralePenalty)
       lines.push(
         line('bad', icon('down'), until(W.moraleText(p.moralePenalty) + ' für alle Truppen bis Rundenende')),
@@ -106,9 +121,7 @@ function createDispatch(view, ui) {
   const townOwner = (entry) => view.game.vertices[entry.town].town.owner;
   // Conquered capitals concern every realm, other events only those involved.
   const concerns = (p, entry) =>
-    entry.from === p.id ||
-    entry.to === p.id ||
-    (entry.town && (entry.won || townOwner(entry) === p.id));
+    entry.from === p.id || entry.to === p.id || (entry.town && (entry.won || townOwner(entry) === p.id));
   const isNew = (p, entry) => entry.id > p.dispatchSeen && entry.from !== p.id;
   const events = (p) => view.game.dispatches.filter((entry) => concerns(p, entry)).reverse();
 
@@ -139,14 +152,14 @@ function createDispatch(view, ui) {
   function battleLine(p, entry, detailed) {
     const side = entry.from === p.id ? 0 : entry.to === p.id ? 1 : -1;
     const success = side < 0 ? null : side === 0 ? entry.won : !entry.won;
-    const tone =
-      success === null ? (townOwner(entry) === p.id ? 'bad' : '') : success ? 'good' : 'bad';
+    const tone = success === null ? (townOwner(entry) === p.id ? 'bad' : '') : success ? 'good' : 'bad';
     let extra = '';
     if (detailed) {
       const labels =
         side < 0 ? ['Verluste Angriff', 'Verluste Verteidigung'] : ['Deine Verluste', 'Verluste Gegenseite'];
       const [ours, theirs] = side === 1 ? [1, 0] : [0, 1];
       extra = `<small>${entry.power[ours]} gegen ${entry.power[theirs]} · ${labels[0]} ${entry.fallen[ours]} · ${labels[1]} ${entry.fallen[theirs]}${side >= 0 && entry.xp[side] ? ` · +${entry.xp[side]} EP` : ''}</small>`;
+      if (entry.magic.length) extra += '<small>' + esc(entry.magic.join(' · ')) + '</small>';
     } else if (side >= 0 && entry.losses[side]) extra = ` · ${units(entry.losses[side])} verloren`;
     return [tone, icon('swords'), battleText(p, entry), extra];
   }
@@ -160,13 +173,15 @@ function createDispatch(view, ui) {
     else {
       const title = W.spells[entry.key][entry.index][0];
       const mine = entry.from === p.id;
-      const text = !mine
-        ? `${title} von ${name(players[entry.from])}`
-        : entry.to === p.id
-          ? `Du wirkst ${title}`
-          : `Du wirkst ${title} gegen ${name(players[entry.to])}`;
+      const text = entry.follow
+        ? title
+        : !mine
+          ? `${title} von ${name(players[entry.from])}`
+          : entry.to === p.id
+            ? `Du wirkst ${title}`
+            : `Du wirkst ${title} gegen ${name(players[entry.to])}`;
       // Own lasting spells already appear with their effect among the conditions.
-      const result = mine && !detailed ? '' : ' · ' + esc(entry.result);
+      const result = !entry.follow && mine && !detailed ? '' : ' · ' + esc(entry.result);
       parts = [mine ? 'good' : 'bad', icon('magic'), text + result];
     }
     const [tone, symbol, text, extra = ''] = parts;

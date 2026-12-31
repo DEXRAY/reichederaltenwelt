@@ -120,6 +120,8 @@ function createHeroPanel(view, ui) {
   function formationInfo(label, p, side) {
     const parts = p.effects ? W.heroParts(p) : [];
     if (side.vsMonsters) parts.push(['gegen Monster', W.monsterBonus.hero]);
+    const drain = side.parts.find(([name, n]) => name === 'Seelenraub' && n > 0);
+    if (drain) parts.push(drain);
     const hero = p.effects
       ? `<br><span class="hero-power">${W.races[p.race].hero} ${W.signed(side.hero)}</span> · ${partList(parts)}`
       : '';
@@ -153,10 +155,26 @@ function createHeroPanel(view, ui) {
     const cmd = key ? { type: 'siege', key } : { type: 'move', index: npc ? siteId : other.pos };
     return (
       battlePreview(prediction) +
+      (defense.arrows.fired
+        ? muted(
+            'Brandpfeile · ' +
+              (defense.arrows.lost.some(Boolean)
+                ? (npc ? 'Für diesen Kampf vertrieben · ' : 'Vor dem Würfeln gefallen · ') +
+                  W.armyText(defense.arrows.lost, other)
+                : 'Gnadenlicht verhindert alle Treffer.'),
+          )
+        : '') +
+      (attack.glory ? muted('Drachenbanner · +1 Ruhm bei Sieg.') : '') +
+      (p.effects.peace ? '<p class="short">Der Angriff bricht den Königsfrieden.</p>' : '') +
+      (p.effects.shield ? muted('Gnadenlicht · eigene Schutzpunkte ' + p.effects.shield.points) : '') +
+      (other.effects?.shield
+        ? muted('Gnadenlicht · gegnerische Schutzpunkte ' + other.effects.shield.points)
+        : '') +
       powerTable(attack, defense, npc ? other.kind : name(other)) +
       command(cmd, 'Angreifen · 1 AP') +
       stack(
-        formationInfo('Dein Heer', p, attack) + formationInfo(npc ? other.kind : name(other), other, defense),
+        formationInfo('Dein Heer', p, attack) +
+          formationInfo(npc ? other.kind : name(other), { ...other, army: defense.army }, defense),
       ) +
       muted(
         'Beide Seiten addieren 10 × W6. Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Die schwächsten Einheiten fallen zuerst.' +
@@ -205,7 +223,7 @@ function createHeroPanel(view, ui) {
           btn('profile', 'Details', other.id),
         ) +
         (other === p
-          ? btn('move', 'Held ziehen', '', 'primary', used('move') || p.effects.roots)
+          ? btn('move', 'Held ziehen', '', 'primary', used('move'))
           : muted(used('attack') ? 'Heldenaktion bereits genutzt.' : 'Außer Reichweite.'));
     else if (can)
       body =

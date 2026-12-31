@@ -102,8 +102,6 @@ const GameArmy = (() => {
     [
       ['Stufe ' + level(p), level(p) * 10],
       [races[p.race].name, races[p.race].power],
-      ['Flammenschwert', p.effects.boost],
-      ['Fluch', -p.effects.curse],
     ].filter(([, n]) => n);
   const moraleLoss = (p, power) => Math.round(power * (p.moralePenalty || 0));
   const armyPower = (p) => {
@@ -113,8 +111,10 @@ const GameArmy = (() => {
   const strength = (p) => Math.max(0, sum(heroParts(p).map(([, n]) => n)) + armyPower(p));
   const heroPower = (p) => strength(p) - armyPower(p);
 
+  // Knights and battle mages each require two supply, protection or healing points.
+  const unitWeight = (i) => (i === 2 || i === 3 ? 2 : 1);
   function supply(p) {
-    const total = Math.ceil((size(p) + p.army[2] + p.army[3]) / 3);
+    const total = Math.ceil(sum(p.army.map((count, i) => count * unitWeight(i))) / 3);
     return p.tech.war >= 2 ? Math.ceil((total * 2) / 3) : total;
   }
   function upkeep(p) {
@@ -166,6 +166,8 @@ const GameArmy = (() => {
     armyText,
     casualties,
     strongestFirst,
+    weakestFirst,
+    unitWeight,
     unitName,
     upkeepStatus,
     recruitment,

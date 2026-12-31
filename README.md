@@ -14,12 +14,12 @@ Klickt vor dem Start auf den Schild neben dem Spielernamen. Wählt eine der sech
 
 1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
 2. Wählt **Partie starten**. Setzt in der ausgelosten Reihenfolge jeweils einen goldenen Eckpunkt und daran eine freie Straße. Bestätigt beides gemeinsam. Auch im Solospiel setzt du zweimal.
-3. Jeder hat pro Runde zwei unterschiedliche Aktionen und kann zusätzlich einmal kostenlos handeln. Fehlt Holz oder Stein für eine Straße, kannst du über „Straße bauen“ den Rohstoff ertauschen, wenn dein Handel frei ist. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen.
+3. Jeder hat pro Runde normalerweise zwei unterschiedliche Aktionen und kann zusätzlich einmal kostenlos handeln. Fehlt Holz oder Stein für eine Straße, kannst du über „Straße bauen“ den Rohstoff ertauschen, wenn dein Handel frei ist. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen.
 4. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Am Ende jeder Runde wird der Sieg geprüft.
 
 Solo kannst du unter **Rangboni aktivieren** dieselben Boni wie im Mehrspielermodus nutzen. Die Option ist standardmäßig aus.
 
-Gründung, Aktionen und Siegbedingungen stehen unter [Spielablauf und Sieg](docs/REGELN.md#spielablauf-und-sieg).
+Das [Zauberbuch](docs/REGELN.md#magie) erklärt Kosten, Varianten und Dauer. Gründung, Aktionen und Siegbedingungen stehen unter [Spielablauf und Sieg](docs/REGELN.md#spielablauf-und-sieg).
 
 ### Mit Computerspielern spielen
 
@@ -37,7 +37,7 @@ Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den 
 2. Alle anderen menschlichen Spieler geben diesen Code unter **Mit Code beitreten** ein. Jeder wählt selbst einen Spitznamen und sein Volk und bestätigt mit **Bereit**. Über **Auswahl ändern** lässt sich die Wahl wieder öffnen.
 3. Der Host kann über **+ Computer hinzufügen** weitere Plätze besetzen. Er startet, sobald alle 2 bis 6 Spieler verbunden und bereit sind. Vor dem Start kann er verwaiste Plätze entfernen. Danach bleiben die Plätze für den Wiedereinstieg reserviert.
 4. Der Host lost den Startspieler aus. Während der Gründung setzt jeweils nur das angezeigte Reich sein Dorf mit Straße. Nach beiden Durchgängen ziehen alle gleichzeitig. Der Host erstellt die Karte, würfelt die Ergebnisse aus und prüft jede Aktion in der Reihenfolge, in der sie bei ihm eintrifft. Wenn zwei Reiche dieselbe Straße planen, erhält der zweite Spieler eine Nachricht und behält Holz, Stein und Aktionspunkt. Über **Handel** in der oberen Leiste könnt ihr Angebote annehmen, ablehnen oder zurückziehen.
-5. Mit deiner zweiten Aktion endet dein Zug automatisch. Über **Runde beenden** kannst du früher passen. Oben siehst du, wie viele fertig sind und wer noch zieht. Über den Raumcode öffnest du die vollständige Liste. Karte, Chronik und Übersichten bleiben zugänglich, während du wartest. Erst wenn alle fertig sind, folgen Versorgung, Siegprüfung und gegebenenfalls die nächste Runde.
+5. Mit dem letzten Aktionspunkt endet dein Zug automatisch. Über **Runde beenden** kannst du früher passen. Oben siehst du, wie viele fertig sind und wer noch zieht. Über den Raumcode öffnest du die vollständige Liste. Karte, Chronik und Übersichten bleiben zugänglich, während du wartest. Erst wenn alle fertig sind, folgen Versorgung, Siegprüfung und gegebenenfalls die nächste Runde.
 
 **Bei einer Unterbrechung** versucht das Spiel automatisch, die Verbindung wiederherzustellen. Nach dem Schließen öffnest du das Spiel im selben Browserprofil unter derselben Adresse und wählst **Wieder einsteigen**. Der Host speichert die Partie lokal und muss zum Weiterspielen ebenfalls zurückkehren. Die Gäste speichern ihren persönlichen Zugang. Bei einer ausstehenden Bestätigung gleicht der Host die Nummer der letzten Anfrage ab, damit ein erneuter Versand keine zweite Aktion auslöst. Wer seine Browserdaten löscht, verliert seinen Zugang, beim Host auch den Spielstand.
 

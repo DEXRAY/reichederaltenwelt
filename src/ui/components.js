@@ -55,6 +55,7 @@ function createComponents(view) {
         'move',
         'recruit',
         'spell',
+        'dismiss',
         'aim',
         'siege',
         'research',
@@ -156,18 +157,24 @@ function createComponents(view) {
       .map((k) => amount(k, player().bag[k]))
       .join('')}</div>`;
 
-  const buffs = ({ effects: e }) =>
+  const buffs = (p) =>
+    W.spellEffects(p)
+      .filter((e) => !e.negative)
+      .map((e) =>
+        e.phase === 'immune'
+          ? 'Immun gegen Gestrüpp'
+          : e.bonus
+            ? e.name + ' +' + e.bonus
+            : e.points
+              ? e.name + ' · ' + e.points
+              : e.name,
+      );
+  const debuffs = (p) =>
     [
-      e.barrier && 'Barriere',
-      e.boost && 'Stärke +' + e.boost,
-      e.shield && 'Schutz +' + e.shield,
-      e.speed && 'Windlauf +' + e.speed,
-    ].filter(Boolean);
-  const debuffs = ({ effects: e, moralePenalty }) =>
-    [
-      moralePenalty && W.moraleText(moralePenalty),
-      e.roots && 'Wurzeln',
-      e.curse && 'Fluch −' + e.curse,
+      p.moralePenalty && W.moraleText(p.moralePenalty),
+      ...W.spellEffects(p)
+        .filter((e) => e.negative)
+        .map((e) => e.detail),
     ].filter(Boolean);
 
   const effects = (p) => [...buffs(p), ...debuffs(p)].join(' · ');
@@ -191,13 +198,14 @@ function createComponents(view) {
       : '';
   }
 
-  function spellLine({ caster, key, index }) {
-    return W.spells[key][index][0] + ' · von ' + name(view.game.players[caster]);
-  }
   function activeMagic(p) {
-    const lines = p.activeSpells.map((spell) => {
-      const description = W.spells[spell.key][spell.index][2];
-      return `<span title="${esc(description)}">${spellLine(spell)}</span>`;
+    const lines = W.spellEffects(p).map((e) => {
+      const caster = e.caster === p.id ? '' : ' · von ' + name(view.game.players[e.caster]);
+      const drop =
+        p === player() && e.dismissible && !view.game.win
+          ? ' ' + command({ type: 'dismiss', slot: e.slot }, 'Ablegen · 0 AP', false, '')
+          : '';
+      return e.name + caster + ' · ' + e.detail + drop;
     });
     return lines.join('<br>') || 'Keine';
   }

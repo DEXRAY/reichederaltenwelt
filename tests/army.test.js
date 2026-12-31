@@ -218,7 +218,6 @@ test('morale scales training and unit bonuses on both sides but leaves heroes an
   for (const p of [a, b]) {
     p.army = [1, 1, 1, 1];
     p.tech.war = 1;
-    p.effects.boost = 10;
   }
   const before = W.forecast(g, a, b, b.home);
   a.moralePenalty = 0.25;

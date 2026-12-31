@@ -57,12 +57,14 @@ function createBoard(view, ui, online, panels, heroPanel) {
       .map((type) => actionNames[type])
       .filter(Boolean)
       .join(' · ');
-    return `<div class="ap">Aktionen <span>${[1, 2].map((n) => `<i class="${p.ap >= n ? 'on' : ''}"></i>`).join('')}</span><b>${p.ap} / 2</b></div>
+    return `<div class="ap">Aktionen <span>${Array.from({ length: p.maxAp }, (_, i) => i + 1)
+      .map((n) => `<i class="${p.ap >= n ? 'on' : ''}"></i>`)
+      .join('')}</span><b>${p.ap} / ${p.maxAp}</b></div>
       ${action ? `<p class="used">Genutzt · ${action}</p>` : ''}
       ${btn(
         'profile',
         `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${heroXp(p)}</small><small>${powerSplit(p)}</small></span>
-      <span class="stat" title="Kampfkraft">${terms.Kampfkraft}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${p.effects.roots ? 0 : W.speed(p)}</span>`,
+      <span class="stat" title="Kampfkraft">${terms.Kampfkraft}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${W.speed(p)}</span>`,
         p.id,
         'profile',
       )}
@@ -149,7 +151,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
       ['road', 'road', 'Straße bauen'],
       ['build', 'build', 'Bauen'],
       ['recruit', 'shield', 'Rekrutieren'],
-      ['spell', 'magic', 'Zaubern'],
+      ['spell', 'magic', p.effects.rune ? 'Doppelrune aktiv' : 'Zaubern'],
       ['research', 'book', 'Forschen'],
     ];
     app.innerHTML = `
@@ -179,20 +181,12 @@ function createBoard(view, ui, online, panels, heroPanel) {
             <div class="actions">
               ${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}
             </div>
-            <h3>${line}1 Aktionspunkt${line}</h3>
+            <h3>${line}Aktionen${line}</h3>
             <div class="actions main-actions">
               ${actions
                 .map(([key, id, label]) => {
                   const done = used(key);
-                  const reason = key === 'move' && p.effects.roots ? 'Held ist verwurzelt.' : '';
-                  return btn(
-                    key,
-                    icon(done ? 'check' : id) + label,
-                    '',
-                    '',
-                    done || reason,
-                    !done && reason ? label + ' · ' + reason : '',
-                  );
+                  return btn(key, icon(done ? 'check' : id) + label, '', '', done);
                 })
                 .join('')}
             </div>

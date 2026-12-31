@@ -40,20 +40,20 @@ test('a repelled field attack is recorded for the defender', () => {
 test('events cover two rounds and the seen mark is set when a turn ends', () => {
   const g = game();
   const [a, b] = g.players;
-  b.race = 3;
-  b.bag.red = 2;
+  b.bag.green = 5;
+  g.vertices[b.home].town.build.push('tower');
   pass(g);
   assert.equal(a.dispatchSeen, 0);
-  play(g, { type: 'spell', key: 'red', index: 0, enemy: 0 });
-  const [bolt] = g.dispatches;
-  assert.ok(bolt.id > a.dispatchSeen);
+  play(g, { type: 'spell', key: 'green', index: 2, variant: 'thicket', enemy: 0 });
+  const [thicket] = g.dispatches;
+  assert.ok(thicket.id > a.dispatchSeen);
   pass(g);
-  assert.equal(b.dispatchSeen, bolt.id);
+  assert.equal(b.dispatchSeen, thicket.id);
   assert.equal(g.round, 2);
-  assert.deepEqual(g.dispatches, [bolt]);
+  assert.deepEqual(g.dispatches, [thicket]);
   pass(g);
   pass(g);
-  assert.equal(a.dispatchSeen, bolt.id);
+  assert.equal(a.dispatchSeen, thicket.id);
   assert.equal(g.round, 3);
   assert.deepEqual(g.dispatches, []);
 });

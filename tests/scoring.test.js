@@ -9,7 +9,7 @@ test('a lone hero can besiege in round one, and a majority earns points until th
     [p, other] = g.players;
   p.pos = g.vertices[other.home].cells[0];
   p.army.fill(0);
-  p.effects.boost = 100;
+  p.effects.ready = { id: 'drain', key: 'dark', index: 3, caster: p.id };
   assert.deepEqual(W.sieges(g, p), [other.home]);
   play(g, { type: 'siege', key: other.home }, high);
   assert.deepEqual(W.reach(g, p), []);
@@ -96,15 +96,15 @@ test('optional solo rankings match an unchanged opponent and count towards victo
 
 test('custom glory targets survive saves and still require an outright lead', () => {
   const g = W.restore(JSON.parse(JSON.stringify(game(2, 20))));
-  g.players[0].honors.Lebensbaum = 14;
+  g.players[0].honors.Königsfrieden = 14;
   pass(g);
   pass(g);
   assert.equal(g.win, null);
-  for (const p of g.players) p.honors.Lebensbaum = 19;
+  for (const p of g.players) p.honors.Königsfrieden = 19;
   pass(g);
   pass(g);
   assert.equal(g.win, null);
-  g.players[1].honors.Lebensbaum++;
+  g.players[1].honors.Königsfrieden++;
   pass(g);
   pass(g);
   assert.equal(g.win.id, 1);
@@ -117,7 +117,7 @@ test('glory targets must be positive integers', () => {
 test('24 glory wins only at the end of a round with a sole leader', () => {
   const g = game();
   assert.equal(g.target, 24);
-  for (const p of g.players) p.honors.Lebensbaum = 22;
+  for (const p of g.players) p.honors.Königsfrieden = 22;
   for (const p of g.players) settlement(g, p);
   pass(g);
   pass(g);

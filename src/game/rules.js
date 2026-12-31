@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.34';
+  const version = '1.35';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -135,8 +135,7 @@ const GameRules = (() => {
     used: [],
     gains: [],
     blockedHits: [],
-    activeSpells: [],
-    effects: { boost: 0, curse: 0, shield: 0, speed: 0 },
+    maxAp: 2,
   });
 
   const price = (p, branch) => ({ gold: 2 + p.tech[branch], ore: p.tech[branch] });
@@ -157,7 +156,9 @@ const GameRules = (() => {
     if (['village', 'upgrade', 'building', 'tower'].includes(type)) return 'build';
     return type;
   }
+  const repeatable = (p, type) => !!p.effects.rune?.groups.includes(actionGroup(type));
   function actionUsed(p, type) {
+    if (repeatable(p, type)) return false;
     const group = actionGroup(type);
     return p.used.some((previous) => actionGroup(previous) === group);
   }
@@ -169,6 +170,8 @@ const GameRules = (() => {
     goods,
     fieldYield,
     actionUsed,
+    actionGroup,
+    repeatable,
     races,
     costs,
     tier,

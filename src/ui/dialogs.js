@@ -42,7 +42,7 @@ function createDialogs(view, ui, submit) {
       name(p),
       `
       <h3>${r.hero} · ${r.role}${computerLabel(p)}</h3>
-      <p>Stufe ${W.level(p)} · ${heroXp(p)} · ${p.effects.roots ? 0 : W.speed(p)} Bewegung</p>
+      <p>Stufe ${W.level(p)} · ${heroXp(p)} · ${W.speed(p)} Bewegung</p>
       ${muted(r.name + ' · ' + symbols(r.bonus))}<p class="race-start">Startbonus ${bonusLine(r)}</p>
       ${stack(
         row(
@@ -70,7 +70,7 @@ function createDialogs(view, ui, submit) {
           ) +
           row('Aktive Zauber', activeMagic(p)),
       )}
-      ${p === player() ? btn('move', icon('move') + 'Held ziehen', '', 'primary', used('move') || p.effects.roots) : ''}`,
+      ${p === player() ? btn('move', icon('move') + 'Held ziehen', '', 'primary', used('move')) : ''}`,
     );
   }
   function storageWarningText(p) {
@@ -195,20 +195,35 @@ function createDialogs(view, ui, submit) {
       .join('');
     const tower = W.maxTower(view.game, p);
     const list = W.spells[key]
-      .map(([title, , text, target], index) => {
-        const c = W.spellCost(p, key, index);
+      .map(([title], index) => {
         const required = W.spellTower(p, key, index);
         if (!Number.isFinite(required))
           return row(title, 'Nur für Völker mit ' + resourceIcon(key) + ' als Volksmana.');
-        const disabled = tower < required || !W.enough(p, c) || (target && view.game.players.length === 1);
+        const choices = W.spellOptions(view.game, p, key, index);
+        const buttons = choices
+          .map((choice) => {
+            if (!choice.targets) return spellButton(choice);
+            const valid = choice.targets.filter((o) => !o.problem);
+            if (valid.length === 1) return spellButton(valid[0], true);
+            const variant = choice.variant === 'thicket' ? 'Gestrüpp' : 'Bestehlen';
+            return (
+              '<div>' +
+              btn('aim', variant + ' · Ziel wählen', key + index, '', !valid.length) +
+              (valid.length ? '' : '<small class="short">' + choice.targets[0].problem + '</small>') +
+              '</div>'
+            );
+          })
+          .join('');
         return row(
-          title + ' ' + cost(c),
+          title + ' ' + cost(choices[0].cost) + ' · ' + W.spellAP(key, index) + ' AP',
           (required
-            ? `<span class="${tower < required ? 'short' : 'gold'}">${towerName(required)}</span> · `
-            : '') + symbols(text),
-          target
-            ? btn('aim', 'Ziel', key + index, '', disabled)
-            : command({ type: 'spell', key, index }, 'Wirken', disabled, ''),
+            ? '<span class="' +
+              (tower < required ? 'short' : 'gold') +
+              '">' +
+              towerName(required) +
+              '</span> · '
+            : '') + symbols(choices[0].description),
+          '<div class="spell-choices">' + buttons + '</div>',
         );
       })
       .join('');
@@ -219,10 +234,13 @@ function createDialogs(view, ui, submit) {
           (key === available[0]
             ? 'Eigene Schule · alle Stufen'
             : 'Nachbarschule · eine Turmstufe mehr, bis Zauberstufe II') +
-            '<br>Manaquellen · ' +
+            ' · Manaquellen ' +
             manaNote(p),
         ) +
-        stack(list) +
+        (W.spellEffects(p).length ? row('Aktive Zauber', activeMagic(p)) : '') +
+        '<div class="stack spell-list">' +
+        list +
+        '</div>' +
         (tower < 3
           ? muted(
               symbols(
@@ -230,30 +248,32 @@ function createDialogs(view, ui, submit) {
               ),
             ) + btn('build', 'Zu den Siedlungen', '', '', used('build'))
           : ''),
+      true,
+    );
+    view.refreshDialog = () => spell(key);
+  }
+
+  function spellButton({ cmd, label, problem, due }, direct = false) {
+    const target = direct ? name(view.game.players[cmd.enemy]) + ' · ' : '';
+    const info =
+      problem || (due ? 'Unterhalt · ' + amount('gold', due.gold) + ' ' + amount('food', due.food) : '');
+    return (
+      '<div>' +
+      command(cmd, target + esc(label), !!problem, '') +
+      (info ? '<small class="' + (problem ? 'short' : '') + '">' + info + '</small>' : '') +
+      '</div>'
     );
   }
   function aim(value) {
     const key = value.slice(0, -1),
       index = Number(value.slice(-1));
-    const list = view.game.players
-      .filter((p) => p !== player())
-      .map((p) =>
-        row(
-          name(p),
-          p.effects.barrier ? 'Geschützt' : 'Stärke ' + W.strength(p) + ' · ' + powerSplit(p),
-          command(
-            { type: 'spell', key, index, enemy: p.id },
-            'Wirken',
-            p.effects.barrier || (key === 'blue' && !p.army.some(Boolean)),
-            '',
-          ),
-        ),
-      )
-      .join('');
+    const { targets } = W.spellOptions(view.game, player(), key, index).find((o) => o.targets);
+    const list = targets.map((o) => row(name(view.game.players[o.cmd.enemy]), '', spellButton(o))).join('');
     modal(
       W.spells[key][index][0],
       muted(W.spells[key][index][2]) + stack(list) + btn('spell', icon('back') + 'Zurück', key),
     );
+    view.refreshDialog = () => aim(value);
   }
   function trade(wanted) {
     const p = player();

@@ -11,6 +11,12 @@ Im Hotseat berechnet der Browser die Computerzüge zwischen den menschlichen Spi
 3. **Vorräte prüfen.** Für sein bevorzugtes Vorhaben ermittelt der Computer fehlende Waren. Bei einer Rekrutierung kalkuliert er den Unterhalt mit den zusätzlichen Truppen. Ein Heldenzug kann fehlende Rohstoffe beschaffen.
 4. **Eine Aktion wählen.** Bereits verbrauchte und unbezahlbare Aktionen scheiden aus. Der Computer gibt einen einzelnen Befehl an dieselbe Regelprüfung wie ein menschlicher Spieler. Wenn keine Aktion infrage kommt, passt er.
 
+## Zauber
+
+Der Computer prüft dieselben [Zaubervarianten](REGELN.md#magie) wie das Menü. Er kann Engpässe etwa mit Keimsegen oder Goldgriff ausgleichen. Vor einem schwierigen Angriff berücksichtigt er die verfügbaren Vorbereitungen, gegnerische Konter und leichte Einheiten. Bei Beschwörungen beachten Mittel und Schwer den unmittelbaren Nahrungsbedarf.
+
+Die Doppelrune kommt nur bei einer bezahlbaren Wiederholung infrage. Nach dem Wirken prüft der Computer die freigeschalteten Aktionen erneut. Ist etwa ein geplanter Bauplatz inzwischen besetzt, sucht er eine andere Möglichkeit. Fehlt jede sinnvolle Aktion, passt er.
+
 ## Spielstärken
 
 | Stufe | Entscheidung |

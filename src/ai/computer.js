@@ -62,6 +62,13 @@ const Computer = (() => {
     const { plans, free, move, upkeep, markets, blockades } = candidates(g, p);
     const { bag } = p;
     const hard = p.computer === 'hard';
+    if (p.effects.rune) {
+      const repeats = plans.filter((x) => W.repeatable(p, x.cmd.type) && W.enough(p, x.cost));
+      if (repeats.length) return select(repeats, p, random);
+      // A concurrent action may have taken a planned site. Check all remaining groups again.
+      const alternative = W.repeatOptions(g, p, {}).find((cmd) => W.repeatable(p, cmd.type));
+      if (alternative) return alternative;
+    }
     plans.sort((a, b) => b.priority - a.priority);
     const { cost: goal, due } = plans.find((x) => Object.keys(x.cost).length) || { cost: {}, due: upkeep };
     // Cleared dragon lairs are legal destinations but do not grant any resource.

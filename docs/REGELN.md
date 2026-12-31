@@ -8,7 +8,7 @@ Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt
 
 - **Gründung** — Das Los bestimmt den Startplatz in der Reihenfolge. Setzt reihum ein Dorf und daran eine freie Straße. Der letzte Spieler gründet sofort das zweite Dorf mit Straße, dann geht es in umgekehrter Reihenfolge zurück. Das erste Dorf wird zur Hauptstadt, das zweite braucht keine Verbindung zu ihr. Beide Gründungen sind kostenlos und bringen keinen Pionierbonus. Der Held beginnt auf einem möglichst nahen freien Feld ohne Gegner.
 - **Kartenzeichen** — Nur Hauptstädte tragen ein Fähnchen. Haus und Zahl 1 stehen für ein Dorf, das Stadttor mit 2 für eine Stadt und die Burg mit 3 für eine Metropole.
-- **Aktionen** — In Runde 1 beginnt der ausgeloste Spieler. Jeder hat zwei unterschiedliche Aktionen hintereinander, zum Beispiel eine Straße bauen und Truppen rekrutieren. Pro Runde darf jeder einmal ziehen oder angreifen und höchstens eine Bauaktion ausführen. Dorfgründung, Siedlungsausbau, Gebäudebau und Magierturmausbau teilen sich die Bauaktion. Der Straßenbau zählt separat. Dazu kommt ein kostenloser Handel pro Zug. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
+- **Aktionen** — In Runde 1 beginnt der ausgeloste Spieler. Jeder hat normalerweise zwei unterschiedliche Aktionen hintereinander, zum Beispiel eine Straße bauen und Truppen rekrutieren. Pro Runde darf jeder einmal ziehen oder angreifen und höchstens eine Bauaktion ausführen. Dorfgründung, Siedlungsausbau, Gebäudebau und Magierturmausbau teilen sich die Bauaktion. Der Straßenbau zählt separat. Dazu kommt ein kostenloser Handel pro Zug. [Zeitfalte und Doppelrune](#arkan--zwerge) erlauben zusätzliche AP oder eine Wiederholung. Die Reihenfolge bleibt auch an der Rundengrenze gleich.
 - **Straßen** — Jede Straße kostet 1 Holz, 1 Stein und eine Aktion. Fremde Straßen oder Siedlungen sperren den gemeinsamen Eckpunkt für deine Straße. Damit könnt ihr einander den Weg abschneiden. Das gilt auch für beide kostenlosen Startstraßen.
 - **Ruhmessieg** — Der Sieg wird am Ende jeder Runde geprüft. Solo genügt es, das Ruhmziel zu erreichen (Standard 24). Im Mehrspielermodus muss dein Reich außerdem allein führen.
 - **Militärsieg** — Ruhm und Herrschaftspunkte zählen zusammen. Wer am Rundenende mehr als die Hälfte aller Hauptstädte kontrolliert, erhält 2 Herrschaftspunkte. Bei Verlust der Mehrheit verfallen sie sofort. Erreicht die Summe das eingestellte Ziel, hat der Militärsieg Vorrang. Bei einem Ziel von 24 reichen mit 22 Ruhm schon die ersten 2 Herrschaftspunkte. Mit 18 Ruhm brauchst du 6 Herrschaftspunkte. Solo gibt es keine Herrschaftspunkte.
@@ -64,7 +64,7 @@ Die beiden Startdörfer und ihre Straßen bleiben kostenlos.
 - **Baumenü** — „Bauen“ zeigt für jede Siedlung die freien Bauplätze, die Nachbarfelder und die vorhandenen Gebäude. „Ausbauen“ führt den Ausbau sofort für 1 AP zu den angezeigten Kosten aus. „Gebäude“ öffnet direkt die Auswahl einschließlich möglicher Magierturmausbauten.
 - **Gebäude** — Baue höchstens ein Produktionsgebäude je Rohstoff und einen Turm je Siedlung. Rohstoffgebäude liefern in jeder geraden Runde 1 Einheit. Die Siedlungsgröße ändert nur den Feldertrag und die Zahl der Bauplätze. Die grüne Markierung am Gebäudenamen zeigt das erforderliche Nachbarfeld mit Kartensymbol und Namen, etwa „Nur mit Wald“ beim Sägewerk. Ohne passendes Nachbarfeld erscheint das Gebäude gar nicht. Das gilt auch für die Schmiede, die ein Gebirge braucht. Magiertürme benötigen keine Manaquelle und haben ihren eigenen Ertragsplan. Für den Schießplatz brauchst du eine Kaserne im Reich, für den Stall zusätzlich eine Schmiede. Beide dürfen in verschiedenen eigenen Siedlungen stehen. Die Tabelle unter der Bauauswahl zeigt fehlende Voraussetzungen und Vorräte.
 - **Forschung** — Handelsgilden liefern in geraden Runden 1 Gold bei mindestens einem eigenen Feldtreffer. Bankwesen bringt alle drei Runden 1 Gold. Forstwirtschaft bringt 1 Holz bei einem Waldtreffer und 1 Stein bei einem Hügellandtreffer. Manaspeicher bringt 1 Mana bei einem Treffer auf einer Manaquelle. Jeder dieser Boni gilt einmal je Sorte und Runde.
-- **Handel und Zauber** — Beim Öffnen schlägt der Handel den häufigsten Rohstoff zur Abgabe und den knappsten zum Kauf vor. Bei Gleichstand zählt die Reihenfolge der Vorratsleiste. Beide Waren lassen sich ändern. Am Markt tauschst du 4 gleiche Waren gegen 1 andere. Mit einem Marktplatz kannst du zweimal, mit zwei Marktplätzen dreimal 3 gleiche Waren gegen je 1 andere tauschen. Ab dem dritten Marktplatz gilt 2 zu 1 mit bis zu drei Tauschpaaren. Auch die beiden abgegebenen Waren dürfen verschieden sein. Für 6 gegen 3 wählst du den größten Umfang und legst pro Zeile zwei Waren und das gewünschte Ergebnis fest. Alle abgegebenen Waren müssen vor dem Handel vorhanden sein. Drei Marktplätze sind das Maximum im Reich. Mit Mitspielern vereinbart ihr eigene Mengen. Ein einfacher Rohstoffzauber kostet eine Aktion und bringt 1 Einheit. Zeitfalte ergänzt nur erschlossene Grundwaren, von denen du weniger als 3 hast.
+- **Handel** — Beim Öffnen schlägt der Handel den häufigsten Rohstoff zur Abgabe und den knappsten zum Kauf vor. Bei Gleichstand zählt die Reihenfolge der Vorratsleiste. Beide Waren lassen sich ändern. Am Markt tauschst du 4 gleiche Waren gegen 1 andere. Mit einem Marktplatz kannst du zweimal, mit zwei Marktplätzen dreimal 3 gleiche Waren gegen je 1 andere tauschen. Ab dem dritten Marktplatz gilt 2 zu 1 mit bis zu drei Tauschpaaren. Auch die beiden abgegebenen Waren dürfen verschieden sein. Für 6 gegen 3 wählst du den größten Umfang und legst pro Zeile zwei Waren und das gewünschte Ergebnis fest. Alle abgegebenen Waren müssen vor dem Handel vorhanden sein. Drei Marktplätze sind das Maximum im Reich. Mit Mitspielern vereinbart ihr eigene Mengen.
 - **Lager** — Nutze Überschüsse bis zum Rundenende. Nach der Versorgung bleiben je Rohstoff höchstens 7 plus die Anzahl deiner Siedlungen, maximal 16. Je Manafarbe bleiben 5 plus 2 pro Stufe des höchsten Turms. Die Vorratsleiste zeigt für jeden Rohstoff und jede Manafarbe den Bestand und das aktuelle Lagerlimit, zum Beispiel 4/8 Holz. Sie markiert drohenden Verfall. Die Chronik zeigt die tatsächlichen Verluste.
 
 ## Magie
@@ -86,9 +86,82 @@ Das Zaubermenü zeigt die für das Volk nötige Turmstufe an. Es zählt der höc
 | II | Stadt oder Metropole, mindestens 2 Siedlungen | 4 Stein, 2 Erz, 3 Gold | 1 Volksmana pro Runde, ermöglicht Kampfmagier |
 | III | Metropole, mindestens 3 Siedlungen | 4 Stein, 4 Erz, 4 Gold | 1 Volksmana pro Runde, stärkste Zauber, einmalig 2 Ruhm pro Reich |
 
+### Zaubern im eigenen Zug
+
+Du kannst einmal pro Zug zaubern. Der Spruch kostet 1 AP und Mana seiner Farbe. Nur die Doppelrune kostet 0 AP. Magieforschung III spart 1 Mana. Schattenelfen sparen bei Schattenzaubern zusätzlich 1 Mana. Der Mindestpreis beträgt 1 Mana. Der höchste Turm schaltet neue Sprüche frei. Jeder Spruch hat sofort seine volle Wirkung.
+
+| Höchster Turm | Neue Grundpreise der eigenen Schule | Neu je Nachbarschule | Sprüche insgesamt | Lager je Farbe |
+| --- | --- | --- | ---: | ---: |
+| Ohne | 2 | – | 1 | 5 |
+| I | 4 und 5 | 2 | 5 | 7 |
+| II | 7 | 4 und 5 | 10 | 9 |
+| III | 9 | 7 | 13 | 11 |
+
+Im Menü steht der tatsächliche Preis. Bei zwei Knöpfen wirkt ein Klick direkt die gewählte Variante. Nur Gestrüpp und Goldraub brauchen bei mehreren möglichen Zielen eine weitere Auswahl. Sie erreichen jedes andere Reich. Solo entfällt die feindliche Variante. Ändert sich online das berechnete Ergebnis vor dem Wirken, kostet der abgewiesene Versuch weder Mana noch AP.
+
+### Feuer · Orks
+
+| Zauber | Mana | Wirkung |
+| --- | ---: | --- |
+| Zündfunke | 2 | Wähle für den nächsten Angriff sichere +20 Kampfkraft oder ein Wagnis mit je 50 % Chance auf +10 oder +40. Das Ergebnis kennst du vor der Zielwahl. |
+| Lavastrom | 4 | Erhalte 2 Stein und 1 Erz. Mit 50 % Chance kommt 1 Erz hinzu. |
+| Brandpfeile | 5 | Vor dem nächsten passenden Angriff fallen bis zu 2 Milizen oder Bogenschützen, Milizen zuerst. Gegen Ruinen fliehen sie nur für diesen Kampf. Mindestens ein Wächter bleibt im Kampf. |
+| Flammensprung | 7 | Der nächste Marsch erhält +4 Bewegung. Bei einem Angriff aus diesem Marsch kommen +30 Kampfkraft hinzu. |
+| Drachenbanner | 9 | Der nächste Angriff erhält +10 je eigener Einheit, mindestens +40 und höchstens +90. Bei Sieg erhältst du zusätzlich 1 Ruhm. |
+
+### Natur · Elfen
+
+| Zauber | Mana | Wirkung |
+| --- | ---: | --- |
+| Keimsegen | 2 | Wähle Holz oder Nahrung. Erhalte je 1 davon sofort und zu Beginn deines nächsten Zugs. |
+| Ruf der Waldläufer | 4 | Erhalte je 1 Bogenschützen sofort und zu Beginn deines nächsten Zugs. |
+| Wandelwald | 5 | Wähle +4 Bewegung für den nächsten Marsch oder Gestrüpp für ein anderes Reich. Dessen Held hat im nächsten eigenen Zug nur 1 Bewegungspunkt und ist im Zug danach immun. |
+| Erntemond | 7 | Erhalte sofort und zu Beginn deiner nächsten zwei Züge je 1 der bis zu drei knappsten erschlossenen Grundwaren. Bei jedem Vergleich zählt der aktuelle Vorrat. |
+| Wilde Jagd | 9 | Erhalte 1 Bogenschützen sofort, 2 Milizen im nächsten Zug und 1 Ritter im übernächsten Zug. |
+
+### Arkan · Zwerge
+
+| Zauber | Mana | Wirkung |
+| --- | ---: | --- |
+| Goldgriff | 2 | Wandle 1 eigenes Erz in 2 Gold um. Der Handel bleibt frei. |
+| Spiegelwall | 4 | Beim nächsten Angriff mit gegnerischen Kontern verliert die Gegenseite bis zu 30 ihrer Konterpunkte. Dein Heer erhält dieselbe Kampfkraft dazu. |
+| Doppelrune | 5 | Für 0 AP darfst du in diesem Zug einmal eine schon genutzte Aktion wiederholen. Erlaubt sind Bauen, Straßenbau, Forschung und Rekrutierung. |
+| Spiegelschmiede | 7 | Der stärkste vorhandene Einheitentyp bestimmt den Zuwachs, in dieser Reihenfolge 1 Ritter, 1 Kampfmagier, 2 Bogenschützen oder 4 Milizen. |
+| Zeitfalte | 9 | In den nächsten drei eigenen Zügen hast du jeweils 3 AP. Jede Aktionsart bleibt auf einen Einsatz begrenzt, außer bei einer Doppelrune. |
+
+### Licht · Menschen
+
+| Zauber | Mana | Wirkung |
+| --- | ---: | --- |
+| Erleuchtung | 2 | Dein Held erhält sofort 2 EP. |
+| Gnadenlicht | 4 | Wähle 2 Schutzpunkte gegen künftige Kampfverluste oder heile mit 2 Punkten die stärksten eigenen Verwundeten des letzten Kampfes. |
+| Banner der Eintracht | 5 | Im nächsten Kampf erhältst du +20 Kampfkraft je vertretener eigener Truppenart, höchstens +80. Das gilt auch bei der Verteidigung. |
+| Ritterschlag | 7 | Rufe 1 Ritter oder erhebe 1 eigene Miliz zum Ritter und erhalte zusätzlich 3 Helden-EP. |
+| Königsfrieden | 9 | Erhalte sofort 1 Ruhm. Beginnst du bis zum Ende deines nächsten Zugs keinen Kampf, erhältst du dann 1 weiteren Ruhm. Verteidigen ist erlaubt. |
+
+### Schatten · Schattenelfen
+
+| Zauber | Mana | Wirkung |
+| --- | ---: | --- |
+| Verbotenes Wissen | 2 | Opfere die schwächste eigene Einheit für 3 Helden-EP. Der Knopf nennt das Opfer. |
+| Knochenruf | 4 | Erhalte 2 Milizen und je 1 weitere für jeden verwendeten eigenen Verlust aus dem letzten Kampf, höchstens 4 Milizen insgesamt. |
+| Grabzehnt | 5 | Plündere für 1 Gold je Gefallenem beider Seiten, höchstens 4 Gold. Oder stiehl einem Rivalen bis zu 2 Gold oberhalb seines aktuellen Soldbedarfs. |
+| Seelenraub | 7 | Beim nächsten Angriff verliert die Gegenseite bis zu 40 Kampfkraft. Dein Held erhält für diesen Kampf genau so viel dazu. |
+| Pakt der Nacht | 9 | Rufe 2 Nachtweber oder opfere 2 eigene Milizen für 3 Nachtweber. |
+
+### Dauer und Sonderfälle
+
+- **Nachschub** — Die erste Lieferung kommt sofort. Spätere Lieferungen folgen nach der regulären Produktion, einmal pro Runde. Erntemond merkt sich beim Wirken alle erschlossenen, durch fremde Helden ungestörten Grundwarensorten. Bei Gleichstand gilt die Reihenfolge Holz, Stein, Nahrung, Erz, Gold. Jede Sorte zählt pro Lieferung höchstens einmal. Beschworene Einheiten bleiben im Heer und kosten normalen Unterhalt.
+- **Vorbereitung** — Pro Reich kann nur einer dieser Sprüche bereitliegen. Dazu zählen Zündfunke, Brandpfeile, Flammensprung, Drachenbanner, Spiegelwall, Banner der Eintracht und Seelenraub. Sie warten auf den nächsten passenden Einsatz. Bei fehlenden Zielen für die Pfeile oder fehlenden Kontern für den Spiegelwall bleibt die Vorbereitung bestehen. Gnadenlicht schützt unabhängig davon. Im Heldenprofil und im Zaubermenü kannst du Vorbereitung, Schutz oder Marschbonus kostenlos ablegen. Es gibt keine Erstattung.
+- **Marsch** — Die Bewegungsboni von Wandelwald und Flammensprung schließen sich aus. Jeder ausgeführte Marsch verbraucht den Bonus, auch bei einer Niederlage. Eine Belagerung verbraucht ihn nicht. Gelände und Blockaden gelten weiter. Gestrüpp begrenzt die Reichweite nach allen Boni. Im Hotseat trifft es den nächsten Zug des Ziels, online immer die folgende Runde.
+- **Schutz und Heilung** — Ritter und Kampfmagier kosten je 2 Punkte, andere Einheiten je 1. Schutz folgt der normalen Verlustreihenfolge und greift zuerst gegen Brandpfeile. Ungenutzter Schutz bleibt erhalten. Heilung folgt der Reihenfolge der Spiegelschmiede. Ein Restpunkt kann nur leichte Einheiten retten.
+- **Letzter Kampf** — Bis zum Ende des nächsten eigenen Zugs zählt nur der jüngste Kampf. Im Hotseat kann dieser Zug für einen Verteidiger noch in derselben Runde liegen. Online gilt die Frist bis zum eigenen Zugende der nächsten Runde. Jedes Reich kann jeden Verlust nur einmal für Heilung, Knochenruf oder Beute verwenden. Grabzehnt nutzt erst gegnerische Verluste, danach wie Knochenruf die schwächsten eigenen zuerst. Hunger, Opfer und verhinderte Verluste zählen nicht.
+- **Wiederholen** — Beim Wirken der Doppelrune muss noch mindestens 1 AP übrig und eine Wiederholung nach Manaabzug bezahlbar sein. Sie kostet wie üblich 1 AP und die normalen Rohstoffe. Nur die erste erfolgreiche Wiederholung verbraucht die Freigabe. Unbenutzt verfällt sie am Zugende. Handel, Heldenaktion und Zaubern bleiben gesperrt, wenn sie schon genutzt wurden.
+- **Übersicht** — Der Botenbericht zeigt wirkende Zauber, Restlieferungen, Schutzpunkte und die Frist für Verluste. Einen noch laufenden Spruch kannst du erst nach seinem Ende erneut wirken. Lege zum Beispiel einen verbleibenden Schutzpunkt ab, bevor du mit Gnadenlicht heilst.
+
 ## Rekrutierung und Versorgung
 
-Jedes Heer beginnt mit zwei Milizen. Der Zauber **Wolfsrudel** ruft drei weitere Milizen. Für **1 Aktionspunkt** kannst du mehrere Truppenarten gleichzeitig anwerben. Wähle je Typ eine Anzahl aus. Die Obergrenzen gelten für jede Truppenart einzeln und berücksichtigen alle eigenen Siedlungen. Vor dem Bestätigen siehst du die Gesamtkosten, fehlende Vorräte und den künftigen Unterhalt. Orks erhalten pro Aktion eine zusätzliche Miliz. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
+Jedes Heer beginnt mit zwei Milizen. Für **1 Aktionspunkt** kannst du mehrere Truppenarten gleichzeitig anwerben. Wähle je Typ eine Anzahl aus. Die Obergrenzen gelten für jede Truppenart einzeln und berücksichtigen alle eigenen Siedlungen. Vor dem Bestätigen siehst du die Gesamtkosten, fehlende Vorräte und den künftigen Unterhalt. Orks erhalten pro Aktion eine zusätzliche Miliz. Eine Kaserne stellt außerdem jede dritte Runde eine Miliz, wenn das Heer weniger als 5 Einheiten hat. Weitere Kasernen erhöhen das Rekrutierungslimit.
 
 | Truppenart | Voraussetzung | Höchstmenge je Aktion |
 | --- | --- | --- |
@@ -151,7 +224,7 @@ Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Mit zwei
 | Kampfmagier | 2 Gold, 1 Volksmana | 42 | +10 gegen Monster und +20 bei Belagerungen auf beiden Seiten |
 
 - **Konter** — Alle Boni sind feste Zahlen. Jede Einheit kontert höchstens eine passende gegnerische Einheit. 5 Bogenschützen gegen 3 Milizen bringen 3 × 13 = +39. 2 Ritter gegen 2 Milizen und 5 Bogenschützen bringen 2 × 30 = +60. Bogenschützen und Ritter zählen ihre Gegner getrennt.
-- **Kampfkraft des Helden** — Dein Held bringt +10 je Stufe, dazu den Volksbonus und laufende Zauber wie Flammenschwert oder Fluch. Gegen Monster kommen +10 hinzu. Heldenprofil, Zielauswahl und Kampfansicht zeigen diesen Anteil golden und getrennt von den Truppen. Die Kampfansicht listet für beide Seiten alle Boni auf, die zusammen die Gesamtstärke vor dem Würfeln ergeben. Auch der Kampfbericht nennt den Anteil des Helden.
+- **Kampfkraft des Helden** — Dein Held bringt +10 je Stufe, dazu den Volksbonus. Seelenraub erhöht seinen Beitrag im vorbereiteten Angriff. Gegen Monster kommen +10 hinzu. Heldenprofil, Zielauswahl und Kampfansicht zeigen diesen Anteil golden und getrennt von den Truppen. Die Kampfansicht listet für beide Seiten alle Boni auf, die zusammen die Gesamtstärke vor dem Würfeln ergeben. Auch der Kampfbericht nennt den Anteil des Helden.
 - **Erfahrung** — Mit Erfahrungspunkten (EP) steigt dein Held von Stufe 1 bis Stufe 20 auf. Alle zwei Stufen kostet der nächste Aufstieg 1 EP mehr, siehe [Heldenstufen](#heldenstufen). Das Heldenprofil zeigt deine EP und die nächste Schwelle.
 - **Berufssoldaten** — Die Forschung bringt +5 Kampfkraft je eigener Einheit im Angriff und in der Verteidigung. Mit sechs Einheiten sind das +30. Ohne Truppen entfällt der Bonus.
 - **Siegchance** — Beide Seiten addieren je einen W6 × 10. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
@@ -177,8 +250,8 @@ Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Mit zwei
 | Erfolgreiche Verteidigung | 1 |
 | Niederlage in Angriff oder Verteidigung | 1, wenn dabei eigene Truppen gefallen sind |
 | Taverne | +1 je Runde und +1 je gewonnenem Kampf, auch in der Verteidigung. Im Reich zählen höchstens 3 Tavernen. |
-| Segnung | 3 |
-| Lebensbaum | 5 |
+| Erleuchtung | 2 |
+| Verbotenes Wissen oder Ritterschlag mit Aufwertung | 3 |
 
 Ein Held ohne Truppen lernt aus einer Niederlage nichts. EP über Stufe 20 hinaus zählen weiter für den Rangbonus.
 

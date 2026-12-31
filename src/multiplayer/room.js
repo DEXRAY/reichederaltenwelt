@@ -161,8 +161,14 @@ const Room = ((W, AI) => {
     }
   }
 
-  // An old move must never turn into an attack (or switch opponents) while a dialog is open.
+  // Network messages disallow quotes in string values. Compare structured choices as one wire-safe token.
+  const choiceToken = (choice) => encodeURIComponent(JSON.stringify(choice));
+
+  // Protect the displayed target and automatic choices against concurrent changes.
   function intent(g, cmd) {
+    const p = g.players[g.active];
+    if (cmd.type === 'spell') return choiceToken(W.spellIntent(g, p, cmd));
+    if (cmd.type === 'dismiss') return choiceToken(p.effects[cmd.slot]);
     if (cmd.type === 'siege') return [g.players[g.active].pos, g.vertices[cmd.key]?.town?.control].join('/');
     if (cmd.type !== 'move') return undefined;
     const occupant = g.players.find((p) => p.pos === cmd.index);
@@ -174,8 +180,11 @@ const Room = ((W, AI) => {
     if (cmd.type === 'move' || cmd.type === 'spell') requireValid(Number.isInteger(cmd.index));
     if (cmd.type === 'spell') {
       requireValid(typeof cmd.key === 'string' && Object.hasOwn(W.spells, cmd.key));
-      if (cmd.enemy != null) requireValid(Number.isInteger(cmd.enemy));
+      requireValid(!!W.spells[cmd.key][cmd.index]);
+      if (cmd.variant !== undefined) requireValid(typeof cmd.variant === 'string');
+      if (cmd.enemy !== undefined) requireValid(Number.isInteger(cmd.enemy));
     }
+    if (cmd.type === 'dismiss') requireValid(typeof cmd.slot === 'string');
     if (cmd.key != null) requireValid(typeof cmd.key === 'string');
     if (cmd.type === 'building') requireValid(typeof cmd.item === 'string');
     if (cmd.type === 'trade') {

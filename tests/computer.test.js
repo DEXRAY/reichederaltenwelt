@@ -78,7 +78,7 @@ test('decisions are read-only and the harder level identifies a favorable siege'
   const before = structuredClone(g);
   assert.deepEqual(Computer.choose(g), { type: 'siege', key: enemy.home });
   assert.deepEqual(g, before);
-  p.effects.roots = true;
+  p.used.push('move');
   const cmd = Computer.choose(g);
   assert.notEqual(W.actionType(g, cmd), 'attack');
   W.act(g, cmd);
@@ -160,7 +160,6 @@ test('an empty dragon lair is safe as the only reachable tile and a trapped comp
   const cmd = Computer.choose(g);
   assert.equal(cmd.type, 'move');
   W.act(g, cmd);
-  p.effects.roots = true;
   const pass = Computer.choose(g);
   assert.equal(pass.type, 'pass');
   W.act(g, pass);
@@ -277,17 +276,14 @@ test('hard targets shortages but discounts alternative fields and next-round bui
   assert.equal(choice().index, right.id);
 });
 
-test('hard can hold a blockade, and never walks through roots or a used hero action', () => {
+test('hard can hold a blockade, and respects a used hero action', () => {
   const { g, cpu, enemy, center, left, right, choice } = blockadeScenario('hard');
   Object.assign(center, { type: 'food', roll: 6 });
   g.vertices[center.points[3]].town = { owner: enemy.id, level: 2, build: [] };
   enemy.army = [5, 0, 0, 0];
   Object.assign(enemy.bag, { food: 1, wood: 8, stone: 8 });
   assert.equal(choice().type, 'pass');
-  cpu.effects.roots = true;
   center.roll = null;
-  assert.equal(choice().type, 'pass');
-  cpu.effects.roots = false;
   cpu.used = ['attack'];
   assert.equal(choice().type, 'pass');
   cpu.used = [];
@@ -307,7 +303,7 @@ function trainedComputer(level) {
   for (const key in p.bag) p.bag[key] = 0;
   Object.assign(p.bag, { gold: 13, wood: 2, food: 3, ore: 1, red: 1 });
   p.army = [10, 0, 0, 0];
-  p.effects.roots = true;
+  p.used.push('move');
   return { g, p };
 }
 
@@ -387,4 +383,29 @@ test('army demand can change a hard blockade target when enemy stocks are equal'
   assert.equal(choice().index, left.id);
   cpu.bag.stone = 0;
   assert.equal(choice().index, right.id);
+});
+
+test('the computer plans an affordable repeat and can recover when the follow-up becomes impossible', () => {
+  const g = local(bot('hard', 2));
+  g.active = 1;
+  const p = g.players[1];
+  p.used = ['move', 'trade', 'research'];
+  p.ap = 1;
+  g.vertices[p.home].town.build.push('tower');
+  for (const key in p.bag) p.bag[key] = 0;
+  Object.assign(p.bag, { blue: 5, gold: 4, food: 3 });
+  const rune = Computer.choose(g);
+  assert.deepEqual(rune, { type: 'spell', key: 'blue', index: 2 });
+  W.act(g, rune);
+  assert.equal(p.ap, 1);
+  const next = Computer.choose(g);
+  assert.equal(next.type, 'research');
+  const copy = structuredClone(g);
+  W.act(copy, next);
+  assert.equal(copy.players[1].tech[next.key], 1);
+  p.bag.gold = 0;
+  const fallback = Computer.choose(g);
+  assert.equal(fallback.type, 'pass');
+  W.act(g, fallback);
+  assert.ok(!p.effects.rune);
 });

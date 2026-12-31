@@ -198,6 +198,15 @@ def online(new_page):
     assert not guest.locator("dialog").is_visible()
     assert host_game(host)["players"][1]["tech"]["war"] == 1
 
+    # Cast a variant on the guest, then verify the actual paid cost and known bonus on the host.
+    mana = host_game(host)["players"][1]["bag"]["red"]
+    click(guest, "spell")
+    guest.get_by_role("button", name="Sicher +20").click()
+    expect(guest.locator(".ap")).to_contain_text("1 / 2")
+    caster = host_game(host)["players"][1]
+    assert caster["effects"]["ready"]["bonus"] == 20
+    assert caster["bag"]["red"] == mana - 2
+
     # Restore a host and then a guest. Rejoining must reuse that seat and its AP.
     host.reload()
     click(host, "online-resume")
@@ -231,6 +240,7 @@ def contested_road(host, guest):
     click(host, "pass")
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 3")
+    assert host_game(host)["players"][1]["effects"]["ready"]["bonus"] == 20
     assert "Ernte" not in guest.locator("#dispatch-body").inner_text()
     host.reload()
     edges = host.evaluate("""() => {
@@ -257,6 +267,11 @@ def contested_road(host, guest):
     game = host_game(host)
     assert game["roads"][edges[1]]["owner"] == 1 and "owner" not in game["roads"][edges[0]]
     assert game["players"][0] == before
+    click(guest, "profile")
+    guest.get_by_role("button", name="Ablegen · 0 AP").click()
+    expect(guest.locator("dialog")).not_to_be_visible()
+    assert "ready" not in host_game(host)["players"][1]["effects"]
+    expect(guest.locator(".ap")).to_contain_text("1 / 2")
 
 
 def computer_game(new_page):
@@ -323,6 +338,9 @@ def offline_tabs(new_page):
     found(host, guest, resume=True)
     expect(guest.locator(".online-bar")).to_contain_text("0/2 fertig")
     assert guest.evaluate("document.body.scrollWidth <= innerWidth")
+    click(host, "spell")
+    host.locator("dialog .spell-list .row").filter(has_text="Keimsegen").get_by_role("button", name="Holz").click()
+    expect(host.locator(".ap")).to_contain_text("1 / 2")
     click(guest, "pass")
     command(guest, "pass")
     expect(host.locator(".online-bar")).to_contain_text("1/2 fertig")
@@ -330,6 +348,12 @@ def offline_tabs(new_page):
     click(guest, "online-resume")
     expect(guest.locator(".identity")).to_contain_text("Gerda")
     assert host_game(host)["players"][1]["done"]
+    click(host, "pass")
+    command(host, "pass")
+    expect(guest.locator(".season")).to_contain_text("Runde 2")
+    second = host_game(host)
+    assert "seed" not in second["players"][0]["effects"]
+    assert [d["result"] for d in second["dispatches"] if d.get("follow")] == ["+1 Holz"]
     host.close()
     guest.close()
 

@@ -44,12 +44,18 @@ function decide(g, p, opt) {
     add(priority, { type: 'recruit', counts: W.units.map((_, i) => Number(i === index)) });
   }
   const tower = W.maxTower(g, p);
-  const spell = (n, key, index, enemy) => {
-    if (opt.spells === false || tower < W.spellTower(p, key, index)) return;
-    const cost = W.spellCost(p, key, index);
-    if (W.enough(p, cost) && !enemy?.effects.barrier)
-      add(n, { type: 'spell', key, index, enemy: enemy?.id }, cost);
+  const spell = (n, key, index, variant, enemy) => {
+    if (opt.spells === false || used('spell') || tower < W.spellTower(p, key, index)) return;
+    const cmd = { type: 'spell', key, index };
+    if (variant) cmd.variant = variant;
+    if (enemy) cmd.enemy = enemy.id;
+    const choice = W.spellPlan(g, p, cmd);
+    if (!choice.problem) add(n, cmd, choice.cost);
   };
+  if (p.effects.rune) {
+    const next = W.repeatOptions(g, p, {}).find((cmd) => W.repeatable(p, cmd.type));
+    if (next) return next;
+  }
   const studyBranch = (n, key) => {
     if (opt.tech !== false && p.tech[key] < 3) add(n, { type: 'research', key }, W.price(p, key));
   };
@@ -79,29 +85,29 @@ function decide(g, p, opt) {
     if (capture && !atHome(p)) march(220, g.vertices[p.home].cells);
     if (W.sieges(g, p).includes(p.home)) add(215, { type: 'siege', key: p.home });
     if (threat) {
-      spell(232, 'white', 3);
+      spell(232, 'white', 3, p.army[0] ? 'promote' : 'summon');
       spell(231, 'red', 2);
-      spell(230, 'dark', 2);
-      spell(229, 'green', 2);
-      spell(224, 'red', 1, threat);
+      spell(230, 'dark', 1);
+      spell(229, 'green', 1);
+      spell(224, 'green', 2, 'thicket', threat);
       if (!p.tech.war) studyBranch(222, 'war');
       if (!capture) {
         build(217, 'wall', 2);
         spell(216, 'white', 2);
       }
       if (capture) {
-        spell(221, 'dark', 0, threat);
+        spell(221, 'dark', 3);
         if (W.size(p) < 3 && p.ap > 1) {
           recruit(220, 0);
-          spell(219, 'white', 0);
+          spell(219, 'white', 1, 'protect');
         }
       }
     }
   }
   if (siegePlan) {
-    spell(199, 'white', 3);
-    spell(197, 'dark', 2);
-    spell(196, 'green', 2);
+    spell(199, 'white', 3, p.army[0] ? 'promote' : 'summon');
+    spell(197, 'dark', 1);
+    spell(196, 'green', 1);
     if (!p.tech.war) studyBranch(192, 'war');
     if (!bc.barracks) build(187, 'barracks');
   }
@@ -118,7 +124,7 @@ function decide(g, p, opt) {
       build(191, 'barracks');
       build(190, 'range');
       if (bc.range && bc.barracks && !p.army[1]) {
-        if (bag.wood < W.recruitCost(p, 1).wood) spell(189, 'green', 1);
+        if (bag.wood < W.recruitCost(p, 1).wood) spell(189, 'green', 0, 'wood');
         recruit(188, 1);
       }
     }
@@ -126,12 +132,12 @@ function decide(g, p, opt) {
     if (siege) {
       const o = g.players[g.vertices[siege].town.control];
       if (p.ap > 1) {
-        spell(209, 'white', 3);
+        spell(209, 'white', 3, p.army[0] ? 'promote' : 'summon');
         spell(208, 'red', 2);
-        spell(207, 'dark', 2);
-        spell(206, 'green', 2);
-        spell(205, 'dark', 0, o);
-        spell(204, 'red', 1, o);
+        spell(207, 'dark', 1);
+        spell(206, 'green', 1);
+        spell(205, 'dark', 3);
+        spell(204, 'red', 0, 'safe');
         if (!p.tech.war) studyBranch(203, 'war');
       }
       const m = W.matchup(g, p, o, siege);
@@ -139,13 +145,13 @@ function decide(g, p, opt) {
       else {
         studyBranch(169, 'war');
         build(168, 'market');
-        if (bag.ore < 2) spell(163, 'blue', 0);
+        if (bag.ore < 2) spell(163, 'red', 1);
       }
     } else if (enemy) {
       const goals = g.vertices[enemy.home].cells;
       if (!siegePlan && p.ap > 1 && !used('move') && !free.some((i) => goals.includes(i)))
-        spell(182, 'blue', 1);
-      if (!siegePlan || p.ap === 2 || !free.some((i) => goals.includes(i))) march(180, goals);
+        spell(182, 'green', 2, 'march');
+      if (!siegePlan || p.ap > 1 || !free.some((i) => goals.includes(i))) march(180, goals);
       if (!free.length && reach.includes(enemy.pos)) move(175, enemy.pos);
     }
     if (!enemy && capture === false) build(168, 'wall');
@@ -163,11 +169,11 @@ function decide(g, p, opt) {
             recruit(index === 1 ? 136 : 149, index);
         }
       }
-      if (bc.stable && bag.ore < W.recruitCost(p, 2).ore) spell(135, 'blue', 0);
+      if (bc.stable && bag.ore < W.recruitCost(p, 2).ore) spell(135, 'red', 1);
     }
-    spell(174, 'white', 3);
-    spell(173, 'dark', 2);
-    spell(172, 'green', 2);
+    spell(174, 'white', 3, p.army[0] ? 'promote' : 'summon');
+    spell(173, 'dark', 1);
+    spell(172, 'green', 1);
     if (!p.tech.war) studyBranch(haste ? 167 : 119, 'war');
     if (guard) build(158, 'wall');
     if (!p.tech.war && !bag.gold && bag.food > 2) build(109, 'market');
@@ -204,16 +210,24 @@ function decide(g, p, opt) {
   }
   spell(magic ? 178 : 156, 'white', 4);
   spell(magic ? 177 : 155, 'green', 4);
-  if (bag.food <= upkeep.food) spell(144, 'green', 0);
-  if (bag.wood < 2 && !magic) spell(127, 'green', 1);
+  if (bag.food <= upkeep.food) spell(144, 'green', 0, 'food');
+  if (bag.wood < 2 && !magic) spell(127, 'green', 0, 'wood');
   if (study) {
     studyBranch(160, 'economy');
     studyBranch(150, 'magic');
     studyBranch(145, 'war');
-    if (bag.ore < 2) spell(153, 'blue', 0);
+    if (bag.ore < 2) spell(153, 'red', 1);
     build(147, 'forge');
   }
   if (magic) {
+    spell(181, 'blue', 4);
+    spell(179, 'red', 4);
+    spell(178, 'dark', 4, p.army[0] >= 2 ? 'offer' : 'summon');
+    spell(160, 'blue', 2);
+    spell(158, 'green', 3);
+    spell(157, 'blue', 3);
+    spell(150, 'dark', 2, 'loot');
+    if (bag.gold < 3) spell(140, 'blue', 0);
     build(162, 'tower');
     if (tower === 3) build(127, 'tower', 3);
     if (bc.tower >= 1 && p.tech.magic < 3 && bag.gold >= 4) studyBranch(114, 'magic');
@@ -255,7 +269,7 @@ function decide(g, p, opt) {
   }
   if (ts.length >= 3 || study || magic) {
     for (const key of ['economy', 'war', 'magic']) studyBranch(61, key);
-    if (bag.ore < 2) spell(67, 'blue', 0);
+    if (bag.ore < 2) spell(67, 'red', 1);
     if (!rush) build(68, 'tower', 2);
   }
   // Use the same shortfalls for the market and for the hero's resource moves.

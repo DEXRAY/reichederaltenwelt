@@ -81,20 +81,17 @@ test('hero power is itemized and all listed parts add up to the battle strength 
   p.race = 0;
   p.xp = 4;
   p.tech.war = 3;
-  p.effects.boost = 80;
-  p.effects.curse = 40;
+  p.effects.ready = { id: 'unity', key: 'white', index: 2, caster: p.id };
   p.army = [2, 2, 1, 1];
   enemy.army = [3, 1, 1, 1];
-  enemy.effects.shield = 100;
+  enemy.effects.shield = { id: 'grace', key: 'white', index: 1, caster: enemy.id, points: 2 };
   g.vertices[enemy.home].town.build.push('wall');
   assert.deepEqual(W.heroParts(p), [
     ['Stufe 3', 30],
     ['Menschen', 10],
-    ['Flammenschwert', 80],
-    ['Fluch', -40],
   ]);
-  assert.equal(W.heroPower(p), 80);
-  assert.equal(W.strength(p), 80 + 176 + 30);
+  assert.equal(W.heroPower(p), 40);
+  assert.equal(W.strength(p), 40 + 176 + 30);
   assert.equal(new Map(W.matchup(g, p, enemy).attack.parts).get('Berufssoldaten'), 30);
   const monster = W.encounter({ type: 'ruin', rank: 3, theme: 'undead' });
   for (const [other, key] of [[enemy], [enemy, enemy.home], [monster]]) {
@@ -104,14 +101,14 @@ test('hero power is itemized and all listed parts add up to the battle strength 
         side.total,
       );
   }
-  assert.equal(W.matchup(g, p, monster).attack.hero, 90);
+  assert.equal(W.matchup(g, p, monster).attack.hero, 50);
   assert.equal(W.matchup(g, p, monster).defense.hero, 0);
-  // A curse can cancel the hero but never drags the total below zero.
+  assert.equal(new Map(W.matchup(g, p, enemy).attack.parts).get('Banner der Eintracht'), 80);
   Object.assign(p, { xp: 0, army: [0, 0, 0, 0] });
   p.tech.war = 0;
-  p.effects.boost = 0;
-  assert.equal(W.strength(p), 0);
-  assert.equal(W.heroPower(p), 0);
+  assert.equal(W.strength(p), 20);
+  assert.equal(W.heroPower(p), 20);
+  assert.equal(W.matchup(g, p, enemy).attack.total, 20);
 });
 
 test('strength from professional soldiers follows surviving troops and never boosts a lone hero', () => {

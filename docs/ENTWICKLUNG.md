@@ -6,6 +6,8 @@ Das Spiel lädt die Dateien direkt aus `index.html`. Für Solo und Hotseat sind 
 
 Welche Datei wofür zuständig ist und wo man etwas ändert, steht in [AGENTS.md](../AGENTS.md). KI-Werkzeuge lesen diese Datei automatisch. Die [Anleitung zur Balanceprüfung](AUSWERTUNG.md) beschreibt die getrennt aufrufbaren Versuchsreihen.
 
+Die [Designregeln für Zauber](ZAUBERDESIGN.md) erklären, wie man Gegenwert, Timing und Bedienung beim Entwurf beurteilt.
+
 ## Tests
 
 - `node --test --test-reporter=dot` prüft mit Node.js 20.1 oder neuer die Spielregeln, Computerentscheidungen, Host-Logik, Dateiverweise und den Export. Die Ausgabe bleibt kurz und zeigt nur fehlgeschlagene Tests im Detail. Ohne die Option listet Node.js jeden Test einzeln auf.

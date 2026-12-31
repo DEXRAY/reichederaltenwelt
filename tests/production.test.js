@@ -22,12 +22,12 @@ test('the base stock is one of every good and two affinity mana and one per neig
   g.setup = null;
   const shadow = g.players[4];
   assert.equal(W.races[shadow.race].name, 'Schattenelfen');
-  assert.equal(W.spellCost(shadow, 'dark', 1).dark, 2);
+  assert.equal(W.spellCost(shadow, 'dark', 1).dark, 3);
   assert.equal(W.spellCost(shadow, 'red', 1).red, 4);
   shadow.tech.magic = 3;
   assert.equal(W.spellCost(shadow, 'dark', 0).dark, 1);
   g.active = shadow.id;
-  play(g, { type: 'spell', key: 'dark', index: 0, enemy: 0 });
+  play(g, { type: 'spell', key: 'dark', index: 0 });
   assert.equal(shadow.bag.dark, 1);
 });
 

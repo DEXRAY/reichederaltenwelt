@@ -478,8 +478,7 @@ test('the host executes a mixed computer order once and respects the action afte
   Object.assign(room.game.vertices[p.home].town, { level: 2, build: ['barracks', 'range'] });
   for (const key in p.bag) p.bag[key] = 0;
   Object.assign(p.bag, { wood: 1, food: 2, gold: 5 });
-  p.effects.roots = true;
-  p.used = ['trade'];
+  p.used = ['trade', 'move'];
   assert.equal(Room.playComputer(room, rng(37)), true);
   assert.deepEqual(room.game.players[1].army, [4, 1, 0, 0]);
   assert.equal(room.game.players[1].ap, 1);
@@ -488,4 +487,71 @@ test('the host executes a mixed computer order once and respects the action afte
   assert.equal(Room.playComputer(resumed, rng(37)), true);
   assert.deepEqual(resumed.game.players[1].army, [4, 1, 0, 0]);
   assert.equal(resumed.game.players[1].used.filter((t) => t === 'recruit').length, 1);
+});
+
+test('the host rejects a stale automatic sacrifice and only charges the newly previewed unit once', () => {
+  const room = game();
+  const p = room.game.players[1];
+  p.race = 4;
+  p.bag.dark = 2;
+  p.army = [0, 1, 1, 0];
+  const cmd = { type: 'spell', key: 'dark', index: 0 };
+  const preview = () => Room.intent({ ...room.game, active: p.id }, cmd);
+  cmd.intent = preview();
+  assert.doesNotMatch(cmd.intent, /[<>"]/);
+  p.army[1] = 0;
+  const before = structuredClone(room.game);
+  assert.match(request(room, guest, { kind: 'act', cmd }).error, /geändert/);
+  assert.deepEqual(room.game, before);
+  cmd.intent = preview();
+  const message = packet(room, guest, { kind: 'act', cmd });
+  Room.dispatch(room, guest, message, new Set([guest]));
+  const resumed = JSON.parse(JSON.stringify(room));
+  assert.equal(Room.dispatch(resumed, guest, message, new Set([guest])), false);
+  const updated = resumed.game.players[1];
+  assert.deepEqual(updated.army, [0, 0, 0, 0]);
+  assert.deepEqual([updated.xp, updated.ap, updated.bag.dark], [3, 1, 1]);
+});
+
+test('host validates the variant and actual amount stolen, including the wage reserve', () => {
+  const room = game();
+  const [p, rival] = room.game.players;
+  p.race = 4;
+  p.bag.dark = 7;
+  room.game.vertices[p.home].town.build.push('tower');
+  rival.bag.gold = 4;
+  const cmd = { type: 'spell', key: 'dark', index: 2, variant: 'steal', enemy: 1 };
+  for (const edit of [{ variant: 'food' }, { variant: [] }, { enemy: 0 }, { enemy: 1.5 }]) {
+    const bad = { ...cmd, ...edit };
+    bad.intent = Room.intent(room.game, bad);
+    assert.ok(request(room, null, { kind: 'act', cmd: bad }).error);
+  }
+  cmd.intent = Room.intent(room.game, cmd);
+  rival.bag.gold = W.upkeep(rival).gold + 1;
+  const before = structuredClone(room.game);
+  assert.match(request(room, null, { kind: 'act', cmd }).error, /geändert/);
+  assert.deepEqual(room.game, before);
+  cmd.intent = Room.intent(room.game, cmd);
+  play(room, null, { kind: 'act', cmd });
+  assert.equal(room.game.players[1].bag.gold, W.upkeep(rival).gold);
+  assert.equal(room.game.players[0].bag.gold, p.bag.gold + 1);
+});
+
+test('reloading the host and retrying an end-of-round packet cannot duplicate delayed units', () => {
+  const room = game();
+  const [p] = room.game.players;
+  p.race = 1;
+  p.bag.green = 4;
+  room.game.vertices[p.home].town.build.push('tower');
+  const cmd = { type: 'spell', key: 'green', index: 1 };
+  cmd.intent = Room.intent(room.game, cmd);
+  play(room, null, { kind: 'act', cmd });
+  play(room, null, act('pass'));
+  const saved = JSON.parse(JSON.stringify(room));
+  const message = packet(saved, guest, act('pass'));
+  Room.dispatch(saved, guest, message, new Set([guest]));
+  const resumed = JSON.parse(JSON.stringify(saved));
+  assert.equal(Room.dispatch(resumed, guest, message, new Set([guest])), false);
+  assert.equal(resumed.game.players[0].army[1], 2);
+  assert.equal(resumed.game.dispatches.filter((e) => e.follow).length, 1);
 });

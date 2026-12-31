@@ -262,7 +262,11 @@ const GameMap = (() => {
     const fresh = g.vertices[key].cells.filter((i) => g.cells[i].roll && !fields.has(i));
     return { fresh, wood: Number(fresh.length >= 2), extra: fresh.length === 3 };
   }
-  const speed = (p) => 2 + Number(p.race === 1) + p.effects.speed + (p.tech.magic >= 2 ? 2 : 0);
+  function speed(p) {
+    if (p.effects.thicket?.phase === 'active') return 1;
+    const bonus = p.effects.march || p.effects.ready?.id === 'leap' ? 4 : 0;
+    return 2 + Number(p.race === 1) + bonus + (p.tech.magic >= 2 ? 2 : 0);
+  }
 
   function actionType(g, cmd) {
     if (cmd.type === 'tower') return 'building';
@@ -276,7 +280,7 @@ const GameMap = (() => {
   }
 
   function reach(g, p) {
-    if (p.pos == null || p.effects.roots || actionUsed(p, 'move')) return [];
+    if (p.pos == null || actionUsed(p, 'move')) return [];
     const queue = [p.pos],
       costs = { [p.pos]: 0 };
     while (queue.length) {
@@ -294,7 +298,7 @@ const GameMap = (() => {
       .filter((i) => i !== p.pos || !!encounter(g.cells[i]));
   }
   function sieges(g, p) {
-    if (p.effects.roots || actionUsed(p, 'move')) return [];
+    if (actionUsed(p, 'move')) return [];
     return g.homes.filter((k) => g.vertices[k].town.control !== p.id && g.vertices[k].cells.includes(p.pos));
   }
 
