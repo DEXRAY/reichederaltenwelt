@@ -879,7 +879,7 @@ def solo_bonuses(page):
         g["roads"][edge]["owner"]=0
     load_state(page, g)
     click(page, "scores")
-    assert glory_sources(page) == [["Dörfer +2"]]
+    assert glory_sources(page) == [["2 × Dorf +2"]]
     assert "Straße" not in page.locator(".standing").inner_text()
     click(page, "close")
     click(page, "road")
@@ -889,7 +889,7 @@ def solo_bonuses(page):
     click(page, "resume")
     assert page.locator(".score").inner_text() == "4/3"
     click(page, "scores")
-    assert glory_sources(page) == [["Dörfer +2", "Längste Straße +2"]]
+    assert glory_sources(page) == [["2 × Dorf +2", "1 × Längste Straße +2"]]
     assert "Rangboni aktiv" in page.locator("dialog").inner_text()
     click(page, "close")
     click(page, "pass")
@@ -1016,7 +1016,7 @@ def overview(page):
     assert state(page) == g
     click(page, "close")
     click(page, "scores")
-    assert glory_sources(page)[:2] == [["Städte +2", "Erfahrenster Held +2"], ["Metropolen +3"]]
+    assert glory_sources(page)[:2] == [["1 × Stadt +2", "1 × Erfahrenster Held +2"], ["1 × Metropole +3"]]
     assert "Alva <I>" in page.locator(".standing.current h3").inner_text()
     click(page, "close")
     click(page, "pass")

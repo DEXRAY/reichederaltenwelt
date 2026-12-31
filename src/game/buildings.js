@@ -150,7 +150,6 @@ const GameBuildings = (() => {
     towerLevel,
     maxTower,
     buildingIncome,
-    tierPlural,
     villageCost,
     upgradeProblem,
     buildingProblem,

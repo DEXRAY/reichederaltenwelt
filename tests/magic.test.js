@@ -132,7 +132,7 @@ test('tower levels require local upgrades and expansion, reuse one slot and unlo
     if (!p.honors['Königsfrieden'] && p.bag.white >= 9) play(g, { type: 'spell', key: 'white', index: 4 });
     pass(g);
   }
-  assert.equal(p.honors['Königsfrieden'], 2);
+  assert.deepEqual(p.honors, { Königsfrieden: 1, 'Frieden gewahrt': 1 });
   assert.equal(g.win.reason, 'Ruhmessieg');
 });
 
@@ -548,7 +548,8 @@ test('dragon banner scales within bounds and king’s peace rewards only volunta
     pass(g);
     if (attack) play(g, target(g, 'dragon'), high);
     pass(g);
-    assert.equal(p.honors.Königsfrieden, attack ? 1 : 2);
+    assert.equal(p.honors.Königsfrieden, 1);
+    assert.equal(p.honors['Frieden gewahrt'], attack ? undefined : 1);
     assert.ok(!p.effects.peace);
   }
 });

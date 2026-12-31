@@ -56,7 +56,7 @@ test('one road per action and turn, then a different construction is legal', () 
   p.bag.stone = 3;
   p.bag.food = 3;
   play(g, { type: 'upgrade', key });
-  assert.equal(W.scores(g)[0].parts['Städte'], 2);
+  assert.equal(W.scores(g)[0].parts.Stadt, 2);
   assert.equal(W.scores(g)[0].total, 3);
 });
 

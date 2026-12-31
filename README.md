@@ -57,6 +57,6 @@ Der **Botenbericht** fasst zusammen, was dein Reich betrifft:
 
 Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Im Mehrspielermodus stehen die Herrschaftspunkte neben dem Ruhm. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
 
-Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung. Der Browser speichert den letzten lokalen Spielstand und die letzte Onlinepartie getrennt, sofern der Speicher verfügbar ist. **Partie fortsetzen** lädt eine lokale Partie, **Wieder einsteigen** die Onlinepartie.
+Das Buch öffnet die Spielregeln. Die Krone zeigt die Wertung mit Anzahl und Punkten je Ruhmquelle. Der Browser speichert den letzten lokalen Spielstand und die letzte Onlinepartie getrennt, sofern der Speicher verfügbar ist. **Partie fortsetzen** lädt eine lokale Partie, **Wieder einsteigen** die Onlinepartie.
 
 **Spielversion.** Alle Teilnehmer müssen dieselbe Spielversion verwenden. Beim Versionswechsel können Solo-, Hotseat- und Onlinepartien der vorherigen Version nicht mehr geladen werden. Die Startseite und die Online-Lobby zeigen die aktuelle Version. Ladet bei Abweichungen die Seite neu.

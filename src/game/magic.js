@@ -556,7 +556,7 @@ const GameMagic = (() => {
     delete e.rune;
     if (e.time?.remaining === 0) delete e.time;
     if (e.peace?.until === g.round) {
-      award(p, title(e.peace), 1);
+      award(p, 'Frieden gewahrt', 1);
       followUp(g, p, e.peace, 'Frieden gewahrt · +1 Ruhm.');
       delete e.peace;
     }

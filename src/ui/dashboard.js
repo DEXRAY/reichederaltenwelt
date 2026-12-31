@@ -42,14 +42,15 @@ function createDashboard(view, ui, save) {
     );
   }
 
-  // Only sources that currently grant glory, the most valuable first.
+  // Only sources that currently grant glory with their count, the most valuable first.
   const sources = (score) =>
     Object.entries(score.parts)
       .filter(([, n]) => n)
+      .map(([source, n]) => [source, n, score.counts[source]])
       .sort(([, a], [, b]) => b - a);
   const points = (score) =>
     sources(score)
-      .map(([k, n]) => k + ' +' + n)
+      .map(([source, n, count]) => `${count}&nbsp;×&nbsp;${source}&nbsp;+${n}`)
       .join(' · ');
   function ranking(scores) {
     return `<div class="ranking" style="--cols:${Math.min(3, view.game.players.length)}">${view.game.players
@@ -176,7 +177,7 @@ function createDashboard(view, ui, save) {
           const score = scores[p.id];
           const { target, win } = view.game;
           const list = sources(score)
-            .map(([source, n]) => `<li><span>${source}</span> <b>+${n}</b></li>`)
+            .map(([source, n, count]) => `<li><i>${count} ×</i> <span>${source}</span> <b>+${n}</b></li>`)
             .join('');
           return `<section class="standing${p === player() && !win ? ' current' : ''}">
             <h3>${crest(p.id)}<span>${name(p)}</span>${win ? '' : `<small>${p.ap} AP</small>`}<b>${score.total} / ${target} ${terms.Ruhm}</b></h3>

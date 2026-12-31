@@ -174,3 +174,27 @@ test('each people earns up to three points for its own path', () => {
   delete orc.honors['Ruine I'];
   assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
 });
+
+test('every glory source lists how often it occurred and its combined points', () => {
+  const g = game(2);
+  const [p] = g.players;
+  settlement(g, p, 2);
+  settlement(g, p, 2);
+  p.tech = { war: 3, economy: 3, magic: 2 };
+  p.honors = { 'Ruine I': 3, 'Ruine III': 4, Drachenhort: 4, Drachenbanner: 2 };
+  const { counts, parts, total } = W.scores(g)[0];
+  const listed = Object.keys(parts)
+    .filter((source) => parts[source])
+    .map((source) => [source, counts[source], parts[source]]);
+  assert.deepEqual(listed, [
+    ['Dorf', 1, 1],
+    ['Stadt', 2, 4],
+    ['Forschung', 2, 6],
+    ['Ruine I', 3, 3],
+    ['Ruine III', 2, 4],
+    ['Drachenhort', 1, 4],
+    ['Drachenbanner', 2, 2],
+    ['Volksbonus Menschen', 1, 1],
+  ]);
+  assert.equal(total, 25);
+});

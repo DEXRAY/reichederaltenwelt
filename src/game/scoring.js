@@ -3,9 +3,9 @@ const GameScoring = (() => {
   'use strict';
   const { towns, fieldTypes, ruinRanks, expeditions } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
-  const { maxTower, tierPlural } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
+  const { maxTower } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { troopPower } = typeof module === 'undefined' ? GameArmy : require('./army.js');
-  const { races, branches, sum } = typeof module === 'undefined' ? GameRules : require('./rules.js');
+  const { races, tier, sum } = typeof module === 'undefined' ? GameRules : require('./rules.js');
 
   function winner(players, totals, goal) {
     const military =
@@ -16,6 +16,18 @@ const GameScoring = (() => {
     return { id: totals.indexOf(best), reason: 'Ruhmessieg' };
   }
 
+  // Glory per occurrence. Every source missing here is worth 1.
+  const gloryValue = {
+    [tier[2]]: 2,
+    [tier[3]]: 3,
+    Forschung: 3,
+    'Magierturm III': 2,
+    'Längste Straße': 2,
+    'Stärkste Armee': 2,
+    'Erfahrenster Held': 2,
+    ...Object.fromEntries(Object.values(expeditions).map(({ name, fame }) => [name, fame])),
+  };
+  const worth = (source) => gloryValue[source] || 1;
   function award(p, reason, n) {
     p.honors[reason] = (p.honors[reason] || 0) + n;
   }
@@ -65,31 +77,25 @@ const GameScoring = (() => {
     const experience = g.players.map((p) => p.xp);
     function uniqueBest(list, id, minimum) {
       if (list[id] < minimum) return 0;
-      if (list.length === 1) return g.soloBonuses ? 2 : 0;
-      return list[id] > Math.max(...list.filter((_, i) => i !== id)) ? 2 : 0;
+      if (list.length === 1) return g.soloBonuses ? 1 : 0;
+      return list[id] > Math.max(...list.filter((_, i) => i !== id)) ? 1 : 0;
     }
     return g.players.map((p) => {
-      const parts = {
-        Dörfer: 0,
-        Städte: 0,
-        Metropolen: 0,
-        ...p.honors,
+      const levels = towns(g, p).map((k) => g.vertices[k].town.level);
+      const counts = {
+        ...Object.fromEntries([1, 2, 3].map((n) => [tier[n], levels.filter((level) => level === n).length])),
+        Forschung: Object.values(p.tech).filter((n) => n === 3).length,
+        ...Object.fromEntries(Object.entries(p.honors).map(([source, n]) => [source, n / worth(source)])),
         ['Volksbonus ' + races[p.race].name]: racialGlory(g, p),
-        'Magierturm III': maxTower(g, p) === 3 ? 2 : 0,
-        ...Object.fromEntries(
-          Object.keys(branches)
-            .filter((k) => p.tech[k] === 3)
-            .map((k) => ['Forschung ' + branches[k], 3]),
-        ),
+        'Magierturm III': maxTower(g, p) === 3 ? 1 : 0,
         'Längste Straße': uniqueBest(networks, p.id, rankMinimum.roads),
         'Stärkste Armee': uniqueBest(armies, p.id, rankMinimum.power),
         'Erfahrenster Held': uniqueBest(experience, p.id, rankMinimum.xp),
       };
-      for (const k of towns(g, p)) {
-        const n = g.vertices[k].town.level;
-        parts[tierPlural[n]] += n;
-      }
-      return { parts, total: sum(Object.values(parts)) };
+      const parts = Object.fromEntries(
+        Object.entries(counts).map(([source, n]) => [source, n * worth(source)]),
+      );
+      return { counts, parts, total: sum(Object.values(parts)) };
     });
   }
 
