@@ -66,8 +66,9 @@ const GameBuildings = (() => {
     const owned = towns(g, p).length;
     return { ...costs[1], ...(owned >= 3 ? { gold: 1 } : {}), ...(owned >= 6 ? { ore: 1 } : {}) };
   }
+  const noBuildings = Object.fromEntries(Object.keys(buildings).map((k) => [k, 0]));
   function buildingCounts(g, p) {
-    const counts = Object.fromEntries(Object.keys(buildings).map((k) => [k, 0]));
+    const counts = { ...noBuildings };
     for (const key of towns(g, p)) {
       for (const id of g.vertices[key].town.build) counts[id]++;
     }

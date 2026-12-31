@@ -28,6 +28,7 @@ const World = (() => {
     speed,
     reach,
     encounter,
+    guarded,
     reinforce,
   } = typeof module === 'undefined' ? GameMap : require('./map.js');
   const {
@@ -98,7 +99,7 @@ const World = (() => {
     mageSiege,
     size,
   } = typeof module === 'undefined' ? GameArmy : require('./army.js');
-  const { scores, worth, winner, roadCount, rankMinimum, racialGlory, longestRoad } =
+  const { scores, totals, worth, winner, roadCount, rankMinimum, racialGlory, longestRoad } =
     typeof module === 'undefined' ? GameScoring : require('./scoring.js');
   const { trade, marketTerms, quoteTrade } =
     typeof module === 'undefined' ? GameTrade : require('./trade.js');
@@ -271,8 +272,7 @@ const World = (() => {
         const majority = g.players.length > 1 && control(g, p).length > g.players.length / 2;
         p.dominion = majority ? p.dominion + dominionGain(g.players.length) : 0;
       }
-      const totals = scores(g).map((s) => s.total);
-      const victory = winner(g.players, totals, g.target);
+      const victory = winner(g.players, totals(g), g.target);
       if (victory) {
         g.win = { upkeepReports, message, prev, ...victory };
         return;
@@ -550,6 +550,7 @@ const World = (() => {
     reach,
     sieges,
     scores,
+    totals,
     worth,
     restore,
     actionType,
@@ -561,6 +562,7 @@ const World = (() => {
     shortage,
     foodRisks,
     encounter,
+    guarded,
     matchup,
     forecast,
     armyText,

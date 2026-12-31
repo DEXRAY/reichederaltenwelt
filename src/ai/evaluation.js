@@ -45,7 +45,7 @@ const MapEvaluation = (() => {
   }
 
   // Include the current field so walking away has an opportunity cost.
-  function blockadeValues(g, p, free, scores) {
+  function blockadeValues(g, p, free, totals) {
     const values = new Map();
     if (p.computer === 'easy' || !free.length) return values;
     const targets = new Set([p.pos, ...free]);
@@ -59,7 +59,7 @@ const MapEvaluation = (() => {
       }
       const hard = p.computer === 'hard';
       const weight = hard && shortageWeight(g, rival, fields);
-      const threat = hard ? 1 + Math.min(1, (scores[rival.id].total + rival.dominion) / g.target) * 0.5 : 1;
+      const threat = hard ? 1 + Math.min(1, (totals[rival.id] + rival.dominion) / g.target) * 0.5 : 1;
       for (const [id, loss] of fields) {
         if (!targets.has(id)) continue;
         const value = hard ? loss * weight(id, loss) * threat : loss;
@@ -74,15 +74,21 @@ const MapEvaluation = (() => {
     const v = g.vertices,
       own = W.towns(g, p);
     const known = new Set(own.flatMap((k) => v[k].cells));
-    const score = (k) =>
-      W.pioneer(g, p, k, known).fresh.length * 2 +
-      sum(
-        v[k].cells.map((i) => {
-          const c = g.cells[i],
-            weight = weights[c.type] || 0;
-          return weight * (known.has(i) ? 0.8 : 1) * (c.roll ? 1 + (6 - Math.abs(7 - c.roll)) / 10 : 0);
-        }),
-      );
+    const score = (k) => {
+      let fields = 0;
+      for (const i of v[k].cells) {
+        const c = g.cells[i];
+        if (!c.roll) continue;
+        fields += (weights[c.type] || 0) * (known.has(i) ? 0.8 : 1) * (1 + (6 - Math.abs(7 - c.roll)) / 10);
+      }
+      return W.pioneer(g, p, k, known).fresh.length * 2 + fields;
+    };
+    // Several roads can lead to the same site, so rate each one once. Blocked sites have no rating.
+    const ratings = new Map();
+    const rating = (k) => {
+      if (!ratings.has(k)) ratings.set(k, W.villageProblem(g, k, p, false) ? null : score(k));
+      return ratings.get(k);
+    };
     const ready = !W.actionUsed(p, 'build') && maxBy(W.sites(g, p), score);
     if (ready) return { type: 'village', key: ready };
     const roads = W.roads(g, p);
@@ -91,14 +97,16 @@ const MapEvaluation = (() => {
       for (const mid of g.roads[e].ends) {
         if (v[mid].town || v[mid].roads.some((t) => g.roads[t].owner === p.id)) continue;
         // Evaluate both the immediate site and the continuation with the same spacing rule as a build.
-        if (!W.villageProblem(g, mid, p, false)) {
-          choices.push([e, 30 + score(mid)]);
+        const immediate = rating(mid);
+        if (immediate !== null) {
+          choices.push([e, 30 + immediate]);
           continue;
         }
         for (const f of v[mid].roads) {
-          if (f === e || !W.roadClear(g, f, p)) continue;
-          const k = g.roads[f].ends.find((end) => end !== mid);
-          if (!W.villageProblem(g, k, p, false)) choices.push([e, score(k)]);
+          if (f === e) continue;
+          const [a, b] = g.roads[f].ends;
+          const later = rating(a === mid ? b : a);
+          if (later !== null && W.roadClear(g, f, p)) choices.push([e, later]);
         }
       }
     }

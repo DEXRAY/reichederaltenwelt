@@ -68,14 +68,16 @@ const ComputerStrategy = (() => {
     }
 
     // Expand to productive new fields, then upgrade and train troops.
-    const expansion = extension(g, p, preferred);
+    const canBuild = !used('build'),
+      canCast = !used('spell');
+    const expansion = canBuild || !used('road') ? extension(g, p, preferred) : null;
     if (expansion?.type === 'village')
       plan(hard || owned.length < 4 ? 160 : 111, expansion, W.villageCost(g, p));
     if (expansion?.type === 'road') {
       const urgency = owned.length < 3 ? 136 : 79;
       plan(urgency + (hard && owned.length < 5 ? 20 : 0), expansion, W.roadCost);
     }
-    for (const key of owned) {
+    for (const key of canBuild ? owned : []) {
       const town = g.vertices[key].town;
       if (town.level < 3 && !W.upgradeProblem(g, p, town.level + 1)) {
         const value = town.level === 1 ? (key === p.home ? 120 : 103) : hard ? 118 : 69;
@@ -88,7 +90,7 @@ const ComputerStrategy = (() => {
         plan(race === 4 || next.level === 3 ? 126 : hard ? 116 : 83, { type: 'tower', key }, next.cost);
     }
     function build(item, priority) {
-      if (counts[item] && !(hard && item === 'market' && counts.market < 3)) return;
+      if (!canBuild || (counts[item] && !(hard && item === 'market' && counts.market < 3))) return;
       const legal = owned.filter((k) => {
         const t = g.vertices[k].town;
         return t.build.length < W.buildingSlots[t.level] && !W.buildingProblem(g, k, item);
@@ -118,7 +120,7 @@ const ComputerStrategy = (() => {
       magic: hard && tower >= 2 ? 100 : 65,
       war: invader ? 172 : hard ? 124 : 108,
     };
-    for (const key of Object.keys(tech)) {
+    for (const key of used('research') ? [] : Object.keys(tech)) {
       if (tech[key] === 3) continue;
       const priority = tech[key] === 2 ? 130 : research[key];
       plan(priority + (hard && race === 2 ? 14 : 0), { type: 'research', key }, W.price(p, key));
@@ -126,7 +128,7 @@ const ComputerStrategy = (() => {
     if (!used('recruit')) planRecruitment(g, p, invader, plan);
 
     const reach = W.reach(g, p);
-    const free = reach.filter((i) => !W.encounter(g.cells[i]) && !opponents.some((o) => o.pos === i));
+    const free = reach.filter((i) => !W.guarded(g.cells[i]) && !opponents.some((o) => o.pos === i));
     const move = (score, index) => plan(score, { type: 'move', index });
     const march = (priority, targets) => {
       const distance = (i) => Math.min(...targets.map((t) => dist(g.cells[i], g.cells[t])));
@@ -138,7 +140,7 @@ const ComputerStrategy = (() => {
       return fight.attack.total - fight.defense.total;
     };
     function spell(priority, key, index, variant, enemy) {
-      if (used('spell') || tower < W.spellTower(p, key, index)) return;
+      if (!canCast || tower < W.spellTower(p, key, index) || !W.enough(p, W.spellCost(p, key, index))) return;
       const cmd = { type: 'spell', key, index };
       if (variant) cmd.variant = variant;
       if (enemy) cmd.enemy = enemy.id;
@@ -230,14 +232,14 @@ const ComputerStrategy = (() => {
       }
     }
     // Rating every realm is expensive and only matters for blockades and hostile spells.
-    const hostile = !used('spell') && (invader || bag.gold < 4);
-    const scores = hard && opponents.length && (free.length || hostile) ? W.scores(g) : null;
-    if (scores) {
-      const rival = invader || maxBy(opponents, (o) => scores[o.id].total + o.dominion);
+    const hostile = canCast && (invader || bag.gold < 4);
+    const totals = hard && opponents.length && (free.length || hostile) ? W.totals(g) : null;
+    if (totals) {
+      const rival = invader || maxBy(opponents, (o) => totals[o.id] + o.dominion);
       if (bag.gold < 4) spell(89, 'dark', 2, 'steal', rival);
       if (invader) spell(117, 'green', 2, 'thicket', rival);
     }
-    const blockades = blockadeValues(g, p, free, scores);
+    const blockades = blockadeValues(g, p, free, totals);
     return { plans, free, move, upkeep, markets: counts.market, blockades };
   }
   return { candidates };

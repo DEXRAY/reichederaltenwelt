@@ -380,7 +380,7 @@ test('blockades sum multiple rival realms, and only hard weighs their progress t
   Object.assign(tile, { type: 'mana', roll: 6 });
   for (const [i, owner] of [a.id, cpu.id, b.id].entries())
     g.vertices[tile.points[2 * i]].town = { owner, level: i === 0 ? 1 : 2, build: [] };
-  const value = () => Sites.blockadeValues(g, cpu, [tile.id], W.scores(g)).get(tile.id);
+  const value = () => Sites.blockadeValues(g, cpu, [tile.id], W.totals(g)).get(tile.id);
   // One enemy village and one enemy city, with three independent rolls.
   assert.equal(value(), ((1 + 2) * 3 * 5) / 36);
   a.honors.test = 10;

@@ -50,9 +50,12 @@ const GameCombat = (() => {
 
   // Each unit counters one matching enemy, so every bonus is a fixed number per pair.
   function formation(side, enemy, extras, defending, siege) {
-    const counters = units.map((unit, i) =>
-      unit.beats ? unit.counter * Math.min(side.army[i], sum(unit.beats.map((j) => enemy.army[j]))) : 0,
-    );
+    const counters = units.map((unit, i) => {
+      if (!unit.beats || !side.army[i]) return 0;
+      let targets = 0;
+      for (const j of unit.beats) targets += enemy.army[j];
+      return unit.counter * Math.min(side.army[i], targets);
+    });
     const factors = units.map((unit, i) =>
       side.army[i] ? 1 + counters[i] / (side.army[i] * unit.strength) : 1,
     );
@@ -62,21 +65,22 @@ const GameCombat = (() => {
     const archers = defending ? side.army[1] * archerDefense : 0;
     const mages = siege ? side.army[3] * mageSiege : 0;
     const monsterMages = monsters ? side.army[3] * monsterBonus.mage : 0;
-    const troopParts = [
+    const training = trainingPower(side);
+    const countered = sum(counters);
+    const loss = moraleLoss(side, base + training + countered + archers + mages + monsterMages);
+    const parts = [
+      ['Held', hero],
       ['Truppen', base],
-      ['Berufssoldaten', trainingPower(side)],
-      ['Konter', sum(counters)],
+      ['Berufssoldaten', training],
+      ['Konter', countered],
       ['Bogenschützen in Verteidigung', archers],
       ['Kampfmagier bei Belagerung', mages],
       ['Kampfmagier gegen Monster', monsterMages],
-    ];
-    const loss = moraleLoss(side, sum(troopParts.map(([, n]) => n)));
-    const parts = [
-      ['Held', hero],
-      ...troopParts,
-      [moraleText(side.moralePenalty || 0), -loss],
+      [loss ? moraleText(side.moralePenalty) : '', -loss],
       ...extras,
-    ].filter(([, n]) => n);
+    ].filter((part) => part[1]);
+    let total = 0;
+    for (const part of parts) total += part[1];
     return {
       factors,
       counters,
@@ -86,7 +90,7 @@ const GameCombat = (() => {
       archers,
       mages,
       parts,
-      total: Math.max(0, sum(parts.map(([, n]) => n))),
+      total: Math.max(0, total),
     };
   }
   // Shield points pay for actual casualties in the usual loss order, arrows first.
@@ -140,7 +144,7 @@ const GameCombat = (() => {
       } else if (g.cells[other.pos].type === 'ore') defense.push(['Gebirge', 20]);
     }
     const hit = arrows(p, other);
-    const field = { ...other, army: other.army.map((n, i) => n - hit.lost[i]) };
+    const field = hit.fired ? { ...other, army: other.army.map((n, i) => n - hit.lost[i]) } : other;
     const a = formation(p, field, attack, false, !!key);
     const d = formation(field, p, defense, true, !!key);
     d.arrows = hit;

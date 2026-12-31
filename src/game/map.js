@@ -40,8 +40,9 @@ const GameMap = (() => {
     ruin: ruinRanks.reduce((n, rank) => n + expeditions[rank].count, 0),
     dragon: expeditions.dragon.count,
   };
+  const guarded = (c) => !!c && !c.cleared && (c.type === 'ruin' || c.type === 'dragon');
   function encounter(c) {
-    if (!c || c.cleared || !['ruin', 'dragon'].includes(c.type)) return null;
+    if (!guarded(c)) return null;
     const rank = c.type === 'dragon' ? 'dragon' : c.rank || 1;
     const site = expeditions[rank];
     const theme = c.type === 'dragon' ? null : Object.hasOwn(monsterThemes, c.theme) ? c.theme : 'undead';
@@ -189,18 +190,21 @@ const GameMap = (() => {
   function network(g) {
     let net = networks.get(g.vertices);
     if (!net) {
-      net = { corners: [], edges: Object.entries(g.roads), links: new Map() };
+      net = { corners: [], edges: [], links: new Map(), trails: [] };
       for (const [key, v] of Object.entries(g.vertices)) {
-        const near = v.roads.map((edge) => g.roads[edge].ends.find((end) => end !== key));
-        const link = {
-          key,
-          v,
-          near,
-          around: near.map((k) => g.vertices[k]),
-          roads: v.roads.map((e) => g.roads[e]),
-        };
+        const link = { key, v, near: [], edges: [] };
         net.corners.push(link);
         net.links.set(key, link);
+      }
+      const edges = new Map();
+      for (const [key, road] of Object.entries(g.roads)) {
+        const edge = { key, road, index: net.edges.length, ends: road.ends.map((k) => net.links.get(k)) };
+        net.edges.push(edge);
+        edges.set(key, edge);
+      }
+      for (const link of net.corners) {
+        link.edges = link.v.roads.map((key) => edges.get(key));
+        link.near = link.edges.map(({ ends: [a, b] }) => (a === link ? b : a));
       }
       networks.set(g.vertices, net);
     }
@@ -234,52 +238,51 @@ const GameMap = (() => {
   function fieldTypes(g, p) {
     return new Set([...productiveFields(g, p).keys()].map((id) => g.cells[id].type));
   }
-  function foreignRoad(g, key, p) {
-    return link(g, key).roads.some((r) => r.owner !== undefined && r.owner !== p.id);
-  }
+  const foreignRoad = ({ edges }, p) =>
+    edges.some(({ road }) => road.owner !== undefined && road.owner !== p.id);
+  const ownRoad = ({ edges }, p) => edges.some(({ road }) => road.owner === p.id);
   // Check both ends, including the end we are building towards. Also used for free start roads.
   function roadClear(g, edge, p) {
+    if (!Object.hasOwn(g.roads, edge)) return false;
     const road = g.roads[edge];
-    return (
-      Object.hasOwn(g.roads, edge) &&
-      road.owner === undefined &&
-      road.ends.every((k) => {
-        const town = g.vertices[k].town;
-        return (!town || town.owner === p.id) && !foreignRoad(g, k, p);
-      })
-    );
+    return road.owner === undefined && road.ends.every((k) => passable(link(g, k), p));
   }
+  const passable = (corner, p) => {
+    const { town } = corner.v;
+    return (!town || town.owner === p.id) && !foreignRoad(corner, p);
+  };
   function roads(g, p) {
     // Only the free edges of corners that carry our own town or road can qualify.
     const open = new Set();
-    for (const { v, roads } of network(g).corners) {
-      if (v.town ? v.town.owner !== p.id : !roads.some((r) => r.owner === p.id)) continue;
-      for (const [i, road] of roads.entries()) if (road.owner === undefined) open.add(v.roads[i]);
+    for (const corner of network(g).corners) {
+      const { town } = corner.v;
+      if (town ? town.owner !== p.id : !ownRoad(corner, p)) continue;
+      for (const edge of corner.edges) if (edge.road.owner === undefined) open.add(edge);
     }
-    if (!open.size) return [];
-    return network(g)
-      .edges.filter(([e]) => open.has(e) && roadClear(g, e, p))
-      .map(([e]) => e);
+    return [...open]
+      .filter(({ ends }) => passable(ends[0], p) && passable(ends[1], p))
+      .sort((a, b) => a.index - b.index)
+      .map(({ key }) => key);
   }
   // Planning a road may look ahead to unconnected sites. A real foundation always needs a road.
   function villageProblem(g, key, p, needsRoad = true) {
     if (typeof key !== 'string' || !Object.hasOwn(g.vertices, key)) return 'Ungültiger Bauplatz.';
     const vertex = g.vertices[key];
     if (vertex.town) return 'Dieser Bauplatz ist bereits besetzt.';
-    if (p && foreignRoad(g, key, p)) return 'Eine fremde Straße blockiert diesen Bauplatz.';
-    const { near, around, roads } = link(g, key);
-    if (p && needsRoad && !roads.some((r) => r.owner === p.id))
-      return 'Hier fehlt der Anschluss an dein Straßennetz.';
+    const corner = link(g, key);
+    if (p && foreignRoad(corner, p)) return 'Eine fremde Straße blockiert diesen Bauplatz.';
+    if (p && needsRoad && !ownRoad(corner, p)) return 'Hier fehlt der Anschluss an dein Straßennetz.';
     // The distance counts every map edge, including unbuilt edges and other realms' roads.
-    if (around.some((v) => v.town)) return 'Zu nah an einer Siedlung. Halte mindestens zwei Straßen Abstand.';
+    if (corner.near.some(({ v }) => v.town))
+      return 'Zu nah an einer Siedlung. Halte mindestens zwei Straßen Abstand.';
     // Three towns on the spokes of a Y are pairwise two edges apart but share the same junction.
-    if (near.some((mid) => link(g, mid).around.filter((v) => v.town).length >= 2))
+    if (corner.near.some(({ near }) => near.filter(({ v }) => v.town).length >= 2))
       return 'An dieser Kreuzung stehen bereits zwei Siedlungen. Wähle einen anderen Bauplatz.';
     return '';
   }
   function sites(g, p) {
     return network(g)
-      .corners.filter(({ v, roads }) => !v.town && roads.some((r) => r.owner === p.id))
+      .corners.filter((corner) => !corner.v.town && ownRoad(corner, p))
       .map(({ key }) => key)
       .filter((key) => !villageProblem(g, key, p));
   }
@@ -316,7 +319,7 @@ const GameMap = (() => {
     if (cmd.type === 'siege') return 'attack';
     if (
       cmd.type === 'move' &&
-      (encounter(g.cells[cmd.index]) || g.players.some((o) => o.pos === cmd.index && o.id !== g.active))
+      (guarded(g.cells[cmd.index]) || g.players.some((o) => o.pos === cmd.index && o.id !== g.active))
     )
       return 'attack';
     return cmd.type;
@@ -325,20 +328,21 @@ const GameMap = (() => {
   function reach(g, p) {
     if (p.pos == null || actionUsed(p, 'move')) return [];
     const queue = [p.pos],
-      costs = { [p.pos]: 0 };
+      costs = { [p.pos]: 0 },
+      range = speed(p);
     while (queue.length) {
       const id = queue.shift();
       for (const i of g.cells[id].near) {
         const dest = g.cells[i],
           next = costs[id] + (dest.type === 'ore' && p.race !== 2 ? 2 : 1);
-        if (next > speed(p) || next >= (costs[i] ?? Infinity)) continue;
+        if (next > range || next >= (costs[i] ?? Infinity)) continue;
         costs[i] = next;
-        if (!g.players.some((other) => other.pos === i) && !encounter(dest)) queue.push(i);
+        if (!g.players.some((other) => other.pos === i) && !guarded(dest)) queue.push(i);
       }
     }
     return Object.keys(costs)
       .map(Number)
-      .filter((i) => i !== p.pos || !!encounter(g.cells[i]));
+      .filter((i) => i !== p.pos || guarded(g.cells[i]));
   }
   function sieges(g, p) {
     if (actionUsed(p, 'move')) return [];
@@ -350,7 +354,7 @@ const GameMap = (() => {
     const v = g.vertices[other.home];
     const dist = (c) => (c.x - v.x) ** 2 * 3 + (c.y - v.y) ** 2;
     other.pos = g.cells
-      .filter((c) => !encounter(c) && !g.players.some((o) => o.pos === c.id))
+      .filter((c) => !guarded(c) && !g.players.some((o) => o.pos === c.id))
       .sort((a, b) => dist(a) - dist(b))[0].id;
   }
 
@@ -367,6 +371,7 @@ const GameMap = (() => {
     retreat,
     control,
     encounter,
+    guarded,
     reinforce,
     reach,
     map,

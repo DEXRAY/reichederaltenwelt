@@ -1,5 +1,7 @@
 // Run with Node 24, from the checkout. All moves go through the public engine.
 'use strict';
+const { availableParallelism } = require('node:os');
+const { Worker, isMainThread, parentPort } = require('node:worker_threads');
 const W = require('../src/game/game.js');
 const { rng } = require('./random.js');
 const { preferred, placement } = require('../src/ai/evaluation.js');
@@ -20,7 +22,7 @@ function run(seed, styles, races, opts = {}) {
     opening,
   );
   while (g.setup) W.act(g, placement(g, opening), opening);
-  if (opts.edit) opts.edit(g);
+  if (opts.field) replaceField(g, seed, opts.field);
   const bots = styles.map((kind, i) => ({ kind, weights: preferred, ...opts, ...opts.seats?.[i] }));
   const trace = [],
     stats = styles.map(() => ({}));
@@ -65,10 +67,32 @@ function run(seed, styles, races, opts = {}) {
 }
 module.exports = { run, strategies };
 
+// Every game is reproducible on its own, so all cores can share a series. A worker takes the next
+// game as soon as it is done. The results keep the order of the list.
+function runAll(jobs) {
+  return new Promise((resolve, reject) => {
+    const results = [];
+    let next = 0,
+      done = 0;
+    for (let i = 0; i < Math.min(availableParallelism(), jobs.length); i++) {
+      const worker = new Worker(__filename);
+      const assign = () =>
+        next < jobs.length ? worker.postMessage({ index: next, job: jobs[next++] }) : worker.terminate();
+      worker.on('error', reject);
+      worker.on('message', ({ index, result }) => {
+        results[index] = result;
+        if (++done === jobs.length) resolve(results);
+        assign();
+      });
+      assign();
+    }
+  });
+}
+
 // A duel series visits both seats. The 14 four-player groups put every pair
 // together equally often. Rotate each lineup so every style visits each seat.
-function matches(mode, n) {
-  const games = [];
+async function matches(mode, n) {
+  const jobs = [];
   for (let t = 0; t < n; t++) {
     const race = t % raceCount,
       offset = 1 + (Math.floor(t / raceCount) % (raceCount - 1));
@@ -79,7 +103,7 @@ function matches(mode, n) {
             [a, b],
             [b, a],
           ])
-            games.push(run(501 + t, lineup, [race, (race + offset) % raceCount]));
+            jobs.push([501 + t, lineup, [race, (race + offset) % raceCount]]);
         }
     } else {
       for (let mask = 1; mask < 8; mask++)
@@ -88,16 +112,15 @@ function matches(mode, n) {
             (_, i) => ((i & mask).toString(2).split('1').length - 1) % 2 === bit,
           );
           for (let i = 0; i < 4; i++)
-            games.push(
-              run(
-                701 + t,
-                group.map((_, j) => group[(i + j) % 4]),
-                [0, 1, 2, 3].map((j) => (race + j * offset) % raceCount),
-              ),
-            );
+            jobs.push([
+              701 + t,
+              group.map((_, j) => group[(i + j) % 4]),
+              [0, 1, 2, 3].map((j) => (race + j * offset) % raceCount),
+            ]);
         }
     }
   }
+  const games = await runAll(jobs);
   console.log(mode, games.length, 'ohne Sieger', games.filter((x) => !x.round).length);
   console.table(
     strategies.map((style) => ({
@@ -128,8 +151,9 @@ function roundStats(values) {
     median: rounds.length % 2 ? rounds[mid] : (rounds[mid - 1] + rounds[mid]) / 2,
   };
 }
-function solo(n) {
-  const rows = [];
+async function solo(n) {
+  const jobs = [],
+    groups = [];
   for (const style of strategies.slice(0, 5)) {
     for (const [variant, options] of Object.entries({
       normal: {},
@@ -137,47 +161,50 @@ function solo(n) {
       noRoads: { roads: false },
       noCities: { upgrades: false },
     })) {
-      const games = Array.from({ length: n }, (_, t) => run(41 + t, [style], [t % raceCount], options));
-      rows.push({
-        style,
-        variant,
-        ...roundStats(games.map((g) => g.round)),
-        meanScore: sum(games.map((g) => g.score[0])) / n,
-      });
+      groups.push({ style, variant });
+      for (let t = 0; t < n; t++) jobs.push([41 + t, [style], [t % raceCount], options]);
     }
   }
-  console.table(rows);
+  await compare(groups, jobs, n);
+}
+// Each group owns the next n games of the list.
+async function compare(groups, jobs, n) {
+  const results = await runAll(jobs);
+  console.table(
+    groups.map((group, i) => {
+      const games = results.slice(i * n, (i + 1) * n);
+      return {
+        ...group,
+        ...roundStats(games.map((g) => g.round)),
+        meanScore: sum(games.map((g) => g.score[0])) / n,
+      };
+    }),
+  );
 }
 // Change just one new hex at the second starting village, with identical roads and roll 8.
 // Keep the capital, dice streams and all other tiles unchanged for each seed.
-function biome(n) {
-  const rows = [];
+function replaceField(g, seed, type) {
+  const p = g.players[0],
+    home = g.vertices[p.home].cells;
+  const key = W.towns(g, p).find((k) => k !== p.home);
+  const id = g.vertices[key].cells.find((i) => !home.includes(i) && g.cells[i].roll);
+  if (id == null) throw new Error(`Seed ${seed} hat kein eigenes Produktionsfeld am zweiten Dorf.`);
+  Object.assign(g.cells[id], { type, roll: 8 });
+}
+async function biome(n) {
+  const jobs = [],
+    groups = [];
   for (const style of ['build', 'magic', 'ruins']) {
     for (const type of [...Object.keys(W.goods), 'mana']) {
-      const games = Array.from({ length: n }, (_, t) =>
-        run(1001 + t, [style], [t % raceCount], {
-          edit(g) {
-            const p = g.players[0],
-              home = g.vertices[p.home].cells;
-            const key = W.towns(g, p).find((k) => k !== p.home);
-            const id = g.vertices[key].cells.find((i) => !home.includes(i) && g.cells[i].roll);
-            if (id == null)
-              throw new Error(`Seed ${1001 + t} hat kein eigenes Produktionsfeld am zweiten Dorf.`);
-            Object.assign(g.cells[id], { type, roll: 8 });
-          },
-        }),
-      );
-      rows.push({
-        style,
-        type,
-        ...roundStats(games.map((g) => g.round)),
-        meanScore: sum(games.map((g) => g.score[0])) / n,
-      });
+      groups.push({ style, type });
+      for (let t = 0; t < n; t++) jobs.push([1001 + t, [style], [t % raceCount], { field: type }]);
     }
   }
-  console.table(rows);
+  await compare(groups, jobs, n);
 }
-if (require.main === module) {
+if (!isMainThread) {
+  parentPort.on('message', ({ index, job }) => parentPort.postMessage({ index, result: run(...job) }));
+} else if (require.main === module) {
   const mode = process.argv[2] || 'duel',
     n = Number(process.argv[3] || 5);
   if (!Number.isSafeInteger(n) || n < 1) throw Error('Expected a positive number of seeds');

@@ -56,7 +56,10 @@ const GameEconomy = (() => {
     if (lost.length) log(g, p.name + ' · Lager voll, verfallen sind ' + lost.join(', ') + '.');
   }
 
-  const enough = (p, cost) => Object.entries(cost).every(([k, n]) => p.bag[k] >= n);
+  function enough(p, cost) {
+    for (const k in cost) if (!(p.bag[k] >= cost[k])) return false;
+    return true;
+  }
   function debit(p, items) {
     for (const [k, n] of Object.entries(items)) p.bag[k] -= n;
   }

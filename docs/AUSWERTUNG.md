@@ -21,7 +21,7 @@ Beim Biomenvergleich bleibt der Startvorrat nach der Gründung unverändert. Dam
 
 Die acht [Versuchsprofile](../scripts/strategies.js) setzen Schwerpunkte auf Ausbau (`build`), Forschung (`study`), Magie (`magic`), Ruinen (`ruins`), gemischtes Spiel (`mix`), schnellen Angriff (`rush`), vorbereitete Belagerung (`siege`) und Verteidigung (`guard`). Sie verwenden die Standortbewertung der Computerspieler und eigene Prioritäten für ihre Aktionen. Die Ergebnisse erlauben Aussagen über diese Profile. Sie messen weder die drei KI-Spielstärken noch das optimale Spiel eines Menschen.
 
-Für jede Partie prüft `World.act` die Aktionen. [random.js](../scripts/random.js) liefert reproduzierbare Zufallsfolgen. Karte, Gründung, Kämpfe und Produktion erhalten eigene Startwerte.
+Für jede Partie prüft `World.act` die Aktionen. [random.js](../scripts/random.js) liefert reproduzierbare Zufallsfolgen. Karte, Gründung, Kämpfe und Produktion erhalten eigene Startwerte. Die Partien verteilen sich auf alle Prozessorkerne. Die Zahl der Kerne ändert nur die Dauer, nicht das Ergebnis.
 
 ## Ergebnisse lesen
 

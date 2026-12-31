@@ -95,9 +95,17 @@ const GameArmy = (() => {
   // Total experience for levels 1 to 20. Every second level raises the price of the next by one.
   const levelXp = [0];
   for (let n = 1; n < 20; n++) levelXp.push(levelXp[n - 1] + 1 + Math.ceil(n / 2));
-  const level = (p) => levelXp.filter((n) => p.xp >= n).length;
+  function level(p) {
+    let n = levelXp.length;
+    while (p.xp < levelXp[n - 1]) n--;
+    return n;
+  }
   const size = (p) => sum(p.army);
-  const troopPower = (p) => sum(p.army.map((n, i) => n * combatUnits[i].strength));
+  function troopPower({ army }) {
+    let power = 0;
+    for (let i = 0; i < army.length; i++) power += army[i] * combatUnits[i].strength;
+    return power;
+  }
   const trainingPower = (p) => (p.tech?.war >= 1 ? trainingBonus * size(p) : 0);
   // Everything the hero contributes without any troops.
   const heroParts = (p) =>
@@ -110,13 +118,15 @@ const GameArmy = (() => {
     const power = troopPower(p) + trainingPower(p);
     return power - moraleLoss(p, power);
   };
-  const strength = (p) => Math.max(0, sum(heroParts(p).map(([, n]) => n)) + armyPower(p));
-  const heroPower = (p) => strength(p) - armyPower(p);
+  const heroPower = (p) => level(p) * 10 + races[p.race].power;
+  const strength = (p) => heroPower(p) + armyPower(p);
 
   // Knights and battle mages each require two supply, protection or healing points.
   const unitWeight = (i) => (i === 2 || i === 3 ? 2 : 1);
   function supply(p) {
-    const total = Math.ceil(sum(p.army.map((count, i) => count * unitWeight(i))) / 3);
+    let weight = 0;
+    for (let i = 0; i < p.army.length; i++) weight += p.army[i] * unitWeight(i);
+    const total = Math.ceil(weight / 3);
     return p.tech.war >= 2 ? Math.ceil((total * 2) / 3) : total;
   }
   function upkeep(p) {

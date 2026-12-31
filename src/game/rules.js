@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.39';
+  const version = '1.40';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   // With up to three realms a single conquest already is a majority, so it counts less.
@@ -118,7 +118,11 @@ const GameRules = (() => {
   ];
 
   const signed = (n) => (n < 0 ? '−' + -n : '+' + n);
-  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  function sum(list) {
+    let total = 0;
+    for (const n of list) total += n;
+    return total;
+  }
   const die = (random) => 1 + Math.floor(random() * 6);
   function shuffle(list, random) {
     for (let i = list.length - 1; i > 0; i--) {

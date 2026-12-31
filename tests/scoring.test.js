@@ -205,3 +205,41 @@ test('one conquest is a majority for up to three realms and earns half the domin
   for (let i = 0; i < 3; i++) pass(g);
   assert.equal(g.players[0].dominion, 1);
 });
+
+test('the remembered trail follows new roads and foreign settlements, and totals match the detailed score', () => {
+  const g = game();
+  const [p, other] = g.players;
+  const agree = () =>
+    assert.deepEqual(
+      W.totals(g),
+      W.scores(g).map((s) => s.total),
+    );
+  agree();
+  for (let i = 0; i < 3; i++) {
+    const before = W.longestRoad(g, p);
+    g.roads[W.roads(g, p).find((e) => grows(e, before))].owner = p.id;
+    assert.equal(W.longestRoad(g, p), before + 1);
+  }
+  agree();
+  const length = W.longestRoad(g, p);
+  // A settlement in the middle of the trail splits it without any change of the roads.
+  const own = Object.values(g.roads).filter((r) => r.owner === p.id);
+  const cut = Object.keys(g.vertices).filter(
+    (k) => !g.vertices[k].town && own.filter((r) => r.ends.includes(k)).length === 2,
+  );
+  const shorter = cut.map((k) => {
+    g.vertices[k].town = { owner: other.id, level: 1, build: [] };
+    const result = W.longestRoad(g, p);
+    delete g.vertices[k].town;
+    return result;
+  });
+  assert.ok(shorter.length && shorter.every((n) => n < length));
+  assert.equal(W.longestRoad(g, p), length);
+
+  function grows(edge, before) {
+    g.roads[edge].owner = p.id;
+    const longer = W.longestRoad(g, p) > before;
+    delete g.roads[edge].owner;
+    return longer;
+  }
+});
