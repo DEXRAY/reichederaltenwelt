@@ -181,10 +181,12 @@ const ComputerStrategy = (() => {
         else prepare(145, o);
       }
       const targets = [];
+      // Untouched garrisons of the same rank fight alike, whatever their theme.
+      const known = {};
       for (const c of g.cells) {
         const site = W.encounter(c);
         if (!site || opponents.some((o) => o.pos === c.id)) continue;
-        const advantage = margin(site);
+        const advantage = c.guards ? margin(site) : (known[site.rank] ??= margin(site));
         if (reach.includes(c.id)) {
           if (advantage >= (easy ? -30 : 0)) move(144 + site.fame * 6, c.id);
           else prepare(153, site);
@@ -209,7 +211,9 @@ const ComputerStrategy = (() => {
           );
       }
     }
-    const scores = hard && opponents.length ? W.scores(g) : null;
+    // Rating every realm is expensive and only matters for blockades and hostile spells.
+    const hostile = !used('spell') && (invader || bag.gold < 4);
+    const scores = hard && opponents.length && (free.length || hostile) ? W.scores(g) : null;
     if (scores) {
       const rival = invader || maxBy(opponents, (o) => scores[o.id].total + o.dominion);
       if (bag.gold < 4) spell(89, 'dark', 2, 'steal', rival);

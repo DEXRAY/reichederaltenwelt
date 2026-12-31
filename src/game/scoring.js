@@ -1,7 +1,7 @@
 // Victory conditions, longest roads, faction rewards and ranks.
 const GameScoring = (() => {
   'use strict';
-  const { towns, fieldTypes, ruinRanks, expeditions } =
+  const { network, towns, fieldTypes, ruinRanks, expeditions } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
   const { maxTower } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { troopPower } = typeof module === 'undefined' ? GameArmy : require('./army.js');
@@ -34,25 +34,36 @@ const GameScoring = (() => {
   const roadCount = (g, p) => Object.values(g.roads).filter((r) => r.owner === p.id).length;
   // A trail may close a loop, but no edge can score twice. A foreign settlement ends it.
   function longestRoad(g, p) {
-    const edges = Object.keys(g.roads).filter((e) => g.roads[e].owner === p.id);
-    const used = new Set();
-    let best = 0;
-    function walk(k) {
-      if (used.size > best) best = used.size;
-      const v = g.vertices[k];
-      if (best === edges.length || (used.size && v.town && v.town.owner !== p.id)) return;
-      for (const e of v.roads) {
-        const r = g.roads[e];
-        if (r.owner !== p.id || used.has(e)) continue;
-        used.add(e);
-        walk(r.ends[0] === k ? r.ends[1] : r.ends[0]);
-        used.delete(e);
+    const paths = new Map();
+    let total = 0;
+    for (const [, road] of network(g).edges) {
+      if (road.owner !== p.id) continue;
+      total++;
+      const [a, b] = road.ends;
+      for (const [from, next] of [
+        [a, b],
+        [b, a],
+      ]) {
+        if (!paths.has(from)) paths.set(from, []);
+        paths.get(from).push({ road, next });
       }
     }
-    const starts = new Set(edges.flatMap((e) => g.roads[e].ends));
-    for (const k of starts) {
-      walk(k);
-      if (best === edges.length) break;
+    const used = new Set();
+    let best = 0;
+    function walk(key) {
+      if (used.size > best) best = used.size;
+      const { town } = g.vertices[key];
+      if (best === total || (used.size && town && town.owner !== p.id)) return;
+      for (const { road, next } of paths.get(key)) {
+        if (used.has(road)) continue;
+        used.add(road);
+        walk(next);
+        used.delete(road);
+      }
+    }
+    for (const key of paths.keys()) {
+      walk(key);
+      if (best === total) break;
     }
     return best;
   }

@@ -170,7 +170,36 @@ const GameMap = (() => {
     return { cells, vertices, roads, homes: Array(count).fill(null) };
   }
 
-  const towns = (g, p) => Object.keys(g.vertices).filter((k) => g.vertices[k].town?.owner === p.id);
+  // The network never changes after the map is built, only towns and road owners do. Resolve all
+  // keys once per map, so the frequent searches below don't repeat the string lookups.
+  const networks = new WeakMap();
+  function network(g) {
+    let net = networks.get(g.vertices);
+    if (!net) {
+      net = { corners: [], edges: Object.entries(g.roads), links: new Map() };
+      for (const [key, v] of Object.entries(g.vertices)) {
+        const near = v.roads.map((edge) => g.roads[edge].ends.find((end) => end !== key));
+        const link = {
+          key,
+          v,
+          near,
+          around: near.map((k) => g.vertices[k]),
+          roads: v.roads.map((e) => g.roads[e]),
+        };
+        net.corners.push(link);
+        net.links.set(key, link);
+      }
+      networks.set(g.vertices, net);
+    }
+    return net;
+  }
+  const link = (g, key) => network(g).links.get(key);
+
+  function towns(g, p) {
+    const owned = [];
+    for (const { key, v } of network(g).corners) if (v.town && v.town.owner === p.id) owned.push(key);
+    return owned;
+  }
 
   const control = (g, p) => g.homes.filter((k) => k && g.vertices[k].town.control === p.id);
 
@@ -193,7 +222,7 @@ const GameMap = (() => {
     return new Set([...productiveFields(g, p).keys()].map((id) => g.cells[id].type));
   }
   function foreignRoad(g, key, p) {
-    return g.vertices[key].roads.some((e) => g.roads[e].owner !== undefined && g.roads[e].owner !== p.id);
+    return link(g, key).roads.some((r) => r.owner !== undefined && r.owner !== p.id);
   }
   // Check both ends, including the end we are building towards. Also used for free start roads.
   function roadClear(g, edge, p) {
@@ -208,18 +237,16 @@ const GameMap = (() => {
     );
   }
   function roads(g, p) {
-    const connected = (k) => {
-      const v = g.vertices[k];
-      return v.town ? v.town.owner === p.id : v.roads.some((e) => g.roads[e].owner === p.id);
-    };
-    return Object.keys(g.roads).filter((e) => g.roads[e].ends.some(connected) && roadClear(g, e, p));
-  }
-  // The distance counts every map edge, including unbuilt edges and other realms' roads.
-  function neighbors(g, key) {
-    return g.vertices[key].roads.map((edge) => {
-      const [a, b] = g.roads[edge].ends;
-      return a === key ? b : a;
-    });
+    // Only the free edges of corners that carry our own town or road can qualify.
+    const open = new Set();
+    for (const { v, roads } of network(g).corners) {
+      if (v.town ? v.town.owner !== p.id : !roads.some((r) => r.owner === p.id)) continue;
+      for (const [i, road] of roads.entries()) if (road.owner === undefined) open.add(v.roads[i]);
+    }
+    if (!open.size) return [];
+    return network(g)
+      .edges.filter(([e]) => open.has(e) && roadClear(g, e, p))
+      .map(([e]) => e);
   }
   // Planning a road may look ahead to unconnected sites. A real foundation always needs a road.
   function villageProblem(g, key, p, needsRoad = true) {
@@ -227,18 +254,21 @@ const GameMap = (() => {
     const vertex = g.vertices[key];
     if (vertex.town) return 'Dieser Bauplatz ist bereits besetzt.';
     if (p && foreignRoad(g, key, p)) return 'Eine fremde Straße blockiert diesen Bauplatz.';
-    if (p && needsRoad && !vertex.roads.some((edge) => g.roads[edge].owner === p.id))
+    const { near, around, roads } = link(g, key);
+    if (p && needsRoad && !roads.some((r) => r.owner === p.id))
       return 'Hier fehlt der Anschluss an dein Straßennetz.';
-    const adjacent = neighbors(g, key);
-    if (adjacent.some((k) => g.vertices[k].town))
-      return 'Zu nah an einer Siedlung. Halte mindestens zwei Straßen Abstand.';
+    // The distance counts every map edge, including unbuilt edges and other realms' roads.
+    if (around.some((v) => v.town)) return 'Zu nah an einer Siedlung. Halte mindestens zwei Straßen Abstand.';
     // Three towns on the spokes of a Y are pairwise two edges apart but share the same junction.
-    if (adjacent.some((mid) => neighbors(g, mid).filter((k) => g.vertices[k].town).length >= 2))
+    if (near.some((mid) => link(g, mid).around.filter((v) => v.town).length >= 2))
       return 'An dieser Kreuzung stehen bereits zwei Siedlungen. Wähle einen anderen Bauplatz.';
     return '';
   }
   function sites(g, p) {
-    return Object.keys(g.vertices).filter((key) => !villageProblem(g, key, p));
+    return network(g)
+      .corners.filter(({ v, roads }) => !v.town && roads.some((r) => r.owner === p.id))
+      .map(({ key }) => key)
+      .filter((key) => !villageProblem(g, key, p));
   }
   function startRoads(g, key) {
     return g.vertices[key].roads.filter((e) => roadClear(g, e, g.players[g.active]));
@@ -312,6 +342,7 @@ const GameMap = (() => {
   }
 
   return {
+    network,
     towns,
     monsterThemes,
     fieldTypes,
