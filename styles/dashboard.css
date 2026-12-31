@@ -476,3 +476,60 @@ dialog.overview {
     max-height: 23dvh;
   }
 }
+
+/* Glory by source */
+.standing {
+  padding: 0.65em 0.85em;
+  background: #06192599;
+  border: 1px solid #375161;
+  border-radius: 7px;
+  text-align: left;
+}
+.standing.current {
+  border-color: var(--gold);
+}
+.standing h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  color: inherit;
+  font:
+    650 1.1em Source,
+    system-ui,
+    sans-serif;
+}
+.standing h3 > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.standing h3 small {
+  flex: none;
+  font-weight: 400;
+}
+.standing h3 b {
+  flex: none;
+  margin-left: auto;
+}
+.standing b {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.standing .crest {
+  flex: none;
+}
+.standing ul {
+  margin: 0.45em 0 0;
+  padding: 0;
+  list-style: none;
+}
+.standing li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.2em 0;
+  border-top: 1px solid #ffffff14;
+}
+.standing .muted {
+  margin-top: 0.45em;
+}

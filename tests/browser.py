@@ -853,6 +853,11 @@ def solo(page):
     assert "gewinnt" in page.locator(".curtain h2").inner_text()
 
 
+def glory_sources(page):
+    return [[" ".join(source.inner_text().split()) for source in realm.locator("li").all()]
+            for realm in page.locator(".standing").all()]
+
+
 def solo_bonuses(page):
     page.reload()
     checkbox = page.get_by_role("checkbox", name="Rangboni aktivieren")
@@ -869,17 +874,22 @@ def solo_bonuses(page):
     g = state(page)
     cell=next(c for c in g["cells"] if c["points"][0]==g["players"][0]["home"])
     edges=["/".join(sorted([a,b])) for a,b in zip(cell["points"],cell["points"][1:])]
-    for edge in edges[:3]:
+    # Together with the starting road, two more edges stay one short of the bonus.
+    for edge in edges[:2]:
         g["roads"][edge]["owner"]=0
     load_state(page, g)
+    click(page, "scores")
+    assert glory_sources(page) == [["Dörfer +2"]]
+    assert "Straße" not in page.locator(".standing").inner_text()
+    click(page, "close")
     click(page, "road")
-    page.locator(f'.map [data-do=pick][data-key="{edges[3]}"]').click()
+    page.locator(f'.map [data-do=pick][data-key="{edges[2]}"]').click()
     command(page, "road")
     page.reload()
     click(page, "resume")
     assert page.locator(".score").inner_text() == "4/3"
     click(page, "scores")
-    assert "Längste Straße +2" in page.locator("dialog").inner_text()
+    assert glory_sources(page) == [["Dörfer +2", "Längste Straße +2"]]
     assert "Rangboni aktiv" in page.locator("dialog").inner_text()
     click(page, "close")
     click(page, "pass")
@@ -1005,9 +1015,16 @@ def overview(page):
     assert values("Debuffs")[1] == "–"
     assert state(page) == g
     click(page, "close")
+    click(page, "scores")
+    assert glory_sources(page)[:2] == [["Städte +2", "Erfahrenster Held +2"], ["Metropolen +3"]]
+    assert "Alva <I>" in page.locator(".standing.current h3").inner_text()
+    click(page, "close")
     click(page, "pass")
     command(page, "pass")
     page.set_viewport_size({"width": 360, "height": 640})
+    click(page, "scores")
+    assert page.locator("dialog .contents").evaluate("el => el.scrollWidth <= el.clientWidth")
+    click(page, "close")
     click(page, "overview")
     assert values("Holz")[0] == "10"
     assert "Spieler 2" in table.locator("tbody .current th").inner_text()
