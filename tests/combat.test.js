@@ -184,7 +184,7 @@ test('attrition grows with battle size and applies to winners and losers', () =>
   assert.ok(W.size(b) < W.size(p));
   assert.ok(W.size(p) < 18);
   assert.ok(W.size(b) < 16);
-  assert.match(g.history[0].text, /Bogenschütze.*Gegenseite.*Miliz/);
+  assert.match(g.history.at(-1).text, /Bogenschütze.*Gegenseite.*Miliz/);
   assert.throws(() => play(g, { type: 'siege', key: b.home }), /bereits/);
 });
 
@@ -271,7 +271,7 @@ test('extreme forces have a real 5 percent upset chance in either direction', ()
     const played = structuredClone(g);
     play(played, { type: 'move', index }, () => draw);
     assert.equal(played.players[0].pos === index, shouldWin);
-    assert.equal(played.history[0].text.includes('Schicksalswende'), !shouldWin);
+    assert.equal(played.history.at(-1).text.includes('Schicksalswende'), !shouldWin);
   }
   p.army = [...other.army];
   p.race = other.race;

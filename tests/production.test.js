@@ -190,7 +190,7 @@ test('moving to any free resource field gives exactly two of the destination goo
     assert.equal(p.pos, dest.id);
     assert.deepEqual(p.bag, { ...before, [key]: before[key] + 2 });
     assert.deepEqual(p.gains.at(-1), { source: 'Bewegung · ' + W.terrain[key], items: { [key]: 2 } });
-    assert.match(g.history[0].text, /erreicht. \+2 /);
+    assert.match(g.history.at(-1).text, /erreicht. \+2 /);
   }
 });
 

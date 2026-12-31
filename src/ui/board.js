@@ -234,6 +234,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
           ${ranking(W.scores(view.game))}`
       }
       ${overviewButton}
+      ${win ? btn('history', icon('log') + 'Chronik') : ''}
     </section>`;
     window.scrollTo(0, 0);
   }

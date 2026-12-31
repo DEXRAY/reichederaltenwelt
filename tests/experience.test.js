@@ -32,12 +32,12 @@ test('a defeat teaches only heroes who lost troops, for attacker and defender', 
   const routed = duel([2, 0, 0, 0], [0, 0, 9, 0], [0, 0, 0.999]);
   routed.fight();
   assert.deepEqual([routed.a.xp, routed.b.xp], [1, 1]);
-  assert.match(routed.g.history[0].text, /Niederlage.*\+1 EP\./);
+  assert.match(routed.g.history.at(-1).text, /Niederlage.*\+1 EP\./);
 
   const alone = duel([0, 0, 0, 0], [0, 0, 9, 0], [0, 0, 0.999]);
   alone.fight();
   assert.deepEqual([alone.a.xp, alone.b.xp], [0, 1]);
-  assert.doesNotMatch(alone.g.history[0].text, /EP/);
+  assert.doesNotMatch(alone.g.history.at(-1).text, /EP/);
 
   const overrun = duel([0, 0, 9, 0], [2, 0, 0, 0], [0.999, 0, 0.999]);
   overrun.fight();

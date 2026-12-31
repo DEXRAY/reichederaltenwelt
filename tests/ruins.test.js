@@ -54,7 +54,7 @@ test('monster previews agree with combat, survivors retain names and Orc glory u
   Object.assign(c, { type: 'ruin', rank: 3, theme: 'bandits', roll: null });
   const f = W.forecast(g, p, W.encounter(c));
   play(g, { type: 'move', index }, high);
-  assert.ok(g.history[0].text.includes(f.attack.total + 60 + ' gegen ' + (f.defense.total + 60)));
+  assert.ok(g.history.at(-1).text.includes(f.attack.total + 60 + ' gegen ' + (f.defense.total + 60)));
   assert.ok(c.guards);
   pass(g);
   const loaded = W.restore(structuredClone(g));
@@ -146,8 +146,8 @@ test('the dragon survives every failed attack, even a reversed victory', () => {
     assert.equal(preview.defeat.theirs, 0);
     play(g, { type: 'move', index: c.id }, knights ? low : high);
     assert.deepEqual(W.encounter(c), site);
-    assert.match(g.history[0].text, /Gegenseite · keine/);
-    if (knights) assert.match(g.history[0].text, /Schicksalswende/);
+    assert.match(g.history.at(-1).text, /Gegenseite · keine/);
+    if (knights) assert.match(g.history.at(-1).text, /Schicksalswende/);
   }
 });
 
@@ -162,7 +162,7 @@ test('defeating the dragon leaves an empty, unproductive lair with no repeat enc
   assert.deepEqual(c, { ...before, cleared: true });
   assert.equal(W.encounter(c), null);
   assert.equal(p.honors.Drachenhort, 4);
-  assert.match(g.history[0].text, /Gegenseite · 1 × Drache/);
+  assert.match(g.history.at(-1).text, /Gegenseite · 1 × Drache/);
 });
 
 test('a surprise victory reports every surviving defender of the ruin as lost', () => {
@@ -175,8 +175,8 @@ test('a surprise victory reports every surviving defender of the ruin as lost', 
   const site = W.encounter(c);
   assert.equal(W.forecast(g, p, site).victory.theirs, 6);
   play(g, { type: 'move', index: c.id }, low);
-  assert.match(g.history[0].text, /Schicksalswende/);
-  assert.ok(g.history[0].text.includes('Gegenseite · ' + W.armyText(site.army, site)));
+  assert.match(g.history.at(-1).text, /Schicksalswende/);
+  assert.ok(g.history.at(-1).text.includes('Gegenseite · ' + W.armyText(site.army, site)));
   assert.equal(W.encounter(c), null);
 });
 
@@ -287,5 +287,5 @@ test('a barely capped ruin battle matches the preview over all 36 dice pairs', (
   play(g, { type: 'move', index }, () => draws.shift());
   assert.equal(c.type, 'ruin');
   assert.equal(W.size(W.encounter(c)), 1);
-  assert.match(g.history[0].text, /Schicksalswende/);
+  assert.match(g.history.at(-1).text, /Schicksalswende/);
 });

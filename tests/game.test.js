@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const W = require('../src/game/game.js');
-const { low, game, play } = require('./helpers.js');
+const { low, game, play, pass } = require('./helpers.js');
 
 test('two different actions per turn, then pass the seat, including at the round boundary', () => {
   for (let n = 1; n <= 6; n++) {
@@ -40,4 +40,28 @@ test('a saved turn remembers used actions and rejects mismatched or missing vers
     assert.throws(() => W.restore(old), /Spielversion/);
     assert.throws(() => play(old, { type: 'pass' }), /Spielversion/);
   }
+});
+
+test('the turn log keeps every round in order of execution', () => {
+  const g = game();
+  const [a] = g.players;
+  assert.match(g.history[0].text, /beginnt die Gründung/);
+  play(g, { type: 'research', key: 'war' });
+  a.army = [9, 0, 0, 0];
+  Object.assign(a.bag, { food: 0, gold: 9 });
+  pass(g);
+  pass(g);
+  const texts = g.history.slice(-5).map((h) => h.text);
+  [
+    /^Spieler 1 – .* erforscht/,
+    /^Spieler 1 – .*gepasst/,
+    /^Spieler 2 – .*gepasst/,
+    /durch Hunger/,
+    /^Produktion/,
+  ].forEach((expected, i) => assert.match(texts[i], expected));
+  while (g.round < 60) pass(g);
+  assert.ok(g.history.length > 100);
+  const rounds = g.history.map((h) => h.round);
+  assert.deepEqual([...new Set(rounds)], [...Array(60)].map((_, i) => i + 1));
+  assert.deepEqual(rounds, rounds.toSorted((x, y) => x - y));
 });

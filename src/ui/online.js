@@ -180,8 +180,11 @@ function createOnlineLobby(view, ui, lobby, render) {
     if (preserve && dialog.open && view.refreshDialog) {
       const area = dialog.querySelector('.contents');
       const { scrollTop, scrollLeft } = area;
+      // The turn log grows at its end. Keep following it there, otherwise hold the reading position.
+      const follow =
+        area.querySelector('.chronicle') && area.scrollHeight - area.clientHeight - scrollTop < 2;
       view.refreshDialog();
-      dialog.querySelector('.contents').scrollTo(scrollLeft, scrollTop);
+      if (!follow) dialog.querySelector('.contents').scrollTo(scrollLeft, scrollTop);
     }
     if (view.game.win) return;
     if (result?.error) {

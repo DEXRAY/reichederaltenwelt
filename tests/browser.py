@@ -309,7 +309,7 @@ def economy(page):
     recruited = state(page)["players"][0]
     assert recruited["army"][3] == 2
     assert [recruited["bag"][k] for k in ["gold", "red", "blue", "dark"]] == [3, 2, 2, 2]
-    assert any("2 × Nachtweber" in row["text"] for row in state(page)["history"][:2])
+    assert any("2 × Nachtweber" in row["text"] for row in state(page)["history"][-2:])
     load_state(page, original)
 
 
@@ -1093,6 +1093,48 @@ def dispatches(page):
     load_state(page, original)
 
 
+def chronicle(page):
+    original = state(page)
+    g = state(page)
+    g["players"][0]["name"] = "Alva & Co"
+    g["round"] = 40
+    g["history"] = [dict(round=r, text=f"Alva & Co – Zug {r}.{i}") for r in range(1, 41) for i in (1, 2, 3)]
+    load_state(page, g)
+    click(page, "history")
+    entries = page.locator(".chronicle li")
+    texts = [entry["text"] for entry in g["history"]]
+    assert entries.all_inner_texts() == texts
+    assert page.locator(".chronicle h3").count() == 40
+    # Opens at the latest entry, with the copy button always in reach.
+    contents = page.locator("dialog .contents")
+    assert contents.evaluate("el => el.scrollTop > 0 && el.scrollHeight - el.clientHeight - el.scrollTop < 2")
+    contents.evaluate("el => { el.scrollTop = 0; }")
+    box, button = contents.bounding_box(), page.locator("[data-do=copy-history]").bounding_box()
+    assert box["y"] < button["y"] and button["y"] + button["height"] <= box["y"] + box["height"] + 1
+    # Once through the clipboard API, once through the fallback for embedded views.
+    page.evaluate("""() => Object.defineProperty(navigator, 'clipboard',
+        { configurable: true, value: { writeText: async text => { window.copied = text; } } })""")
+    click(page, "copy-history")
+    page.wait_for_function("document.querySelector('.chronicle-copy').innerText.includes('Kopiert')")
+    copied = page.evaluate("window.copied")
+    assert copied.startswith("Reiche der Alten Welt · Version ") and "Chronik bis Runde 40" in copied
+    assert "- Alva & Co · " in copied
+    assert [line[2:] for line in copied.splitlines() if "– Zug" in line] == texts
+    click(page, "close")
+    click(page, "history")
+    page.evaluate("""() => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+        window.copied = '';
+        document.addEventListener('copy', () => { window.copied = document.activeElement.value; }, { once: true });
+    }""")
+    click(page, "copy-history")
+    page.wait_for_function("document.querySelector('.chronicle-copy').innerText.includes('Kopiert')")
+    assert page.evaluate("window.copied") == copied
+    assert page.locator(".chronicle-copy textarea").count() == 0
+    click(page, "close")
+    load_state(page, original)
+
+
 def dashboard(page):
     click(page, "close")
     click(page, "ready")
@@ -1102,6 +1144,7 @@ def dashboard(page):
     second["effects"]["thicket"] = dict(key="green", index=2, id="forest", caster=0, phase="active")
     load_state(page, g)
     dispatches(page)
+    chronicle(page)
     table = page.locator("#comparison-body")
     log = page.locator("#dispatch-body")
     comparison = page.locator("[data-do=fold][data-key=comparison]")

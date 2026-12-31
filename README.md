@@ -53,7 +53,7 @@ Der **Botenbericht** fasst zusammen, was dein Reich betrifft:
 - **Lage** zeigt, was gerade gilt: besetzte Hauptstädte, die Mehrheit der Hauptstädte, wirkende Zauber mit ihren Urhebern, die Moralstrafe, fehlenden Sold oder fehlende Nahrung sowie Heer und Unterhalt. Vorteile sind grün, Nachteile rot.
 - **Diese Runde** und **Letzte Runde** listen getrennt deine Angriffe und Zauber, Angriffe und Zauber gegen dich, Verluste durch Hunger und jede eroberte Hauptstadt. **Neu** markiert, was andere seit dem Ende deines letzten Zuges getan haben.
 
-Über **Details** öffnest du die Ertragsquellen sowie Kampfwerte und Verluste beider Seiten. In Runde 1 siehst du dort Startvorrat, Volksmana und die Erträge des zweiten Startdorfs getrennt. Die **Chronik** bleibt das Protokoll aller Reiche.
+Über **Details** öffnest du die Ertragsquellen sowie Kampfwerte und Verluste beider Seiten. In Runde 1 siehst du dort Startvorrat, Volksmana und die Erträge des zweiten Startdorfs getrennt. Die **Chronik** ist das Protokoll aller Reiche. Sie enthält jede Runde in der Reihenfolge der Züge, das Neueste steht unten. **Chronik kopieren** legt sie mit Spielversion, Völkern und Ruhm als Text in die Zwischenablage, zum Beispiel für Fragen an eine KI.
 
 Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Im Mehrspielermodus stehen die Herrschaftspunkte neben dem Ruhm. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
 

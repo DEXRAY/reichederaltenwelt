@@ -27,6 +27,7 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 | Computerspieler (`evaluation.js` bewertet Standorte, `strategy.js` plant, `computer.js` wählt) | `src/ai/` | `computer` |
 | Onlinespiel (`room.js` Host-Regeln, `network.js` Verbindung) | `src/multiplayer/` | `room`, `online.py` |
 | Botenbericht: `dispatch` in `rules.js` speichert Ereignisse, `src/ui/dispatch.js` zeigt sie | `src/game/`, `src/ui/` | `dispatch`, `browser.py` |
+| Chronik: `log` in `rules.js` speichert alle Züge in Reihenfolge, `src/ui/chronicle.js` zeigt und kopiert sie | `src/game/`, `src/ui/` | `game`, `browser.py` |
 | Ansichten, Zustand in `view`, Partie in `view.game` | `src/ui/app.js`, gemeinsame Elemente in `components.js`, Layout in `styles/` | `browser.py` |
 | Karte, Bau, Heldenziele, Dialoge, Spielerübersicht | `board.js`, `construction.js`, `hero.js`, `dialogs.js`, `dashboard.js` in `src/ui/` | `browser.py` |
 | Ladereihenfolge, Versionsangaben, Offline-Export | `index.html`, `scripts/release.js`, `scripts/export.js` | `release` |

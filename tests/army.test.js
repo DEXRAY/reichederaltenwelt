@@ -75,7 +75,7 @@ test('mixed recruitment pays the combined cost once and grants the Orc bonus onc
   assert.deepEqual(p.bag, { ...before.players[0].bag, food: 0, ore: 3, wood: 3, gold: 0, red: 1 });
   assert.equal(p.ap, 1);
   assert.deepEqual(p.used, ['recruit']);
-  assert.match(g.history[0].text, /2 × Miliz, 1 × Bogenschütze, 1 × Ritter, 1 × Glutschamane/);
+  assert.match(g.history.at(-1).text, /2 × Miliz, 1 × Bogenschütze, 1 × Ritter, 1 × Glutschamane/);
   assert.throws(() => play(g, cmd), /bereits/);
 });
 
@@ -138,7 +138,7 @@ test('each people recruits named mages with only its own mana, including in mixe
     p.bag[r.mana] = 1;
     play(g, cmd);
     assert.deepEqual(p.bag, { ...before.players[0].bag, [r.mana]: 0, gold: 0 });
-    assert.ok(g.history[0].text.includes(r.mage));
+    assert.ok(g.history.at(-1).text.includes(r.mage));
     assert.equal(p.army[3], 1);
   }
   assert.equal(names.size, 5);

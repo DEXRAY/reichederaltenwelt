@@ -67,6 +67,7 @@
   const { cell, battle, heroPanel } = createHeroPanel(view, ui);
   const { town, build, building, planRoad } = createConstruction(view, ui, setMode, battle);
   const { rules, victoryRule } = createHelp(view, ui);
+  const chronicle = createChronicle(view, ui);
   const { render, selectStart, overviewButton, openingFields } = createBoard(
     view,
     ui,
@@ -372,8 +373,10 @@
         );
         break;
       case 'history':
-        modal('Chronik', stack(view.game.history.map((h) => row('Runde ' + h.round, esc(h.text))).join('')));
-        view.refreshDialog = () => handle('history');
+        chronicle.show();
+        break;
+      case 'copy-history':
+        chronicle.copy();
         break;
       case 'dispatch':
         dispatchDetails();

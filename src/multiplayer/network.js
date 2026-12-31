@@ -296,7 +296,8 @@ const Online = (() => {
         }
         if (raw === 'pong') return;
         try {
-          const packet = parse(raw, this.host ? 8192 : 512000);
+          // Snapshots include the complete turn log and grow with every round.
+          const packet = parse(raw, this.host ? 8192 : 4000000);
           if (this.host) this.receiveHost(conn, packet);
           else this.receiveGuest(conn, packet);
         } catch (error) {

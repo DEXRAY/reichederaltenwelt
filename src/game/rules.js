@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.36';
+  const version = '1.37';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
   const dominionGain = 2;
@@ -140,9 +140,9 @@ const GameRules = (() => {
 
   const price = (p, branch) => ({ gold: 2 + p.tech[branch], ore: p.tech[branch] });
 
+  // The turn log keeps the whole game in order of execution.
   function log(g, text) {
-    g.history.unshift({ round: g.round, text });
-    g.history.length = Math.min(100, g.history.length);
+    g.history.push({ round: g.round, text });
   }
 
   // Structured events for the realm report. The counter lets each seat mark what it has already seen.
