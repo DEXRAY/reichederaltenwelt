@@ -2,10 +2,11 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.38';
+  const version = '1.39';
   const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   const target = 24;
-  const dominionGain = 2;
+  // With up to three realms a single conquest already is a majority, so it counts less.
+  const dominionGain = (seats) => (seats <= 3 ? 1 : 2);
 
   const goods = { wood: 'Holz', stone: 'Stein', food: 'Nahrung', ore: 'Erz', gold: 'Gold' };
   const schools = { red: 'Feuer', green: 'Natur', blue: 'Arkan', white: 'Licht', dark: 'Schatten' };
@@ -67,7 +68,8 @@ const GameRules = (() => {
       role: 'Schattenweberin',
       mana: 'dark',
       power: 0,
-      bonus: 'Schattenzauber kosten 1 Mana weniger, mindestens 1. +1 Ruhm je Stufe des höchsten Magierturms.',
+      bonus:
+        'Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm je Stufe des höchsten Magierturms.',
     },
   ];
   const startingStock = {

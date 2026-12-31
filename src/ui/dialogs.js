@@ -109,7 +109,7 @@ function createDialogs(view, ui, submit) {
         !available && limit
           ? '<span class="short">Zu wenig Vorräte</span>'
           : limit
-            ? `<span class="gold">Max. ${limit} · +1 je ${unit.training === 'tower' ? 'Magierturm ab Stufe II' : W.buildings[unit.training].name}</span>`
+            ? `<span class="gold">Max. ${limit} · +${unit.batch || 1} je ${unit.training === 'tower' ? 'Magierturm ab Stufe II' : W.buildings[unit.training].name}</span>`
             : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
       const label = index === 3 ? W.unitName(p, index) + ' (Kampfmagier)' : unit.name;
       const traits = [];
@@ -177,7 +177,7 @@ function createDialogs(view, ui, submit) {
           .join('');
         return row(
           label + ' · ' + n + '/3',
-          path + (n < 3 ? cost(W.price(p, key)) : 'Abgeschlossen · +3 ' + terms.Ruhm),
+          path + (n < 3 ? cost(W.price(p, key)) : `Abgeschlossen · +${W.worth('Forschung')} ` + terms.Ruhm),
           command({ type: 'research', key }, 'Forschen', n === 3 || !W.enough(p, W.price(p, key)), ''),
         );
       })
@@ -244,7 +244,9 @@ function createDialogs(view, ui, submit) {
         (tower < 3
           ? muted(
               symbols(
-                'Turm I im Gebäudemenü bauen. In der Siedlungsverwaltung ausbauen. Stufe II benötigt eine Stadt und zwei eigene Siedlungen, III eine Metropole und drei. Der erste Turm III bringt 2 Ruhm.',
+                'Turm I im Gebäudemenü bauen. In der Siedlungsverwaltung ausbauen. Stufe II benötigt eine Stadt und zwei eigene Siedlungen, III eine Metropole und drei. Schattenelfen genügt je eine Siedlungsstufe weniger. Der erste Turm III bringt ' +
+                  W.worth('Magierturm III') +
+                  ' Ruhm.',
               ),
             ) + btn('build', 'Zu den Siedlungen', '', '', used('build'))
           : ''),

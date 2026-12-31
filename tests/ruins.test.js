@@ -54,7 +54,9 @@ test('monster previews agree with combat, survivors retain names and Orc glory u
   Object.assign(c, { type: 'ruin', rank: 3, theme: 'bandits', roll: null });
   const f = W.forecast(g, p, W.encounter(c));
   play(g, { type: 'move', index }, high);
-  assert.ok(g.history.at(-1).text.includes(f.attack.total + 60 + ' gegen ' + (f.defense.total + 60)));
+  assert.ok(
+    g.history.at(-1).text.includes(f.attack.total + 6 * f.pip + ' gegen ' + (f.defense.total + 6 * f.pip)),
+  );
   assert.ok(c.guards);
   pass(g);
   const loaded = W.restore(structuredClone(g));
@@ -116,7 +118,7 @@ test('clearing every rank converts the tile in place and pays adjacent villages 
       assert.ok(!W.productiveFields(g, p).has(index));
       const draws = [0.9, 0, 0.9, 0.65, i ? 0.9 : 0];
       play(g, { type: 'move', index }, () => draws.shift());
-      assert.equal(p.honors[W.expeditions[rank].name], rank <= 2 ? 1 : 2);
+      assert.equal(p.honors[W.expeditions[rank].name], [1, 1, 2, 3][rank - 1]);
       assert.equal(c.type, 'ore');
       assert.equal(c.roll, roll);
       assert.equal(W.encounter(c), null);
@@ -161,7 +163,7 @@ test('defeating the dragon leaves an empty, unproductive lair with no repeat enc
   play(g, { type: 'move', index: c.id }, high);
   assert.deepEqual(c, { ...before, cleared: true });
   assert.equal(W.encounter(c), null);
-  assert.equal(p.honors.Drachenhort, 4);
+  assert.equal(p.honors.Drachenhort, 5);
   assert.match(g.history.at(-1).text, /Gegenseite · 1 × Drache/);
 });
 
@@ -245,9 +247,9 @@ test('ruins progress from militia to archers to knights and a single mage', () =
   p.army = [0, 0, 1, 0];
   for (const [rank, army, total] of [
     [1, [3, 0, 0, 0], 42],
-    [2, [6, 2, 0, 0], 152],
-    [3, [3, 6, 1, 0], 304],
-    [4, [2, 2, 5, 1], 428],
+    [2, [6, 2, 0, 0], 142],
+    [3, [3, 6, 1, 0], 274],
+    [4, [2, 2, 5, 1], 418],
   ]) {
     const site = W.encounter({ type: 'ruin', rank });
     assert.deepEqual(site.army, army);
@@ -257,8 +259,8 @@ test('ruins progress from militia to archers to knights and a single mage', () =
   const site = W.encounter({ type: 'ruin', rank: 2 });
   p.army = [8, 0, 0, 0];
   const militia = W.forecast(g, p, site);
-  assert.equal(militia.defense.total, 178);
-  assert.equal(militia.chance, 3 / 36);
+  assert.equal(militia.defense.total, 168);
+  assert.equal(militia.chance, 6 / 36);
   p.army = [0, 0, 2, 0];
   assert.equal(W.forecast(g, p, site).chance, 0.95);
 });
@@ -288,4 +290,26 @@ test('a barely capped ruin battle matches the preview over all 36 dice pairs', (
   assert.equal(c.type, 'ruin');
   assert.equal(W.size(W.encounter(c)), 1);
   assert.match(g.history.at(-1).text, /Schicksalswende/);
+});
+
+test('a garrison recovers one guard per round without an attack and stays weakened while under attack', () => {
+  const g = game(1),
+    [p] = g.players;
+  const index = g.cells[p.pos].near[0];
+  const c = g.cells[index];
+  Object.assign(c, { type: 'ruin', rank: 2, roll: null, theme: 'undead' });
+  p.army = [0, 0, 0, 0];
+  const attack = () => {
+    play(g, { type: 'move', index }, high);
+    pass(g);
+  };
+  attack();
+  assert.deepEqual(c.guards, [5, 2, 0, 0]);
+  attack();
+  assert.deepEqual(c.guards, [4, 2, 0, 0]);
+  pass(g);
+  assert.deepEqual(c.guards, [5, 2, 0, 0]);
+  pass(g);
+  for (const key of ['guards', 'assault']) assert.ok(!(key in c));
+  assert.deepEqual(W.encounter(c).army, [6, 2, 0, 0]);
 });

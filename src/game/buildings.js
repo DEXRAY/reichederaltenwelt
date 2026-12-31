@@ -6,7 +6,7 @@ const GameBuildings = (() => {
 
   const towerCosts = [
     { stone: 2, wood: 2, gold: 1 },
-    { stone: 4, ore: 2, gold: 3 },
+    { stone: 4, ore: 1, gold: 2 },
     { stone: 4, ore: 4, gold: 4 },
   ];
 
@@ -16,7 +16,7 @@ const GameBuildings = (() => {
       name: 'Kaserne',
       cost: { wood: 2, ore: 1, food: 1 },
       detail:
-        'Mit Kaserne erhältst du jede dritte Runde 1 Miliz, solange das Heer weniger als 5 Einheiten hat. Erhöht das Limit für Milizen um 1.',
+        'Mit Kaserne erhältst du in geraden Runden 1 Miliz, solange das Heer weniger als 5 Einheiten hat. Erhöht das Limit für Milizen um 1.',
     },
     range: {
       name: 'Schießplatz',
@@ -29,17 +29,18 @@ const GameBuildings = (() => {
       requires: ['barracks', 'forge'],
       cost: { wood: 2, food: 3, gold: 1 },
       detail:
-        'Mit zwei Siedlungen, darunter einer Stadt, Kaserne und Schmiede kannst du 1 Ritter je Stall anwerben.',
+        'Mit zwei Siedlungen, darunter einer Stadt, Kaserne und Schmiede kannst du 2 Ritter je Stall anwerben.',
     },
     tower: {
       name: 'Magierturm',
       cost: towerCosts[0],
       resource: 'mana',
-      detail: 'Schaltet Zauber frei. Ab Turmstufe II mit Kaserne auch Kampfmagier.',
+      detail:
+        'Beim Bau sofort 1 Volksmana. Schaltet Zauber frei. Ab Turmstufe II mit Kaserne auch Kampfmagier.',
     },
     market: { name: 'Marktplatz', cost: { wood: 1, stone: 1, gold: 1 } },
-    mill: { name: 'Sägewerk', cost: { wood: 3, stone: 1 }, resource: 'wood' },
-    quarry: { name: 'Steinbruch', cost: { wood: 2, food: 2 }, resource: 'stone' },
+    mill: { name: 'Sägewerk', cost: { wood: 3, stone: 1 }, resource: 'wood', urban: true },
+    quarry: { name: 'Steinbruch', cost: { wood: 2, food: 2 }, resource: 'stone', urban: true },
     farm: { name: 'Bauernhof', cost: { wood: 2, stone: 1 }, resource: 'food' },
     forge: {
       name: 'Schmiede',
@@ -47,7 +48,7 @@ const GameBuildings = (() => {
       resource: 'ore',
       detail: 'Voraussetzung für Ritter.',
     },
-    mint: { name: 'Münzprägerei', cost: { stone: 3, ore: 2 }, resource: 'gold' },
+    mint: { name: 'Münzprägerei', cost: { stone: 3, ore: 2 }, resource: 'gold', urban: true },
     wall: {
       name: 'Stadtmauer',
       cost: { stone: 4 },
@@ -79,7 +80,9 @@ const GameBuildings = (() => {
     const level = towerLevel(town) + 1;
     if (level === 1 || level > towerCosts.length) return null;
     const missing = [];
-    if (town.level < level) missing.push(tier[level]);
+    // Shadow elves raise every tower one settlement tier earlier.
+    const required = level - Number(p.race === 4);
+    if (town.level < required) missing.push(tier[required]);
     if (towns(g, p).length < level) missing.push(level + ' eigene Siedlungen');
     return { level, cost: towerCosts[level - 1], missing };
   }
@@ -104,6 +107,9 @@ const GameBuildings = (() => {
     }
     return '';
   }
+  // Most buildings deliver in even rounds. Higher towers and some city workshops never pause.
+  const steady = (town, id) =>
+    id === 'tower' ? towerLevel(town) >= 2 : !!buildings[id].urban && town.level >= 2;
   function buildingIncome(g, p, round, onYield) {
     const income = {};
     for (const key of towns(g, p)) {
@@ -111,9 +117,7 @@ const GameBuildings = (() => {
       for (const id of new Set(t.build)) {
         const resource = product(buildings[id], p);
         if (!resource) continue;
-        if (id === 'tower') {
-          if (round % 2 && towerLevel(t) < 2) continue;
-        } else if (round % 2 || !buildingSite(g, key, id)) continue;
+        if (!buildingSite(g, key, id) || (round % 2 && !steady(t, id))) continue;
         onYield?.(buildings[id].name, resource);
         income[resource] = (income[resource] || 0) + 1;
       }

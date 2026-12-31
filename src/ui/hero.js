@@ -151,7 +151,7 @@ function createHeroPanel(view, ui) {
   function battle(p, other, key, siteId) {
     const npc = siteId !== undefined;
     const prediction = W.forecast(view.game, p, other, key);
-    const { attack, defense } = prediction;
+    const { attack, defense, pip } = prediction;
     const cmd = key ? { type: 'siege', key } : { type: 'move', index: npc ? siteId : other.pos };
     return (
       battlePreview(prediction) +
@@ -177,11 +177,11 @@ function createHeroPanel(view, ui) {
           formationInfo(npc ? other.kind : name(other), { ...other, army: defense.army }, defense),
       ) +
       muted(
-        'Beide Seiten addieren 10 × W6. Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Die schwächsten Einheiten fallen zuerst.' +
+        `Beide Seiten addieren ${pip} × W6. Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Die schwächsten Einheiten fallen zuerst.` +
           (npc
             ? other.rank === 'dragon'
               ? ' Der Drache fällt nur bei deinem Sieg.'
-              : ' Bei deinem Sieg fällt die gesamte Besatzung.'
+              : ' Bei deinem Sieg fällt die gesamte Besatzung. Nach jeder Runde ohne Angriff kehrt 1 gefallener Wächter zurück.'
             : key
               ? ' Bei Sieg übernimmst du die Hauptstadt.'
               : ' Bei Sieg bekommst du 2 Gold und besetzt das Feld.'),

@@ -52,7 +52,7 @@ function createConstruction(view, ui, setMode, battle) {
       ? command({ type: 'upgrade', key }, 'Ausbauen', !!reason || !W.enough(p, price), '')
       : '';
     return `<div class="construction">
-      ${price ? `<small class="upgrade-info"><span>Ausbau zu ${terms[W.tier[next]]} · +${extra} ${extra === 1 ? 'Bauplatz' : 'Bauplätze'} · ${W.fieldYield[next]} je Feldtreffer · +1 ${terms.Ruhm}</span><span>${cost(price)}</span></small>` : ''}
+      ${price ? `<small class="upgrade-info"><span>Ausbau zu ${terms[W.tier[next]]} · +${extra} ${extra === 1 ? 'Bauplatz' : 'Bauplätze'} · ${W.fieldYield[next]} je Feldtreffer · +${W.worth(W.tier[next]) - W.worth(W.tier[t.level])} ${terms.Ruhm}</span><span>${cost(price)}</span></small>` : ''}
       ${reason ? `<small class="short">${reason}</small>` : ''}
       <div class="build-actions">${upgrade}${btn('building', 'Gebäude', key, '', used('build'))}</div>
     </div>`;
@@ -139,7 +139,9 @@ function createConstruction(view, ui, setMode, battle) {
     return plan
       ? row(
           towerName(plan.level) +
-            (plan.level === 3 && W.maxTower(view.game, p) < 3 ? ' · +2 ' + terms.Ruhm : ' · Ausbau'),
+            (plan.level === 3 && W.maxTower(view.game, p) < 3
+              ? ` · +${W.worth('Magierturm III')} ` + terms.Ruhm
+              : ' · Ausbau'),
           cost(plan.cost) +
             (plan.missing.length
               ? '<br>Benötigt · ' + plan.missing.join(', ')
@@ -208,7 +210,8 @@ function createConstruction(view, ui, setMode, battle) {
           return '';
         }
         const frequency =
-          id === 'tower' ? 'in geraden Runden, ab Turmstufe II jede Runde' : 'in geraden Runden';
+          'in geraden Runden' +
+          (id === 'tower' ? ', ab Turmstufe II jede Runde' : building.urban ? ', ab Stadt jede Runde' : '');
         const yieldText = product ? `+1 ${resourceIcon(product)} ${frequency}. ` : '';
         return row(
           name +

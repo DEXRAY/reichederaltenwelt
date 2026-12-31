@@ -33,10 +33,17 @@ test('25 spells, seven pairs of variants and 13 unlocks use actual costs and one
   const catalogue = Object.values(W.spells).flat();
   assert.equal(catalogue.length, 25);
   assert.equal(catalogue.filter((s) => s[4]).length, 7);
+  const costs = {
+    white: [2, 4, 5, 7, 9],
+    blue: [2, 4, 5, 5, 9],
+    dark: [2, 4, 5, 8, 9],
+    red: [2, 4, 4, 7, 9],
+    green: [2, 4, 5, 7, 9],
+  };
   for (const key of W.manaCircle) {
     assert.deepEqual(
       W.spells[key].map((s) => s[1]),
-      [2, 4, 5, 7, 9],
+      costs[key],
     );
     assert.deepEqual(W.requiredTower[key], [0, 1, 1, 2, 3]);
     const { p: hero } = realm(key);
@@ -100,11 +107,13 @@ test('reject invalid choices and targets before any cost or random draw', () => 
 });
 
 test('tower levels require local upgrades and expansion, reuse one slot and unlock a peaceful win', () => {
-  const g = game(1, 9);
+  const g = game(1, 11);
   const p = g.players[0],
     t = g.vertices[p.home].town;
   const tower = { type: 'tower', key: p.home };
+  const mana = p.bag.white;
   play(g, { type: 'building', item: 'tower', key: p.home });
+  assert.equal(p.bag.white, mana + 1);
   assert.throws(() => play(g, tower), /bereits/);
   pass(g);
   assert.throws(() => play(g, tower), /Stadt/);
@@ -114,7 +123,7 @@ test('tower levels require local upgrades and expansion, reuse one slot and unlo
   Object.assign(p.bag, { stone: 8, ore: 6, gold: 8 });
   play(g, tower);
   assert.equal(t.tower, 2);
-  assert.equal(p.bag.gold, 5);
+  assert.deepEqual([p.bag.ore, p.bag.gold], [5, 6]);
   pass(g);
   assert.throws(() => play(g, tower), /Metropole/);
   t.level = 3;
@@ -124,8 +133,8 @@ test('tower levels require local upgrades and expansion, reuse one slot and unlo
   play(g, tower);
   assert.equal(t.build.length, 4);
   assert.equal(W.maxTower(g, p), 3);
-  assert.equal(W.scores(g)[0].parts['Magierturm III'], 2);
-  assert.equal(p.bag.gold, 0);
+  assert.equal(W.scores(g)[0].parts['Magierturm III'], 3);
+  assert.equal(p.bag.gold, 1);
   pass(g);
   assert.throws(() => play(g, tower), /voll/);
   for (let r = g.round; !g.win && r <= 10; r++) {
@@ -215,11 +224,11 @@ test('supply spells deliver once after production, including across saved rounds
   for (const index of [1, 4]) {
     const { g, p } = realm('green');
     play(g, spell('green', index));
-    assert.deepEqual(p.army, [2, 1, 0, 0]);
-    pass(g);
-    assert.deepEqual(p.army, index === 1 ? [2, 2, 0, 0] : [4, 1, 0, 0]);
-    pass(g);
-    assert.deepEqual(p.army, index === 1 ? [2, 2, 0, 0] : [4, 1, 1, 0]);
+    assert.deepEqual(p.army, index === 1 ? [2, 1, 0, 0] : [4, 1, 0, 0]);
+    for (let i = 0; i < 2; i++) {
+      pass(g);
+      assert.deepEqual(p.army, index === 1 ? [2, 2, 0, 0] : [4, 1, 1, 0]);
+    }
     assert.deepEqual(p.effects, {});
   }
 });
@@ -299,7 +308,7 @@ test('ore conversion leaves trade available and a rival keeps the entire current
   invalid(g, spell('blue', 0), /Erz/);
   p.bag.ore = 1;
   play(g, spell('blue', 0));
-  assert.equal(p.bag.gold, 10);
+  assert.equal(p.bag.gold, 11);
   assert.equal(p.bag.ore, 0);
   assert.ok(!W.actionUsed(p, 'trade'));
   pass(g);
@@ -366,12 +375,9 @@ test('only casting consumes randomness and the result is known before choosing a
     assert.equal(p.ap, 2);
     play(g, spell('red', 2));
   }
-  for (const roll of [low, high]) {
-    const { g, p } = realm('red');
-    play(g, spell('red', 1), roll);
-    assert.equal(p.bag.stone, 5);
-    assert.equal(p.bag.ore, roll === low ? 4 : 3);
-  }
+  const { g, p } = realm('red');
+  play(g, spell('red', 1), () => assert.fail('Unexpected random draw'));
+  assert.deepEqual([p.bag.stone, p.bag.ore], [5, 4]);
 });
 
 test('a siege preserves leap and any actual move consumes it even on defeat', () => {
@@ -391,7 +397,7 @@ test('a siege preserves leap and any actual move consumes it even on defeat', ()
   const cmd = target(g, 'dragon');
   const site = W.encounter(g.cells[cmd.index]);
   const forecast = W.forecast(g, p, site);
-  assert.equal(new Map(forecast.attack.parts).get('Flammensprung'), 30);
+  assert.equal(new Map(forecast.attack.parts).get('Flammensprung'), 40);
   play(g, cmd, high);
   assert.equal(g.dispatches.at(-1).won, false);
   assert.equal(W.speed(p), 2);
@@ -463,22 +469,22 @@ test('arrows, shields, unit bonuses and losses match the forecast in a field bat
   const other = g.players[1];
   const cmd = target(g, 'food');
   other.pos = cmd.index;
-  other.army = [1, 2, 0, 0];
+  other.army = [1, 3, 0, 0];
   other.effects.shield = { key: 'white', index: 1, id: 'grace', caster: 1, points: 1 };
   other.effects.ready = { key: 'white', index: 2, id: 'unity', caster: 1 };
   p.army = [3, 0, 3, 0];
   play(g, spell('red', 2));
   const before = structuredClone(g);
-  const { attack, defense } = W.forecast(g, p, other);
+  const { attack, defense, pip } = W.forecast(g, p, other);
   assert.deepEqual(g, before);
   assert.deepEqual(defense.army, [1, 1, 0, 0]);
-  assert.deepEqual(defense.arrows.lost, [0, 1, 0, 0]);
+  assert.deepEqual(defense.arrows.lost, [0, 2, 0, 0]);
   assert.equal(new Map(defense.parts).get('Banner der Eintracht'), 40);
   play(g, cmd, high);
   const event = g.dispatches.at(-1);
-  assert.deepEqual(event.power, [attack.total + 60, defense.total + 60]);
+  assert.deepEqual(event.power, [attack.total + 6 * pip, defense.total + 6 * pip]);
   assert.equal(p.lastBattle.theirs, event.losses[1]);
-  assert.deepEqual(other.lastBattle.ours, [1 - other.army[0], 2 - other.army[1], 0, 0]);
+  assert.deepEqual(other.lastBattle.ours, [1 - other.army[0], 3 - other.army[1], 0, 0]);
   assert.ok(!other.effects.shield && !other.effects.ready);
   assert.ok(!p.effects.ready);
   assert.equal(other.lastBattle.until, g.round);

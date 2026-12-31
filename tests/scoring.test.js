@@ -19,9 +19,8 @@ test('a lone hero can besiege in round one, and a majority earns points until th
   pass(g);
   pass(g);
   assert.equal(g.win, null);
-  assert.equal(p.dominion, 2);
-  pass(g);
-  pass(g);
+  assert.equal(p.dominion, 1);
+  for (let i = 0; i < 6; i++) pass(g);
   assert.equal(p.dominion, 4);
   assert.equal(g.win.reason, 'Militärsieg');
   assert.equal(g.win.id, 0);
@@ -47,7 +46,7 @@ test('liberation immediately cancels dominion, even before the next scoring', ()
   g.vertices[other.home].town.control = p.id;
   pass(g);
   pass(g);
-  assert.equal(p.dominion, 2);
+  assert.equal(p.dominion, 1);
   pass(g);
   other.army[2] = 4;
   play(g, { type: 'siege', key: other.home }, high);
@@ -80,7 +79,7 @@ test('optional solo rankings match an unchanged opponent and count towards victo
     assert.equal(W.scores(g)[0].parts['Längste Straße'], 0);
     for (let i = 1; i < 4; i++) g.roads[W.roads(g, p)[0]].owner = p.id;
     assert.equal(W.scores(g)[0].parts['Längste Straße'], 2);
-    p.xp = 6;
+    p.xp = 10;
     assert.equal(W.scores(g)[0].parts['Erfahrenster Held'], 2);
     p.army = [8, 0, 0, 0];
     p.bag.food = 6;
@@ -167,8 +166,8 @@ test('each people earns up to three points for its own path', () => {
   Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 3 });
   const scores = W.scores(g);
   for (const p of g.players) assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], 3);
-  assert.equal(scores[2].total, 13);
-  assert.equal(scores[4].total, 8);
+  assert.equal(scores[2].total, 10);
+  assert.equal(scores[4].total, 10);
   orc.honors['Ruine IV'] = 2;
   assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
   delete orc.honors['Ruine I'];
@@ -181,7 +180,7 @@ test('every glory source lists how often it occurred and its combined points', (
   settlement(g, p, 2);
   settlement(g, p, 2);
   p.tech = { war: 3, economy: 3, magic: 2 };
-  p.honors = { 'Ruine I': 3, 'Ruine III': 4, Drachenhort: 4, Drachenbanner: 2 };
+  p.honors = { 'Ruine I': 3, 'Ruine III': 4, Drachenhort: 5, Drachenbanner: 2 };
   const { counts, parts, total } = W.scores(g)[0];
   const listed = Object.keys(parts)
     .filter((source) => parts[source])
@@ -189,12 +188,20 @@ test('every glory source lists how often it occurred and its combined points', (
   assert.deepEqual(listed, [
     ['Dorf', 1, 1],
     ['Stadt', 2, 4],
-    ['Forschung', 2, 6],
+    ['Forschung', 2, 4],
     ['Ruine I', 3, 3],
     ['Ruine III', 2, 4],
-    ['Drachenhort', 1, 4],
+    ['Drachenhort', 1, 5],
     ['Drachenbanner', 2, 2],
     ['Volksbonus Menschen', 1, 1],
   ]);
-  assert.equal(total, 25);
+  assert.equal(total, 24);
+});
+
+test('one conquest is a majority for up to three realms and earns half the dominion of larger games', () => {
+  assert.deepEqual([2, 3, 4, 5, 6].map(W.dominionGain), [1, 1, 2, 2, 2]);
+  const g = game(3);
+  g.vertices[g.players[1].home].town.control = 0;
+  for (let i = 0; i < 3; i++) pass(g);
+  assert.equal(g.players[0].dominion, 1);
 });

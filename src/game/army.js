@@ -24,6 +24,7 @@ const GameArmy = (() => {
       beats: [0, 1],
       counter: 30,
       training: 'stable',
+      batch: 2,
       requires: ['barracks', 'forge'],
       city: true,
     },
@@ -31,11 +32,12 @@ const GameArmy = (() => {
       name: 'Kampfmagier',
       cost: { gold: 2, mana: 1 },
       training: 'tower',
+      batch: 2,
       requires: ['barracks'],
       city: true,
     },
   ].map((u) => ({ ...u, strength: Object.entries(u.cost).reduce((n, [k, q]) => n + value[k] * q, 0) }));
-  const archerDefense = 10;
+  const archerDefense = 5;
   const mageSiege = 20;
 
   // Only the dragon uses the last slot. It cannot be recruited or countered as a regular unit.
@@ -65,7 +67,7 @@ const GameArmy = (() => {
           ? owned.filter((k) => towerLevel(g.vertices[k].town) >= 2).length
           : counts[unit.training];
       if (unit.training === 'tower' && !trained) missing.push('Magierturm II');
-      const limit = missing.length ? 0 : (unit.base || 0) + trained;
+      const limit = missing.length ? 0 : (unit.base || 0) + (unit.batch || 1) * trained;
       return { limit, missing };
     });
   }

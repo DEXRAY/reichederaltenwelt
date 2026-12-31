@@ -197,7 +197,7 @@ def turns(page):
     assert "+13 gegen je 1 Miliz" in page.locator("dialog").inner_text()
     assert " %" not in page.locator("dialog").inner_text()
     assert "Speerträger" not in page.locator("dialog").inner_text()
-    assert "+10 bei Verteidigung" in page.locator("dialog").inner_text()
+    assert "+5 bei Verteidigung" in page.locator("dialog").inner_text()
     assert "+30 gegen je 1 Miliz oder Bogenschützen" in page.locator("dialog").inner_text()
     assert page.locator(".recruitment select:disabled").count() == 3
     assert "grayscale" in page.locator(".recruitment select:disabled").first.evaluate("s=>getComputedStyle(s.closest('.row')).filter")
@@ -694,7 +694,7 @@ def ruins(page):
     def power(label):
         return page.locator(".power-table tr").filter(
             has=page.get_by_role("rowheader", name=label, exact=True)).locator("td").all_text_contents()
-    assert power("Bogenschützen in Verteidigung") == ["–", "+20"]
+    assert power("Bogenschützen in Verteidigung") == ["–", "+10"]
     assert power("Held")[1] == "–"
     assert "Nekromant (Kampfmagier)" in page.locator("dialog").inner_text()
     assert "Todesritter (Ritter)" in page.locator("dialog").inner_text()
@@ -976,7 +976,7 @@ def overview(page):
             g["cells"][k].update(type=["wood","food","stone"][i],roll=5+i,rank=None)
     first, second = g["players"][:2]
     first["name"] = "Alva <I>"
-    first["xp"] = 6
+    first["xp"] = 10
     first["effects"].update(ready=dict(key="red", index=0, id="spark", caster=0, bonus=20),
                             shield=dict(key="white", index=1, id="grace", caster=0, points=2),
                             thicket=dict(key="green", index=2, id="forest", caster=1, phase="active"))
@@ -996,10 +996,10 @@ def overview(page):
 
     assert table.locator("tbody tr").count() == 6
     assert "Alva <I>" in table.locator("tbody .current th").inner_text()
-    assert values("Ruhmpunkte")[:2] == ["4", "3"]
+    assert values("Ruhmpunkte")[:2] == ["4", "4"]
     assert values("Herrschaftspunkte") == ["0"] * 6
-    assert values("Heldenstufe")[:2] == ["3", "1"]
-    assert values("Armeestärke")[:2] == ["68", "38"]
+    assert values("Heldenstufe")[:2] == ["5", "1"]
+    assert values("Armeestärke")[:2] == ["88", "38"]
     assert values("Gebäude")[:2] == ["2", "0"]
     assert values("Höchste Turmstufe")[:2] == ["1", "–"]
     assert values("Straßen")[:2] == ["1", "0"]
@@ -1016,7 +1016,7 @@ def overview(page):
     assert state(page) == g
     click(page, "close")
     click(page, "scores")
-    assert glory_sources(page)[:2] == [["1 × Stadt +2", "1 × Erfahrenster Held +2"], ["1 × Metropole +3"]]
+    assert glory_sources(page)[:2] == [["1 × Stadt +2", "1 × Erfahrenster Held +2"], ["1 × Metropole +4"]]
     assert "Alva <I>" in page.locator(".standing.current h3").inner_text()
     click(page, "close")
     click(page, "pass")
@@ -1070,7 +1070,7 @@ def dispatches(page):
     load_state(page, g)
     body = page.locator("#dispatch-body")
     conditions = body.locator(".conditions").inner_text()
-    assert "6/7 EP" in page.locator(".profile").inner_text()
+    assert "10/14 EP" in page.locator(".profile").inner_text()
     assert "Deine Hauptstadt ist besetzt von Boran" in conditions
     assert "Du hältst die Hauptstadt von Cira <I>" in conditions
     assert "Wandelwald · von Cira <I>" in body.locator(".conditions .bad", has_text="Wandelwald").inner_text()

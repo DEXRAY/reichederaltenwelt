@@ -23,17 +23,17 @@ const GameMagic = (() => {
         'spark',
         ['safe', 'risk'],
       ],
-      ['Lavastrom', 4, '+2 Stein und +1 Erz. 50 % Chance auf 1 weiteres Erz.', 'lava'],
+      ['Lavastrom', 4, '+2 Stein und +2 Erz.', 'lava'],
       [
         'Brandpfeile',
-        5,
-        'Vor deinem nächsten passenden Angriff fallen bis zu 2 Milizen oder Bogenschützen. In Ruinen fliehen sie nur für diesen Kampf. Ein Wächter bleibt.',
+        4,
+        'Vor deinem nächsten passenden Angriff fallen bis zu 3 Milizen oder Bogenschützen. In Ruinen fliehen sie nur für diesen Kampf. Ein Wächter bleibt.',
         'arrows',
       ],
       [
         'Flammensprung',
         7,
-        '+4 Bewegung beim nächsten Marsch. Greifst du dabei an, erhältst du +30 Kampfkraft.',
+        '+4 Bewegung beim nächsten Marsch. Greifst du dabei an, erhältst du +40 Kampfkraft.',
         'leap',
       ],
       [
@@ -73,12 +73,12 @@ const GameMagic = (() => {
       [
         'Wilde Jagd',
         9,
-        '1 Bogenschütze jetzt, 2 Milizen im nächsten Zug und 1 Ritter im übernächsten Zug.',
+        '1 Bogenschütze und 2 Milizen jetzt, 1 Ritter zu Beginn deines nächsten Zugs.',
         'hunt',
       ],
     ],
     blue: [
-      ['Goldgriff', 2, 'Verwandle 1 Erz in 2 Gold. Dein Handel bleibt verfügbar.', 'gold'],
+      ['Goldgriff', 2, 'Verwandle 1 Erz in 3 Gold. Dein Handel bleibt verfügbar.', 'gold'],
       [
         'Spiegelwall',
         4,
@@ -93,7 +93,7 @@ const GameMagic = (() => {
       ],
       [
         'Spiegelschmiede',
-        7,
+        5,
         'Kopiere den stärksten Typ im Heer. Du erhältst 1 Ritter, 1 Kampfmagier, 2 Bogenschützen oder 4 Milizen.',
         'copy',
       ],
@@ -116,7 +116,7 @@ const GameMagic = (() => {
       [
         'Banner der Eintracht',
         5,
-        'Im nächsten Kampf +20 Kampfkraft je eigener Truppenart, höchstens +80. Auch bei Verteidigung.',
+        'Im nächsten Kampf +20 Kampfkraft je eigener Truppenart, höchstens +60. Auch bei Verteidigung.',
         'unity',
       ],
       [
@@ -150,7 +150,7 @@ const GameMagic = (() => {
       ],
       [
         'Seelenraub',
-        7,
+        8,
         'Übertrage im nächsten Angriff bis zu 40 gegnerische Kampfkraft für diesen Kampf auf deinen Helden.',
         'drain',
       ],
@@ -284,7 +284,7 @@ const GameMagic = (() => {
         break;
       case 'lava':
         items.stone = 2;
-        items.ore = 1;
+        items.ore = 2;
         break;
       case 'seed':
         items[variant] = 1;
@@ -294,7 +294,8 @@ const GameMagic = (() => {
       case 'hunt':
       case 'rangers':
         delta[1] = 1;
-        schedule(id, { remaining: id === 'hunt' ? 2 : 1 });
+        if (id === 'hunt') delta[0] = 2;
+        schedule(id, { remaining: 1 });
         break;
       case 'forest':
         if (g.players.length === 1) plan.description = '+4 Bewegung beim nächsten Marsch.';
@@ -338,8 +339,8 @@ const GameMagic = (() => {
       }
       case 'gold':
         if (!p.bag.ore) block('1 Erz fehlt.');
-        plan.label = '1 Erz → 2 Gold';
-        items.gold = 2;
+        plan.label = '1 Erz → 3 Gold';
+        items.gold = 3;
         cost.ore = 1;
         break;
       case 'rune': {
@@ -494,10 +495,6 @@ const GameMagic = (() => {
       effect.bonus = cmd.variant === 'safe' ? 20 : random() < 0.5 ? 10 : 40;
       result = '+' + effect.bonus + ' beim nächsten Angriff.';
     }
-    if (id === 'lava') {
-      if (random() < 0.5) items.ore++;
-      result = '+2 Stein und +' + items.ore + ' Erz.';
-    }
     if (id === 'seed') result = '+1 ' + goods[cmd.variant] + ' jetzt und im nächsten Zug.';
     if (cmd.variant === 'steal') result = items.gold + ' Gold gestohlen.';
     if (cmd.variant === 'thicket') result = 'Gestrüpp · 1 Bewegungspunkt im nächsten Zug.';
@@ -542,7 +539,7 @@ const GameMagic = (() => {
         }
         result = items.map((k) => '+1 ' + goods[k]).join(', ');
       } else {
-        const units = slot === 'rangers' ? [0, 1, 0, 0] : next.remaining === 2 ? [2, 0, 0, 0] : [0, 0, 1, 0];
+        const units = slot === 'rangers' ? [0, 1, 0, 0] : [0, 0, 1, 0];
         p.army = addUnits(p.army, units);
         result = '+' + armyText(units, p);
       }
@@ -597,7 +594,7 @@ const GameMagic = (() => {
           detail = 'Nächster Zug +1 Bogenschütze';
           break;
         case 'hunt':
-          detail = e.remaining === 2 ? 'Nächster Zug +2 Milizen, danach +1 Ritter' : 'Nächster Zug +1 Ritter';
+          detail = 'Nächster Zug +1 Ritter';
           break;
         case 'harvest':
           detail = 'Lieferungen übrig · ' + e.remaining + ' aus ' + e.pool.map((k) => goods[k]).join(', ');

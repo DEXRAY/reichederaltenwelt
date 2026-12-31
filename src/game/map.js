@@ -26,8 +26,8 @@ const GameMap = (() => {
     1: { name: 'Ruine I', count: 5, rolls: [3, 11], army: [3, 0, 0, 0], xp: 2, fame: 1, gold: 2 },
     2: { name: 'Ruine II', count: 4, rolls: [4, 10], army: [6, 2, 0, 0], xp: 4, fame: 1, gold: 3 },
     3: { name: 'Ruine III', count: 3, rolls: [5, 9], army: [3, 6, 1, 0], xp: 7, fame: 2, gold: 4 },
-    4: { name: 'Ruine IV', count: 2, rolls: [6, 8], army: [2, 2, 5, 1], xp: 9, fame: 2, gold: 5 },
-    dragon: { name: 'Drachenhort', count: 1, army: [0, 0, 0, 0, 1], xp: 10, fame: 4, gold: 5 },
+    4: { name: 'Ruine IV', count: 2, rolls: [6, 8], army: [2, 2, 5, 1], xp: 9, fame: 3, gold: 5 },
+    dragon: { name: 'Drachenhort', count: 1, army: [0, 0, 0, 0, 1], xp: 10, fame: 5, gold: 5 },
   };
   const ruinRanks = [1, 2, 3, 4];
   const terrainCounts = {
@@ -54,6 +54,19 @@ const GameMap = (() => {
       kind: theme ? 'Monster' : 'Drache',
       army: theme && c.guards ? c.guards : site.army,
     };
+  }
+  // A garrison nobody attacked this round calls one missing guard back, the weakest first.
+  function reinforce(g) {
+    for (const c of g.cells) {
+      if (!c.guards || c.assault === g.round) continue;
+      const full = expeditions[c.rank].army;
+      const i = full.findIndex((n, unit) => c.guards[unit] < n);
+      c.guards = c.guards.map((n, unit) => n + Number(unit === i));
+      if (full.every((n, unit) => c.guards[unit] === n)) {
+        delete c.guards;
+        delete c.assault;
+      }
+    }
   }
   // Hex coordinates use x = 2q + r and y = 3r.
   function distance(a, b) {
@@ -354,6 +367,7 @@ const GameMap = (() => {
     retreat,
     control,
     encounter,
+    reinforce,
     reach,
     map,
     startProblem,

@@ -28,6 +28,7 @@ const World = (() => {
     speed,
     reach,
     encounter,
+    reinforce,
   } = typeof module === 'undefined' ? GameMap : require('./map.js');
   const {
     target,
@@ -97,7 +98,7 @@ const World = (() => {
     mageSiege,
     size,
   } = typeof module === 'undefined' ? GameArmy : require('./army.js');
-  const { scores, winner, roadCount, rankMinimum, racialGlory, longestRoad } =
+  const { scores, worth, winner, roadCount, rankMinimum, racialGlory, longestRoad } =
     typeof module === 'undefined' ? GameScoring : require('./scoring.js');
   const { trade, marketTerms, quoteTrade } =
     typeof module === 'undefined' ? GameTrade : require('./trade.js');
@@ -268,7 +269,7 @@ const World = (() => {
           log(g, report);
         }
         const majority = g.players.length > 1 && control(g, p).length > g.players.length / 2;
-        p.dominion = majority ? p.dominion + dominionGain : 0;
+        p.dominion = majority ? p.dominion + dominionGain(g.players.length) : 0;
       }
       const totals = scores(g).map((s) => s.total);
       const victory = winner(g.players, totals, g.target);
@@ -276,6 +277,7 @@ const World = (() => {
         g.win = { upkeepReports, message, prev, ...victory };
         return;
       }
+      reinforce(g);
       g.round++;
       // The report covers the current and the previous round only.
       g.dispatches = g.dispatches.filter((entry) => entry.round >= g.round - 1);
@@ -359,6 +361,7 @@ const World = (() => {
         check(!problem, problem);
         pay(p, buildings[cmd.item].cost);
         town.build.push(cmd.item);
+        if (cmd.item === 'tower') credit(p, 'Magierturm', races[p.race].mana);
         message = buildings[cmd.item].name + ' errichtet.';
         break;
       }
@@ -547,6 +550,7 @@ const World = (() => {
     reach,
     sieges,
     scores,
+    worth,
     restore,
     actionType,
     actionUsed,

@@ -15,6 +15,8 @@ const ComputerStrategy = (() => {
       (base, i) =>
         base + (invader ? 64 : 0) + (p.race === 3 ? 10 : 0) + (hard && i >= 1 && p.army[1] < 3 ? 28 : 0),
     );
+    // Upkeep and the shared action make every further order of a large army less urgent.
+    const fatigue = hard ? 5 * Math.max(0, W.size(p) - 5) : 0;
     let best;
 
     // Visit each order once, strongest types first. Adding another unit cannot
@@ -30,7 +32,7 @@ const ComputerStrategy = (() => {
           if (p.computer !== 'easy' && p.bag.food < due.food) break;
           if (!W.enough(p, cost)) {
             // A missing component can still guide market trades and resource moves.
-            if (total === 1) plan(score, { type: 'recruit', counts: [...counts] }, cost, due);
+            if (total === 1) plan(score - fatigue, { type: 'recruit', counts: [...counts] }, cost, due);
             break;
           }
           if (hard && p.bag.gold - cost.gold < due.gold) break;
@@ -44,7 +46,7 @@ const ComputerStrategy = (() => {
       }
     }
     extend(0, 0);
-    if (best) plan(best.score, { type: 'recruit', counts: best.counts }, best.cost, best.due);
+    if (best) plan(best.score - fatigue, { type: 'recruit', counts: best.counts }, best.cost, best.due);
   }
 
   function candidates(g, p) {
@@ -67,17 +69,23 @@ const ComputerStrategy = (() => {
 
     // Expand to productive new fields, then upgrade and train troops.
     const expansion = extension(g, p, preferred);
-    if (expansion?.type === 'village') plan(owned.length < 4 ? 160 : 111, expansion, W.villageCost(g, p));
-    if (expansion?.type === 'road') plan(owned.length < 3 ? 136 : 79, expansion, W.roadCost);
+    if (expansion?.type === 'village')
+      plan(hard || owned.length < 4 ? 160 : 111, expansion, W.villageCost(g, p));
+    if (expansion?.type === 'road') {
+      const urgency = owned.length < 3 ? 136 : 79;
+      plan(urgency + (hard && owned.length < 5 ? 20 : 0), expansion, W.roadCost);
+    }
     for (const key of owned) {
       const town = g.vertices[key].town;
       if (town.level < 3 && !W.upgradeProblem(g, p, town.level + 1)) {
-        const value = town.level === 1 ? (key === p.home ? 120 : 103) : 69;
-        plan(value + (hard && race === 0 ? 9 : 0), { type: 'upgrade', key }, W.costs[town.level + 1]);
+        const value = town.level === 1 ? (key === p.home ? 120 : 103) : hard ? 118 : 69;
+        // The tower can only grow along with its settlement.
+        const bonus = (race === 0 && town.level === 1 ? 9 : 0) + (town.build.includes('tower') ? 12 : 0);
+        plan(value + (hard ? bonus : 0), { type: 'upgrade', key }, W.costs[town.level + 1]);
       }
       const next = W.towerPlan(g, p, key);
       if (next && !next.missing.length)
-        plan(race === 4 || next.level === 3 ? 126 : 83, { type: 'tower', key }, next.cost);
+        plan(race === 4 || next.level === 3 ? 126 : hard ? 116 : 83, { type: 'tower', key }, next.cost);
     }
     function build(item, priority) {
       if (counts[item] && !(hard && item === 'market' && counts.market < 3)) return;
@@ -91,19 +99,25 @@ const ComputerStrategy = (() => {
     build('barracks', invader ? 148 : hard && owned.length >= 2 ? 116 : 94);
     if (counts.barracks) build('range', hard ? 119 : 100);
     if (counts.range && owned.length >= 2) {
-      build('forge', 75);
-      if (counts.forge) build('stable', 74);
+      // Knights are the shortest way to the strong ruins as soon as a city can train them.
+      const city = owned.some((key) => g.vertices[key].town.level >= 2);
+      build('forge', hard && city ? 122 : 75);
+      if (counts.forge) build('stable', hard ? 132 : 74);
     }
-    build('tower', race === 4 ? 115 : 80);
-    build('market', hard ? (counts.market === 2 ? 95 : 86) : 62);
+    build('tower', race === 4 ? 115 : hard && owned.length >= 3 ? 105 : 80);
+    build('market', hard ? (counts.market ? 60 : 86) : 62);
     build('wall', invader && !occupied ? 164 : 49);
     build('farm', bag.food <= upkeep.food + 1 ? 128 : 73);
     build('quarry', 80);
     build('mill', 81);
     build('mint', hard ? 100 : 84);
-    // First secure the experience bonus, then support a hero who keeps winning battles.
-    build('tavern', !hard ? 56 : p.xp < 6 ? 93 : p.xp < 10 ? 56 : 104);
-    const research = { economy: 96, magic: 65, war: invader ? 172 : hard ? 124 : 108 };
+    // The daily experience pays off most when it starts early.
+    build('tavern', hard ? 118 : 56);
+    const research = {
+      economy: 96,
+      magic: hard && tower >= 2 ? 100 : 65,
+      war: invader ? 172 : hard ? 124 : 108,
+    };
     for (const key of Object.keys(tech)) {
       if (tech[key] === 3) continue;
       const priority = tech[key] === 2 ? 130 : research[key];
@@ -172,8 +186,12 @@ const ComputerStrategy = (() => {
       if (occupied && !capital.cells.includes(p.pos)) march(190, capital.cells);
       for (const key of W.sieges(g, p)) {
         const enemy = g.players[g.vertices[key].town.control];
-        if (margin(enemy, key) >= 0 || key === p.home) plan(200, { type: 'siege', key });
-        else prepare(188, enemy, key);
+        if (margin(enemy, key) >= 0 || key === p.home) {
+          // A conquest without a majority earns nothing yet, so it can wait for better moves.
+          const held = W.control(g, p).length + 1;
+          const step = hard && key !== p.home && held <= g.players.length / 2;
+          plan(step ? 100 : 200, { type: 'siege', key });
+        } else prepare(188, enemy, key);
       }
       for (const o of opponents) {
         if (!reach.includes(o.pos)) continue;

@@ -92,10 +92,8 @@ const GameEconomy = (() => {
       }
       const counts = buildingCounts(g, p);
       buildingIncome(g, p, g.round, (label, key) => credit(p, label, key));
-      if (g.round % 3 === 0) {
-        if (counts.barracks && size(p) < 5) p.army[0]++;
-        if (p.tech.economy >= 3) credit(p, 'Bankwesen', 'gold');
-      }
+      if (g.round % 2 === 0 && counts.barracks && size(p) < 5) p.army[0]++;
+      if (g.round % 3 === 0 && p.tech.economy >= 3) credit(p, 'Bankwesen', 'gold');
       p.xp += tavernBonus(g, p);
     }
     const events = [

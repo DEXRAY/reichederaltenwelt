@@ -43,7 +43,7 @@ test('each troop pairing grants only its specified bonuses in attack and defense
         bonuses[j].includes(i) ? 1 + W.units[j].counter / W.units[j].strength : 1,
       );
       assert.equal(attack.archers, 0);
-      assert.equal(defense.archers, j === 1 ? 10 : 0);
+      assert.equal(defense.archers, j === 1 ? 5 : 0);
       assert.equal(attack.mages + defense.mages, 0);
       const siege = W.matchup(g, a, b, b.home);
       assert.equal(siege.attack.mages, i === 3 ? 20 : 0);
@@ -103,7 +103,7 @@ test('hero power is itemized and all listed parts add up to the battle strength 
   }
   assert.equal(W.matchup(g, p, monster).attack.hero, 50);
   assert.equal(W.matchup(g, p, monster).defense.hero, 0);
-  assert.equal(new Map(W.matchup(g, p, enemy).attack.parts).get('Banner der Eintracht'), 80);
+  assert.equal(new Map(W.matchup(g, p, enemy).attack.parts).get('Banner der Eintracht'), 60);
   Object.assign(p, { xp: 0, army: [0, 0, 0, 0] });
   p.tech.war = 0;
   assert.equal(W.strength(p), 20);
@@ -135,29 +135,25 @@ test('strength from professional soldiers follows surviving troops and never boo
   }
 });
 
-test('both armies round total losses up and lose their weakest units first', () => {
+test('both armies round total losses to the nearest unit and lose their weakest units first', () => {
   for (const [army, survivors, defending = survivors] of [
     [
       [3, 0, 0, 0],
-      [1, 0, 0, 0],
+      [2, 0, 0, 0],
     ],
-    // The defense bonus saves one additional archer.
     [
       [2, 2, 1, 1],
-      [0, 1, 1, 1],
       [0, 2, 1, 1],
     ],
     [
-      [1, 1, 1, 1],
-      [0, 0, 1, 1],
+      [1, 0, 4, 1],
+      [0, 0, 4, 0],
     ],
+    // A single attacker survives an even fight, but every attack costs the defender a unit.
     [
-      [1, 0, 3, 1],
-      [0, 0, 3, 0],
-    ],
-    [
-      [0, 0, 3, 1],
-      [0, 0, 2, 0],
+      [1, 0, 0, 0],
+      [1, 0, 0, 0],
+      [0, 0, 0, 0],
     ],
   ]) {
     const g = game(),
@@ -295,4 +291,50 @@ test('the capital owner can always attempt liberation and keeps the benefit of l
   assert.equal(liberation.defense.total, W.matchup(g, p, enemy).defense.total);
   play(g, { type: 'siege', key: p.home }, high);
   assert.equal(t.control, p.id);
+});
+
+test('dice grow with large battles, and the preview matches the played result', () => {
+  const { attack, defense, pip } = previewOf([4, 0, 0, 0], [4, 0, 0, 0]);
+  assert.ok(attack.total + defense.total < 334);
+  assert.equal(pip, 10);
+  const large = previewOf([0, 10, 0, 0], [0, 10, 0, 0]);
+  assert.equal(large.pip, Math.round(0.03 * (large.attack.total + large.defense.total)));
+  assert.ok(large.pip > 10);
+
+  function previewOf(ours, theirs) {
+    const g = game(),
+      [p, b] = g.players;
+    b.pos = g.cells[p.pos].near[0];
+    g.cells[b.pos].type = 'food';
+    p.army = ours;
+    b.army = theirs;
+    const forecast = W.forecast(g, p, b);
+    play(g, { type: 'move', index: b.pos }, high);
+    assert.deepEqual(g.dispatches.at(-1).power, [
+      forecast.attack.total + 6 * forecast.pip,
+      forecast.defense.total + 6 * forecast.pip,
+    ]);
+    return forecast;
+  }
+});
+
+test('a hero without troops wears down the occupier of the own capital and learns from each defeat', () => {
+  const g = game(),
+    [p, b] = g.players;
+  g.vertices[p.home].town.control = b.id;
+  p.pos = g.vertices[p.home].cells[0];
+  p.army = [0, 0, 0, 0];
+  b.army = [0, 0, 3, 0];
+  play(g, { type: 'siege', key: p.home }, high);
+  assert.equal(g.dispatches.at(-1).won, false);
+  assert.deepEqual(b.army, [0, 0, 2, 0]);
+  assert.equal(p.xp, 1);
+  // Elsewhere a defeat without losses teaches nothing.
+  const other = game(),
+    [hero, foe] = other.players;
+  hero.pos = other.vertices[foe.home].cells[0];
+  hero.army = [0, 0, 0, 0];
+  foe.army = [0, 0, 3, 0];
+  play(other, { type: 'siege', key: foe.home }, high);
+  assert.deepEqual([foe.army[2], hero.xp], [2, 0]);
 });

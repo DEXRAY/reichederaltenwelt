@@ -92,7 +92,7 @@ test('every construction spends the shared build action but still permits a road
   }
 });
 
-test('production buildings need a local biome, pay on even rounds and cannot be stacked', () => {
+test('production buildings need a local biome, pay on even rounds or as city workshops and cannot be stacked', () => {
   const g = game(1),
     [p] = g.players;
   g.vertices[p.home].town.level = 2;
@@ -106,7 +106,7 @@ test('production buildings need a local biome, pay on even rounds and cannot be 
   assert.equal(p.bag.wood, 2);
   assert.throws(() => build('mill'), /vorhanden/);
   assert.throws(() => build('forge'), /Gebirge/);
-  assert.deepEqual(W.buildingIncome(g, p, 3), {});
+  assert.deepEqual(W.buildingIncome(g, p, 3), { wood: 1 });
   assert.deepEqual(W.buildingIncome(g, p, 4), { wood: 1 });
   pass(g);
   const v = g.vertices[p.home];
@@ -115,7 +115,7 @@ test('production buildings need a local biome, pay on even rounds and cannot be 
   assert.deepEqual(W.buildingIncome(g, p, 4), { wood: 1, ore: 1 });
   for (const level of [1, 2, 3]) {
     v.town.level = level;
-    assert.deepEqual(W.buildingIncome(g, p, 5), {});
+    assert.deepEqual(W.buildingIncome(g, p, 5), level === 1 ? {} : { wood: 1 });
     assert.deepEqual(W.buildingIncome(g, p, 6), { wood: 1, ore: 1 });
   }
 });
@@ -202,4 +202,35 @@ test('military building requirements count only the owning empire and never char
   remote.build.push('forge');
   build('stable');
   assert.deepEqual(g.vertices[p.home].town.build, ['stable']);
+});
+
+test('shadow elves raise each tower one settlement tier earlier, but need the same number of settlements', () => {
+  const g = game(1),
+    [p] = g.players;
+  const town = g.vertices[p.home].town;
+  town.build.push('tower');
+  settlement(g, p);
+  const missing = () => W.towerPlan(g, p, p.home).missing;
+  assert.deepEqual(missing(), ['Stadt']);
+  p.race = 4;
+  assert.deepEqual(missing(), []);
+  town.tower = 2;
+  assert.deepEqual(missing(), ['Stadt', '3 eigene Siedlungen']);
+  town.level = 2;
+  settlement(g, p);
+  assert.deepEqual(missing(), []);
+  p.race = 0;
+  assert.deepEqual(missing(), ['Metropole']);
+});
+
+test('a barracks trains one militia in even rounds for a small army', () => {
+  const g = game(1),
+    [p] = g.players;
+  g.vertices[p.home].town.build.push('barracks');
+  Object.assign(p.bag, { food: 7, gold: 7 });
+  const sizes = Array.from({ length: 4 }, () => {
+    pass(g);
+    return p.army[0];
+  });
+  assert.deepEqual(sizes, [3, 3, 4, 4]);
 });

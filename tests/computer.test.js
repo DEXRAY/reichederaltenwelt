@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const W = require('../src/game/game.js');
 const Sites = require('../src/ai/evaluation.js');
 const Computer = require('../src/ai/computer.js');
+const { candidates } = require('../src/ai/strategy.js');
 const { rng } = require('../scripts/random.js');
 
 const player = { name: 'Anna', race: 0 };
@@ -82,6 +83,30 @@ test('decisions are read-only and the harder level identifies a favorable siege'
   const cmd = Computer.choose(g);
   assert.notEqual(W.actionType(g, cmd), 'attack');
   W.act(g, cmd);
+});
+
+test('hard delays a conquest that brings no majority and grows the settlement with its tower first', () => {
+  const g = local(bot('hard', 3), bot('hard', 0), bot('hard', 1));
+  const p = g.players[1],
+    enemy = g.players[0];
+  g.active = 1;
+  p.pos = g.vertices[enemy.home].cells.find((i) => i !== enemy.pos);
+  p.army = [4, 4, 1, 1];
+  const siege = () => candidates(g, p).plans.find((x) => x.cmd.type === 'siege' && x.cmd.key === enemy.home);
+  assert.equal(siege().priority, 100);
+  g.vertices[g.players[2].home].town.control = p.id;
+  assert.equal(siege().priority, 200);
+  const upgrades = () => {
+    const { plans } = candidates(g, p);
+    return Object.fromEntries(
+      plans.filter((x) => x.cmd.type === 'upgrade').map((x) => [x.cmd.key, x.priority]),
+    );
+  };
+  const second = W.towns(g, p).find((k) => k !== p.home);
+  assert.ok(upgrades()[p.home] > upgrades()[second]);
+  const plain = upgrades()[second];
+  g.vertices[second].town.build.push('tower');
+  assert.equal(upgrades()[second], plain + 12);
 });
 
 test('computer trades require consent and cannot spend reserved food', () => {

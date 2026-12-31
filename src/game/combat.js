@@ -24,11 +24,14 @@ const GameCombat = (() => {
   const { credit, fieldCredit } = typeof module === 'undefined' ? GameEconomy : require('./economy.js');
   const { award } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
 
+  // Every pip is worth 10, or 6 % of the average strength in large battles.
+  const pipValue = (attack, defense) => Math.max(10, Math.round(0.03 * (attack + defense)));
   // With two d6 the signed roll difference has multiplicities 1,2,...,6,...,2,1.
   function battleOdds(attack, defense) {
+    const pip = pipValue(attack, defense);
     let count = 0;
     for (let d = -5; d <= 5; d++) {
-      if (attack + 10 * d > defense) count += 6 - Math.abs(d);
+      if (attack + pip * d > defense) count += 6 - Math.abs(d);
     }
     const base = count / 36;
     const chance = Math.max(0.05, Math.min(0.95, base));
@@ -102,7 +105,7 @@ const GameCombat = (() => {
   function arrows(p, other) {
     const targets = other.army.map(() => 0);
     if (p.effects.ready?.id === 'arrows') {
-      const limit = Math.max(0, Math.min(2, sum(other.army) - Number(!!other.rank)));
+      const limit = Math.max(0, Math.min(3, sum(other.army) - Number(!!other.rank)));
       targets[0] = Math.min(limit, other.army[0]);
       targets[1] = Math.min(limit - targets[0], other.army[1]);
     }
@@ -117,7 +120,7 @@ const GameCombat = (() => {
   }
   function unity(p, side) {
     if (p.effects?.ready?.id !== 'unity') return;
-    const bonus = 20 * p.army.filter(Boolean).length;
+    const bonus = Math.min(60, 20 * p.army.filter(Boolean).length);
     boost(side, 'Banner der Eintracht', bonus);
     side.prepared = bonus > 0;
   }
@@ -161,7 +164,7 @@ const GameCombat = (() => {
         a.glory = 1;
         break;
       case 'leap':
-        if (!key) boost(a, 'Flammensprung', 30);
+        if (!key) boost(a, 'Flammensprung', 40);
         break;
       case 'mirror':
       case 'drain': {
@@ -178,19 +181,23 @@ const GameCombat = (() => {
     return { attack: a, defense: d };
   }
   // Round the combined quota once before assigning casualties to the weakest troops.
-  // Ignore floating point noise right above an integer, including in weighted forecasts.
-  const roundLoss = (n) => Math.ceil(Math.max(0, n - 1e-9));
-  function losses(army, side, opponent, reserve = 0) {
+  // Ignore floating point noise right below a half, including in weighted forecasts.
+  const roundLoss = (n) => Math.round(Math.max(0, n) + 1e-9);
+  function losses(army, side, opponent, reserve = 0, minimum = 0) {
     const pressure = (0.4 * opponent.total) / side.total;
     const quota = sum(army.map((n, i) => n * Math.min(1, pressure / side.factors[i])));
-    return lossesByType(army, Math.min(roundLoss(quota), Math.max(0, sum(army) - reserve)));
+    return lossesByType(
+      army,
+      Math.min(Math.max(minimum, roundLoss(quota)), Math.max(0, sum(army) - reserve)),
+    );
   }
   // Apply the final outcome, including a possible reversal, before removing defenders.
   function defenderLosses(other, result, won) {
     if (other.rank && won) return { lost: other.army, spent: 0 };
     if (other.rank === 'dragon') return { lost: other.army.map(() => 0), spent: 0 };
     const { army, arrows: hit } = result.defense;
-    const normal = losses(army, result.defense, result.attack, other.kind === 'Monster' ? 1 : 0);
+    // Every attack costs the defender at least one unit, so persistence can wear down any garrison.
+    const normal = losses(army, result.defense, result.attack, other.kind === 'Monster' ? 1 : 0, 1);
     // Fleeing guards return after a repelled expedition. Only regular casualties persist.
     if (other.rank) return { lost: normal, spent: 0 };
     const shield = protect(normal, (other.effects?.shield?.points || 0) - hit.spent);
@@ -202,8 +209,9 @@ const GameCombat = (() => {
 
   // Use the same tie rule and integer casualties for the preview and the actual battle.
   function battleOutcome(p, sides, attackRoll, defenseRoll) {
-    const attack = { ...sides.attack, total: sides.attack.total + 10 * attackRoll };
-    const defense = { ...sides.defense, total: sides.defense.total + 10 * defenseRoll };
+    const pip = pipValue(sides.attack.total, sides.defense.total);
+    const attack = { ...sides.attack, total: sides.attack.total + pip * attackRoll };
+    const defense = { ...sides.defense, total: sides.defense.total + pip * defenseRoll };
     return {
       attack,
       defense,
@@ -237,15 +245,17 @@ const GameCombat = (() => {
         : null;
     return {
       ...sides,
+      pip: pipValue(sides.attack.total, sides.defense.total),
       chance: odds.chance,
       victory: average(wins),
       defeat: average(defeats),
     };
   }
   const battleXp = { attack: 2, defense: 1, defeat: 1 };
-  // A victory adds the stories told in the taverns. A defeat only teaches a hero who lost troops.
-  const experience = (g, side, won, reward, fallen) =>
-    won ? reward + tavernBonus(g, side) : fallen ? battleXp.defeat : 0;
+  // A victory adds the stories told in the taverns. A defeat only teaches a hero who lost troops
+  // or who fought for the own capital.
+  const experience = (g, side, won, reward, taught) =>
+    won ? reward + tavernBonus(g, side) : taught ? battleXp.defeat : 0;
   function settle(g, p, side, casualties, enemyLosses) {
     if (side.prepared) delete p.effects.ready;
     if (casualties.spent) {
@@ -284,7 +294,7 @@ const GameCombat = (() => {
     p.army = p.army.map((n, i) => n - ours[i]);
     other.army = other.army.map((n, i) => n - theirs[i]);
     const xp = [
-      experience(g, p, won, other.effects ? battleXp.attack : other.xp, sum(ours)),
+      experience(g, p, won, other.effects ? battleXp.attack : other.xp, sum(ours) || key === p.home),
       other.effects ? experience(g, other, !won, battleXp.defense, sum(theirs)) : 0,
     ];
     p.xp += xp[0];
@@ -351,11 +361,15 @@ const GameCombat = (() => {
     if (site) {
       const { won, report } = resolveBattle(g, p, site, null, random);
       if (!won) {
-        if (c.type === 'ruin') c.guards = site.army;
+        if (c.type === 'ruin') {
+          c.guards = site.army;
+          c.assault = g.round;
+        }
         return site.title + ' · Niederlage. ' + report;
       }
       p.pos = id;
       delete c.guards;
+      delete c.assault;
       if (c.type === 'dragon') {
         c.cleared = true;
       } else {

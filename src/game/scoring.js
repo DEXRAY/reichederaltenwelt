@@ -19,9 +19,9 @@ const GameScoring = (() => {
   // Glory per occurrence. Every source missing here is worth 1.
   const gloryValue = {
     [tier[2]]: 2,
-    [tier[3]]: 3,
-    Forschung: 3,
-    'Magierturm III': 2,
+    [tier[3]]: 4,
+    Forschung: 2,
+    'Magierturm III': 3,
     'Längste Straße': 2,
     'Stärkste Armee': 2,
     'Erfahrenster Held': 2,
@@ -67,7 +67,7 @@ const GameScoring = (() => {
     }
     return best;
   }
-  const rankMinimum = { roads: 4, power: 100, xp: 6 };
+  const rankMinimum = { roads: 4, power: 100, xp: 10 };
   function racialGlory(g, p) {
     switch (p.race) {
       case 0:
@@ -110,6 +110,6 @@ const GameScoring = (() => {
     });
   }
 
-  return { award, scores, winner, roadCount, rankMinimum, racialGlory, longestRoad };
+  return { award, worth, scores, winner, roadCount, rankMinimum, racialGlory, longestRoad };
 })();
 if (typeof module !== 'undefined') module.exports = GameScoring;

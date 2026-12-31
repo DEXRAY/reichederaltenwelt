@@ -59,7 +59,7 @@ function createDispatch(view, ui) {
         line(
           o === p ? 'good' : 'bad',
           icon('crown'),
-          `${o === p ? 'Du kontrollierst' : name(o) + ' kontrolliert'} ${held} von ${g.players.length} Hauptstädten · +${W.dominionGain} Herrschaft am Rundenende`,
+          `${o === p ? 'Du kontrollierst' : name(o) + ' kontrolliert'} ${held} von ${g.players.length} Hauptstädten · +${W.dominionGain(g.players.length)} Herrschaft am Rundenende`,
         ),
       );
     }
