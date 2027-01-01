@@ -139,6 +139,11 @@ function createOnlineLobby(view, ui, lobby, render) {
     }
   }
   function onlineBar() {
+    // Founding is serial, so nobody but the seat shown beside the map is to move.
+    if (view.game.setup)
+      return `${btn('online-roster', icon('users') + 'Raum ' + view.net.state.code)}
+        <strong>${name(view.game.players[view.net.state.id])}</strong>
+        <span role="status">${esc(connectionText())}</span>`;
     const waiting = view.game.players.filter((p) => !p.done);
     const { roster, code, offers } = view.net.state;
     const open = waiting.map((p) => name(p) + (roster[p.id].connected ? '' : ' (offline)')).join(', ');
@@ -348,5 +353,5 @@ function createOnlineLobby(view, ui, lobby, render) {
     }
   }
 
-  return { connectionText, onlineBar, endPanel, openRoom, onlineClick, roomScreen, sendOnline };
+  return { onlineBar, endPanel, openRoom, onlineClick, roomScreen, sendOnline };
 }

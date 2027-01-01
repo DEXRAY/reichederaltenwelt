@@ -17,8 +17,8 @@ const MapEvaluation = (() => {
     return top;
   };
   const dist = W.distance;
-  // Very hard computers use everything hard ones do, with other priorities on top.
-  const skilled = (p) => p.computer === 'hard' || p.computer === 'expert';
+  // Every level from hard upwards builds on the same decisions, with other priorities on top.
+  const skilled = (p) => ['hard', 'expert', 'extreme'].includes(p.computer);
 
   // Production rolls three independent pairs of dice. A field can pay on every hit.
   const expectedYield = (roll, quantity) => (3 * (6 - Math.abs(7 - roll)) * quantity) / 36;

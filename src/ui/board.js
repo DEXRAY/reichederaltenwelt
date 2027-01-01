@@ -29,7 +29,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
     used,
     cost,
   } = ui;
-  const { connectionText, onlineBar, endPanel } = online;
+  const { onlineBar, endPanel } = online;
   const { stockButton, dashboard, revealCurrentRow, standings, ranking } = panels;
 
   const season = () => ['Frühling', 'Sommer', 'Herbst', 'Winter'][(view.game.round - 1) % 4];
@@ -111,7 +111,7 @@ function createBoard(view, ui, online, panels, heroPanel) {
       <strong>Gründung · ${step + 1}/${order.length}</strong>
       <div class="found-order">${sequence}</div>
       <nav>${tool('history', 'log', 'Chronik')}${tool('rules', 'book', 'Spielregeln')}${tool('menu', 'menu', 'Menü')}</nav>
-      </header>${view.net ? `<div class="online-bar">${btn('online-roster', icon('users') + 'Raum ' + view.net.state.code)} <strong>${name(view.game.players[view.net.state.id])}</strong> <span>${esc(connectionText())}</span></div>` : ''}</div>
+      </header>${view.net ? `<div class="online-bar">${onlineBar()}</div>` : ''}</div>
       <div class="field"><aside class="panel side">
         ${corners}<div class="side-body"><div class="identity">${crest(p.id)}<div><h2>${name(p)}</h2><small>${W.races[p.race].name}${computerLabel(p)} · ${second ? 'Rückrunde' : 'Hinrunde'}</small></div></div>
         <h3>${who} ${view.draftSite ? '· Straße wählen' : 'setzen'}</h3>

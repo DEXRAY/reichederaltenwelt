@@ -93,9 +93,11 @@ def host_game(page):
     return page.evaluate("JSON.parse(localStorage['reiche-online']).room.game")
 
 
-def found(host, guest, resume=False):
+def found(host, guest, resume=False, founding=None):
     click(host, "online-start")
     expect(host.locator(".found-order")).to_be_visible()
+    if founding:
+        founding(host)
     while True:
         game = host_game(host)
         if not game["setup"]:
@@ -325,6 +327,16 @@ def computer_game(new_page):
     guest.close()
 
 
+def founding_bar(page):
+    # The next connection attempt redraws the bar, which must not claim that everyone is to move.
+    text = page.evaluate("""() => new Promise(resolve => {
+        const bar = document.querySelector('.online-bar');
+        new MutationObserver((_, watch) => { watch.disconnect(); resolve(bar.innerText); })
+            .observe(bar, {childList: true});
+    })""")
+    assert "Rolf" in text and "Noch am Zug" not in text, text
+
+
 def offline_tabs(new_page):
     host = new_page("offline")
     click(host, "online")
@@ -335,7 +347,7 @@ def offline_tabs(new_page):
     join(guest, code)
     ready(guest, "Gerda", 4)
     ready(host, "Rolf", 1)
-    found(host, guest, resume=True)
+    found(host, guest, resume=True, founding=founding_bar)
     expect(guest.locator(".online-bar")).to_contain_text("0/2 fertig")
     assert guest.evaluate("document.body.scrollWidth <= innerWidth")
     click(host, "spell")

@@ -17,7 +17,7 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 | Befehle: `World.act` prüft und verarbeitet jeden Zug | `src/game/game.js` | `game` |
 | Karte, Straßen, Bewegung, Ruinen- und Monsterwerte | `src/game/map.js` | `expansion`, `ruins` |
 | Siedlungen, Gebäude | `src/game/buildings.js` | `buildings`, `expansion` |
-| Truppen, Unterhalt, Moral | `src/game/army.js` | `army` |
+| Truppen, Unterhalt, Moral, Rückkehr der Ruinenwächter | `src/game/army.js` | `army`, `ruins` |
 | Kampf, Vorschau, Belagerung | `src/game/combat.js` | `combat`, `ruins` |
 | Würfelerträge, Blockaden, Lager | `src/game/economy.js` | `production`, `economy` |
 | Zauber, Türme | `src/game/magic.js` | `magic` |

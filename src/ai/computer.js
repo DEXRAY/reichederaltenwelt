@@ -133,13 +133,18 @@ const Computer = (() => {
     if (g.online || g.win || !g.players[g.active].computer) return;
     const handoff = g.handoff;
     const reports = [];
+    // The round may change before the last computer acts. The next human still has to learn about it.
+    let change = handoff?.newRound && handoff;
     while (!g.win && g.players[g.active].computer) {
       const cmd = yield;
       const p = g.players[g.active];
       g.handoff = null;
       const message = W.act(g, cmd || choose(g, random), random);
       reports.push({ id: p.id, message });
+      if (g.handoff?.newRound) change = g.handoff;
     }
+    if (change && g.handoff)
+      Object.assign(g.handoff, { newRound: true, upkeepReports: change.upkeepReports });
     if (handoff && g.handoff) Object.assign(g.handoff, { prev: handoff.prev, message: handoff.message });
     if (g.win || g.handoff) (g.win || g.handoff).computers = reports;
   }

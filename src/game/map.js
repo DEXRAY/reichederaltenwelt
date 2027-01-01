@@ -56,19 +56,6 @@ const GameMap = (() => {
       army: theme && c.guards ? c.guards : site.army,
     };
   }
-  // A garrison nobody attacked this round calls one missing guard back, the weakest first.
-  function reinforce(g) {
-    for (const c of g.cells) {
-      if (!c.guards || c.assault === g.round) continue;
-      const full = expeditions[c.rank].army;
-      const i = full.findIndex((n, unit) => c.guards[unit] < n);
-      c.guards = c.guards.map((n, unit) => n + Number(unit === i));
-      if (full.every((n, unit) => c.guards[unit] === n)) {
-        delete c.guards;
-        delete c.assault;
-      }
-    }
-  }
   // Hex coordinates use x = 2q + r and y = 3r.
   function distance(a, b) {
     const rows = Math.abs(a.y - b.y) / 3;
@@ -415,7 +402,6 @@ const GameMap = (() => {
     control,
     encounter,
     guarded,
-    reinforce,
     reach,
     map,
     startProblem,

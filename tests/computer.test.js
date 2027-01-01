@@ -69,6 +69,38 @@ test('hotseat skips multiple computers, retains the human result and stops befor
   assert.ok(restored.players.every((p) => !p.done && p.ap === 2));
 });
 
+test('the next human learns about a new round even if computers move first in it', () => {
+  const g = local(bot('easy', 1), bot('medium', 2));
+  // The first computer opens every round, the human ends it.
+  for (const id of [1, 2]) Object.assign(g.players[id], { ap: 0, done: true });
+  Object.assign(g.players[0], { army: [9, 0, 0, 0], ap: 1 });
+  Object.assign(g.players[0].bag, { food: 0, gold: 0 });
+  const random = rng(5);
+  const message = W.act(g, { type: 'pass' }, random);
+  const { upkeepReports } = g.handoff;
+  assert.match(upkeepReports.join(), /Hunger/);
+  Computer.localTurns(g, random);
+  const { computers, ...handoff } = g.handoff;
+  assert.equal(g.round, 2);
+  assert.equal(g.active, 0);
+  assert.ok(computers.length);
+  assert.deepEqual(handoff, { prev: 0, message, newRound: true, upkeepReports });
+});
+
+test('from hard upwards computers barely vary their founding site', () => {
+  for (const level of ['hard', 'expert', 'extreme']) {
+    const g = W.create([player, bot(level, 1)], W.map(2, rng(121)), W.target, false, () => 0.99);
+    assert.equal(g.active, 1);
+    // The same spread of luck that changes the favorite of a medium computer.
+    const sites = (computer) => {
+      g.players[1].computer = computer;
+      const random = rng(7);
+      return new Set(Array.from({ length: 40 }, () => Sites.placement(g, random).key)).size;
+    };
+    assert.ok(sites(level) * 2 <= sites('medium'), level);
+  }
+});
+
 test('decisions are read-only and the harder level identifies a favorable siege', () => {
   const g = local(bot('hard', 3));
   const p = g.players[1],
