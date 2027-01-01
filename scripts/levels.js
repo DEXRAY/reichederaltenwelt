@@ -116,16 +116,14 @@ async function main(args) {
   function progress() {
     const share = done / total,
       elapsed = (Date.now() - start) / 1000;
-    const bar = '█'.repeat(Math.round(share * 24)).padEnd(24, '░');
+    const bar = '█'.repeat(Math.round(share * 16)).padEnd(16, '░');
     const left = share ? (elapsed / share) * (1 - share) : 0;
     const end = new Date(Date.now() + left * 1000).toLocaleTimeString('de-DE', {
       hour: '2-digit',
       minute: '2-digit',
     });
-    const estimate = share
-      ? `noch etwa ${clock(left)} · fertig gegen ${end}`
-      : 'Restzeit folgt nach der ersten Partie';
-    return `${bar} ${(share * 100).toFixed(1)} % · ${finished}/${jobs.length} Partien · läuft ${clock(elapsed)} · ${estimate}`;
+    const estimate = share ? `noch ${clock(left)}, fertig ${end}` : 'Restzeit folgt';
+    return `${bar} ${(share * 100).toFixed(0)} % · ${estimate} · ${finished}/${jobs.length} · läuft ${clock(elapsed)}`;
   }
   const live = process.stdout.isTTY;
   const clear = () => live && process.stdout.write('\r\x1b[2K');
