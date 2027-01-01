@@ -1,4 +1,5 @@
-// Compare the difficulties and, within them, the races. Run with Node 24, from the checkout.
+// Compare the difficulties and, within them, the races, in one mode or across lengths and numbers of players.
+// Run with Node 24, from the checkout.
 'use strict';
 const { availableParallelism } = require('node:os');
 const W = require('../src/game/game.js');
@@ -67,9 +68,127 @@ function report({ level, rivals, players, target }, results) {
   ]);
 }
 
-// Searching takes hundreds of times as long as any other decision, so weigh the games by it.
-const weight = ({ level, rivals, players }) =>
-  1 + 150 * (Number(level === 'extreme') + (players - 1) * Number(rivals === 'extreme'));
+// The three lengths the lobby suggests and every number of players with rivals.
+const spread = { players: [2, 3, 4, 5, 6], target: [W.target, 36, 48] };
+// How far a race may be off. A weakness in one mode is fine if others make up for it.
+const tolerance = { overall: 0.15, group: 0.3 };
+const decimal = (n) => n.toFixed(2).replace('.', ',');
+
+// Every mode counts the same, however many games it has. Groups average the modes they contain.
+function summarize(series) {
+  const modes = series
+    .map(({ players, target, results }) => {
+      const games = results.filter(Boolean),
+        seats = games.flatMap((x) => x.seats);
+      const won = (list) => mean(list.map((x) => Number(x.won)));
+      const rate = seats.length ? won(seats) : 0;
+      return {
+        players,
+        target,
+        games: games.length,
+        shares: W.races.map((_, id) => players * won(seats.filter((x) => x.race === id))),
+        all: players * rate,
+        // Variance of a share, from the seats an average race had.
+        variance: (players ** 2 * rate * (1 - rate) * W.races.length) / seats.length,
+        round: mean(games.map((x) => x.round)),
+        military: mean(games.map((x) => Number(x.reason === 'Militärsieg'))),
+      };
+    })
+    .filter((x) => x.games);
+  const group = (list, players, target) => ({
+    players,
+    target,
+    games: list.reduce((n, x) => n + x.games, 0),
+    shares: W.races.map((_, id) => mean(list.map((x) => x.shares[id]))),
+    all: mean(list.map((x) => x.all)),
+    variance: mean(list.map((x) => x.variance)) / list.length,
+    round: mean(list.map((x) => x.round)),
+    military: mean(list.map((x) => x.military)),
+  });
+  const values = (key) => [...new Set(modes.map((x) => x[key]))];
+  const groups = (key) =>
+    values(key).length < 2 || values(key).length === modes.length
+      ? []
+      : values(key).map((value) => {
+          const list = modes.filter((x) => x[key] === value);
+          return key === 'target' ? group(list, 'alle', value) : group(list, value, 'alle');
+        });
+  const overall = modes.length ? group(modes, 'alle', 'alle') : null;
+  return { modes, groups: [...groups('target'), ...groups('players')], overall };
+}
+function verdicts({ modes, groups, overall }) {
+  // A single length or number of players has no groups, so its modes take their place.
+  const parts = groups.length ? groups : modes;
+  const name = ({ players, target }) =>
+    [players !== 'alle' && players + ' Spieler', target !== 'alle' && target + ' Ruhm']
+      .filter(Boolean)
+      .join(' · ');
+  return W.races.map((race, id) => {
+    const off = [[overall, 'gesamt', tolerance.overall], ...parts.map((x) => [x, name(x), tolerance.group])]
+      .map(([{ shares, variance }, label, limit]) => ({
+        text: `${label} ${decimal(shares[id])}`,
+        excess: Math.abs(shares[id] - 1) - limit,
+        chance: 1.96 * Math.sqrt(variance),
+      }))
+      .filter(({ excess }) => excess > 1e-9);
+    // Only a clear result is an imbalance. Chance alone could explain the others.
+    const clear = off.filter(({ excess, chance }) => excess > chance).map((x) => x.text);
+    const open = off.filter(({ excess, chance }) => excess <= chance).map((x) => x.text);
+    const notes = [clear.join(', '), open.length && 'unsicher ' + open.join(', ')].filter(Boolean);
+    return race.name + ': ' + (notes.join(' · ') || 'im Rahmen');
+  });
+}
+// A Markdown table that lines up in the console as well.
+function table(head, rows) {
+  const width = head.map((_, i) => Math.max(3, ...[head, ...rows].map((row) => String(row[i]).length)));
+  const line = (row) => '| ' + row.map((x, i) => String(x).padStart(width[i])).join(' | ') + ' |';
+  return [line(head), line(width.map((n) => '-'.repeat(n - 1) + ':')), ...rows.map(line)].join('\n');
+}
+function overview({ level, rivals }, series) {
+  const summary = summarize(series);
+  const { modes, groups, overall } = summary;
+  if (!overall) return;
+  const mirror = level === rivals;
+  const counts = modes.map((x) => x.games),
+    least = Math.min(...counts),
+    most = Math.max(...counts);
+  const row = (x) => [
+    x.players,
+    x.target,
+    ...x.shares.map((n) => (Number.isNaN(n) ? '–' : decimal(n))),
+    ...(mirror ? [] : [decimal(x.all)]),
+    decimal(1.96 * Math.sqrt(x.variance)),
+    x.round.toFixed(0),
+    (100 * x.military).toFixed(0) + ' %',
+  ];
+  const head = [
+    'Spieler',
+    'Ruhm',
+    ...W.races.map((race) => race.name),
+    ...(mirror ? [] : ['Alle']),
+    '±',
+    'Runden',
+    'Militär',
+  ];
+  const range = `${decimal(1 - tolerance.overall)} bis ${decimal(1 + tolerance.overall)}`,
+    wide = `${decimal(1 - tolerance.group)} bis ${decimal(1 + tolerance.group)}`;
+  console.log(
+    `\n${W.difficulties[level]} gegen ${mirror ? 'sich selbst' : W.difficulties[rivals]} · Version ${W.version}` +
+      ` · ${modes.length} von ${series.length} Modi mit je ${least === most ? least : least + ' bis ' + most} Partien` +
+      ` · Anteil an den Siegen, 1 ist fair\n\n` +
+      table(head, [...modes, ...groups, overall].map(row)),
+  );
+  if (mirror)
+    console.log(
+      `\nAußerhalb des Rahmens (gesamt ${range}, je Ruhmziel und Spielerzahl ${wide}):\n- ` +
+        verdicts(summary).join('\n- '),
+    );
+}
+
+// Searching takes hundreds of times as long as any other decision, so weigh the games by it. More players
+// make every look-ahead longer, and a higher target adds rounds.
+const weight = ({ level, rivals, players, target }) =>
+  (1 + 150 * (Number(level === 'extreme') + (players - 1) * Number(rivals === 'extreme'))) * players * target;
 const clock = (seconds) => {
   const minutes = Math.floor(seconds / 60);
   return minutes >= 60
@@ -83,8 +202,14 @@ async function main(args) {
     return i < 0 ? fallback : args.splice(i, 2)[1];
   };
   const threads = Number(option('threads', availableParallelism()));
-  const players = Number(option('players', 4)),
-    target = Number(option('target', W.target));
+  const all = args.includes('--all');
+  if (all) args.splice(args.indexOf('--all'), 1);
+  const list = (name, fallback) =>
+    [...new Set(String(option(name, all ? spread[name] : fallback)).split(','))].map(Number);
+  const players = list('players', 4),
+    target = list('target', W.target);
+  if (!players.every((n) => Number.isInteger(n) && n >= 2 && n <= 6) || !target.every((n) => n > 0))
+    throw Error('--players erwartet 2 bis 6 und --target positive Zahlen, mehrere mit Komma getrennt.');
   // Parts of a long series start at different maps: 100 games use 20 of them.
   const from = Number(option('from', 0));
   // Settings of the look-ahead: the strategy it plays forward with and the number and length of its samples.
@@ -94,20 +219,33 @@ async function main(args) {
     depth: Number(option('depth', settings.depth)),
     caution: Number(option('caution', settings.caution)),
   };
-  const series = args.map((text) => {
+  const modes = players.flatMap((n) => target.map((goal) => ({ players: n, target: goal })));
+  const pairs = args.map((text) => {
     const [level, rivals, games] = text.split(':');
     if (!W.difficulties[level] || !W.difficulties[rivals] || !(games > 0))
       throw Error(
-        'Usage: node scripts/levels.js level:rivals:games … [--players 4] [--target 24] [--threads 8] [--from 0] [--policy hard] [--playouts 48]',
+        'Usage: node scripts/levels.js level:rivals:games … [--all] [--players 2,4] [--target 24,48] [--threads 8] [--from 0] [--policy hard] [--playouts 48]',
       );
-    return { level, rivals, games: Math.ceil(games / 5) * 5, players, target, results: [] };
+    return { level, rivals, games: Math.ceil(games / 5) * 5 };
   });
+  const series = pairs.flatMap((pair) => modes.map((mode) => ({ ...pair, ...mode, pair, results: [] })));
   const jobs = series.flatMap((s) =>
     Array.from({ length: s.games }, (_, index) => ({ series: series.indexOf(s), index, search, ...pick(s) })),
   );
-  function pick({ level, rivals }) {
+  function pick({ level, rivals, players, target }) {
     return { level, rivals, players, target, from };
   }
+  // Take turns between the modes, so an early end still covers all of them. Long games go first.
+  const block = ({ index }) => Math.floor(index / 5);
+  if (modes.length > 1) jobs.sort((a, b) => block(a) - block(b) || weight(b) - weight(a));
+  const complete = (s) => s.results.filter(Boolean).length === s.games;
+  const reportAll = () => {
+    for (const pair of pairs)
+      overview(
+        pair,
+        series.filter((s) => s.pair === pair),
+      );
+  };
   const total = jobs.reduce((n, job) => n + weight(job), 0);
   const start = Date.now();
   let done = 0,
@@ -139,7 +277,8 @@ async function main(args) {
   process.on('SIGINT', () => {
     clear();
     console.log('\nAbgebrochen. Zwischenstand:');
-    for (const s of series) if (s.results.filter(Boolean).length < s.games) report(s, s.results);
+    if (modes.length > 1) reportAll();
+    else for (const s of series) if (!complete(s)) report(s, s.results);
     process.exit(130);
   });
   await runAll(__filename, jobs, {
@@ -149,16 +288,17 @@ async function main(args) {
       s.results[jobs[i].index] = result;
       done += weight(jobs[i]);
       finished++;
-      if (s.results.filter(Boolean).length < s.games) return;
+      if (modes.length > 1 || !complete(s)) return;
       clear();
       report(s, s.results);
     },
   });
   clearInterval(timer);
   clear();
+  if (modes.length > 1) reportAll();
   console.log(`\nFertig nach ${clock((Date.now() - start) / 1000)}.`);
 }
 
 if (!isMainThread) serve(play);
 else if (require.main === module) main(process.argv.slice(2));
-module.exports = { play };
+module.exports = { play, summarize, verdicts };

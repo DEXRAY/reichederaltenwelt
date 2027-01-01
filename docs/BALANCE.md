@@ -8,6 +8,7 @@ Diese Seite hält Vorgaben, Messwerte und offene Punkte fest, damit spätere Än
 
 - Der Volksruhm soll unterschiedliche Spielweisen fördern. Ein Bonus, den alle ohnehin nebenbei erreichen, lenkt nicht.
 - Bei normalem Spiel gibt es zum Start keinen Volksruhm. Wer seine Startdörfer gezielt danach setzt, darf ihn früh bekommen. Bei Elfen kommt das mit Computerspielern in höchstens 0,6 % der Starts vor.
+- Die Balance gilt über alle Modi, also 2 bis 6 Spieler und 24, 36 und 48 Ruhm. Ein Volk darf in kurzen Partien stärker und in langen schwächer sein oder umgekehrt, wenn es sich insgesamt ausgleicht. Als Rahmen gilt ein Anteil von 0,85 bis 1,15 im Mittel aller Modi und 0,70 bis 1,30 im Mittel je Ruhmziel und je Spielerzahl. Einzelne Modi dürfen weiter abweichen.
 - „Schwer“ bleibt als Zwischenstufe in seinen Entscheidungen unverändert. Verbesserungen kommen in „Sehr schwer“, und Extrem nutzt sie in seiner Vorausschau.
 - Maßstab für die Stärke eines Volkes ist Extrem, weil es dessen Möglichkeiten am besten ausschöpft. „Sehr schwer“ eignet sich für schnelle Vorversuche, kann aber abweichen. Schattenelfen wirken dort zu viert schwach, mit Extrem nicht.
 
@@ -23,6 +24,22 @@ Anteil an den Siegen, 1 ist ausgeglichen. Alle Plätze spielen dieselbe Stufe bi
 | Extrem, 1.42, 300 | 2 | 0,73 | 1,13 | 0,92 | 1,00 | 1,22 |
 | Sehr schwer, 1.44, 1.000 | 4 | 1,10 | 1,17 | 1,56 | 0,74 | 0,42 |
 | Sehr schwer, 1.44, 1.000 | 2 | 0,82 | 1,05 | 1,11 | 1,21 | 0,81 |
+
+Über alle 15 Modi mit „Sehr schwer“, Version 1.46, je 200 Partien (`node scripts/levels.js expert:expert:200 --all`):
+
+| Spieler | Ruhm | Menschen | Elfen | Zwerge | Orks | Schattenelfen | ± |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| alle | 24 | 0,99 | 1,09 | 1,53 | 0,85 | 0,55 | 0,12 |
+| alle | 36 | 0,99 | 1,34 | 1,33 | 0,74 | 0,59 | 0,12 |
+| alle | 48 | 1,15 | 1,42 | 1,16 | 0,74 | 0,53 | 0,12 |
+| 2 | alle | 0,79 | 1,05 | 1,22 | 1,14 | 0,79 | 0,13 |
+| 3 | alle | 0,82 | 1,20 | 1,29 | 1,05 | 0,64 | 0,15 |
+| 4 | alle | 1,12 | 1,27 | 1,44 | 0,64 | 0,53 | 0,15 |
+| 5 | alle | 1,18 | 1,35 | 1,35 | 0,64 | 0,48 | 0,16 |
+| 6 | alle | 1,30 | 1,53 | 1,41 | 0,41 | 0,35 | 0,16 |
+| alle | alle | 1,04 | 1,28 | 1,34 | 0,78 | 0,56 | 0,07 |
+
+Maßgeblich ist Extrem. Dafür fehlt die Messung über alle Modi noch.
 
 Mit Extrem schwanken die Werte bei 300 Partien um etwa ± 0,2, bei 75 Partien zu viert um ± 0,45. Nach 1.42 bekamen Menschen ihren Volksruhm schon ab der ersten Stadt und Schattenelfen erst ab Turm II. Seit 1.44 haben sich weder Völker noch Entscheidungen der Computer geändert, die Werte aus 1.46 gelten also auch für 1.44.
 
@@ -40,7 +57,7 @@ Alle Versuche liefen mit „Sehr schwer“.
 ## Offen
 
 - Zu viert liegen mit Extrem seit 1.44 alle Völker innerhalb der Schwankung um 1. Ob Schattenelfen (0,80) wirklich zurückliegen, zeigen erst mehr Partien ab Karte 15: `node scripts/levels.js extreme:extreme:150 --from 15 --threads 14`. Fallen sie deutlich unter 1, anders ausgleichen als mit Ruhm zum Start.
-- Zu zweit ist der Stand seit 1.44 mit Extrem noch nicht gemessen: `node scripts/levels.js extreme:extreme:300 --players 2 --threads 14`.
-- Mit Extrem bis 48 Ruhm gibt es keine belastbare Messung. Mit „Sehr schwer“ waren Elfen dort stark, Orks und Schattenelfen schwach.
+- Mit Extrem gibt es noch keine Messung über alle Modi: `node scripts/levels.js extreme:extreme:25 --all --threads 14`. Mit „Sehr schwer“ werden Elfen mit Ruhmziel und Spielerzahl stärker, Orks und Schattenelfen mit der Spielerzahl schwächer.
 - Orks sind mit „Sehr schwer“ zu viert eher schwach und zu zweit eher stark. Mit Extrem liegen sie zu viert bei 1.
+- Mit „Sehr schwer“ enden zu dritt bis 48 Ruhm etwa 80 % der Partien mit einem Militärsieg, zu zweit etwa 70 %.
 - Ab 4 Spielern lohnen sich große Heere für die Computer wenig, Militärsiege kommen kaum vor.

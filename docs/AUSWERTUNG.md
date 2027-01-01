@@ -33,6 +33,24 @@ node scripts/levels.js expert:hard:1000 extreme:extreme:100 --players 4 --target
 
 Jede Karte kommt einmal je Volk vor, 100 Partien brauchen also 20 Karten. Mit `--from` beginnt ein Teilstück bei einer späteren Karte: Nach `--from 0` mit 100 Partien folgt `--from 20`. Die Siege der Teilstücke lassen sich dann zusammenzählen. `--threads` begrenzt die Prozessorkerne. `--policy`, `--playouts`, `--depth` und `--caution` ändern für Versuche die Vorausschau von Extrem. Ein fairer Anteil von 1 heißt, dass das Volk so oft gewinnt wie bei gleichen Chancen. Eine Partie mit Extrem dauert mehrere hundert Mal so lange wie eine andere. Die Restzeit steht während des Laufs in der Konsole, Strg+C zeigt den Zwischenstand.
 
+### Mehrere Spielerzahlen und Ruhmziele zusammen
+
+`--players` und `--target` nehmen mehrere Werte mit Komma. Das Skript spielt dann jede Kombination mit der angegebenen Zahl von Partien und gibt am Ende eine gemeinsame Tabelle aus. `--all` steht für 2 bis 6 Spieler mit den drei Partielängen der Startauswahl (24, 36 und 48 Ruhm), zusammen 15 Modi. Einzelne Angaben schränken `--all` ein.
+
+```bash
+node scripts/levels.js extreme:extreme:25 --all --threads 14
+```
+
+```bash
+node scripts/levels.js extreme:extreme:75 --players 2,4 --target 24,48 --threads 14
+```
+
+- Die oberen Zeilen zeigen jeden Modus, `alle` mittelt über Ruhmziele oder Spielerzahlen. Jeder Modus zählt gleich viel. Die letzte Zeile ist der Gesamtwert.
+- `±` ist die Schwankung durch Zufall für ein einzelnes Volk. Ein einzelner Modus schwankt stark, das Mittel über viele Modi deutlich weniger.
+- Darunter steht je Volk, was außerhalb des Rahmens aus den [Vorgaben zur Balance](BALANCE.md#vorgaben) liegt. `unsicher` heißt, dass auch Zufall die Abweichung erklären kann.
+- Die Modi kommen abwechselnd an die Reihe. Strg+C zeigt deshalb auch nach kurzer Zeit eine brauchbare Übersicht. Mit `--from` lässt sich die Messung auf weiteren Karten fortsetzen: Nach 25 Partien je Modus folgt `--from 5`.
+- Die Rechenzeit wächst etwa mit dem Quadrat der Spielerzahl und mit dem Ruhmziel.
+
 Aktuelle Messwerte, Vorgaben und bereits verworfene Ideen stehen im [Stand der Völkerbalance](BALANCE.md).
 
 ## Ergebnisse lesen
