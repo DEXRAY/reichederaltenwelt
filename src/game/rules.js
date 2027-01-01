@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.60';
+  const version = '1.61';
   const difficulties = {
     easy: 'Leicht',
     medium: 'Mittel',
@@ -27,12 +27,15 @@ const GameRules = (() => {
     ruin: 'Ruinen',
     dragon: 'Drachenhort',
   };
+  // Computer players are called by a rank for their difficulty and one of six names of their realm.
   const races = [
     {
       name: 'Menschen',
       mage: 'Sonnenmagier',
       hero: 'Alrik',
       role: 'Krieger',
+      ranks: ['Knappe', 'Vogt', 'Graf', 'Herzog', 'Kaiser'],
+      names: ['Konrad', 'Falk', 'Otto', 'Bertram', 'Veit', 'Ulrich'],
       mana: 'white',
       power: 10,
       bonus:
@@ -43,6 +46,8 @@ const GameRules = (() => {
       mage: 'Dornensänger',
       hero: 'Liora',
       role: 'Druidin',
+      ranks: ['Botin', 'Späherin', 'Hüterin', 'Fürstin', 'Königin'],
+      names: ['Elara', 'Faye', 'Ilwen', 'Sylva', 'Naia', 'Tamsin'],
       mana: 'green',
       power: 0,
       bonus:
@@ -53,6 +58,8 @@ const GameRules = (() => {
       mage: 'Runenschmied',
       hero: 'Borin',
       role: 'Runenmeister',
+      ranks: ['Lehrling', 'Schmied', 'Meister', 'Than', 'König'],
+      names: ['Hadrik', 'Torek', 'Dolgrim', 'Orlin', 'Brom', 'Grimbar'],
       mana: 'blue',
       power: 10,
       bonus:
@@ -63,6 +70,8 @@ const GameRules = (() => {
       mage: 'Glutschamane',
       hero: 'Urga',
       role: 'Schamanin',
+      ranks: ['Welpe', 'Räuber', 'Berserker', 'Häuptling', 'Kriegsherr'],
+      names: ['Krull', 'Gorz', 'Mokk', 'Zarg', 'Ruk', 'Brakka'],
       mana: 'red',
       power: 10,
       bonus:
@@ -73,12 +82,18 @@ const GameRules = (() => {
       mage: 'Nachtweber',
       hero: 'Nerys',
       role: 'Schattenweberin',
+      ranks: ['Dienerin', 'Spionin', 'Hexe', 'Herrin', 'Kaiserin'],
+      names: ['Vexa', 'Zira', 'Morwen', 'Syra', 'Ilvra', 'Nyx'],
       mana: 'dark',
       power: 0,
       bonus:
         'Hauptstadt startet mit Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm für den ersten Knochenruf, Grabzehnt und Seelenraub, die ersten 2 Pakte der Nacht und den ersten Turm III.',
     },
   ];
+  const computerName = ({ race, computer }, i) => {
+    const { ranks, names } = races[race];
+    return ranks[Object.keys(difficulties).indexOf(computer)] + ' ' + names[i % names.length];
+  };
   const startingStock = {
     wood: 1,
     stone: 1,
@@ -212,6 +227,7 @@ const GameRules = (() => {
     signed,
     target,
     difficulties,
+    computerName,
     version,
     dominionGain,
     roadCost,

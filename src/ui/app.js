@@ -108,13 +108,21 @@
     }
   }
 
+  // A name the player typed stays. A suggested one follows the difficulty and the realm.
+  function changeSeat(i, change) {
+    const seat = view.seats[i];
+    const suggested = !seat.name.trim() || seat.name === defaultName(i, seat);
+    Object.assign(seat, change);
+    if (!suggested) return;
+    seat.name = defaultName(i, seat);
+    app.querySelector(`[data-seat="${i}"]`).value = seat.name;
+  }
+
   function start() {
     camera.reset();
     view.oldSave = false;
     view.game = W.create(
-      view.seats
-        .slice(0, view.count)
-        .map((s, i) => ({ ...s, name: s.name.trim() || defaultName(i, s.computer) })),
+      view.seats.slice(0, view.count).map((s, i) => ({ ...s, name: s.name.trim() || defaultName(i, s) })),
       Atlas.create(view.map, view.count).board,
       Number(view.targetInput),
       view.soloBonuses,
@@ -167,18 +175,9 @@
       app.querySelector('#online-race-info').innerHTML = raceInfo(W.races[view.roomDraft.race]);
     }
     if (d.seat !== undefined) view.seats[d.seat].name = e.target.value;
-    if (d.computer !== undefined) {
-      const i = Number(d.computer),
-        seat = view.seats[i],
-        level = e.target.value;
-      if (!seat.name.trim() || seat.name === defaultName(i, seat.computer)) {
-        seat.name = defaultName(i, level);
-        app.querySelector(`[data-seat="${i}"]`).value = seat.name;
-      }
-      seat.computer = level;
-    }
+    if (d.computer !== undefined) changeSeat(Number(d.computer), { computer: e.target.value });
     if (d.race !== undefined) {
-      view.seats[d.race].race = Number(e.target.value);
+      changeSeat(Number(d.race), { race: Number(e.target.value) });
       const race = W.races[e.target.value];
       document.getElementById('race-' + d.race).innerHTML = raceInfo(race);
     }

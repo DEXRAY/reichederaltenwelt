@@ -1588,9 +1588,13 @@ def computer_players(page):
     assert page.locator('[data-computer]').count() == 3
     for i, level in enumerate(["easy", "medium", "hard"], 1):
         page.select_option(f'[data-computer="{i}"]', level)
+    # Suggested names follow the difficulty and the realm.
+    assert page.input_value('[data-seat="3"]') == "Berserker Zarg"
     page.select_option('[data-race="3"]', "4")
+    assert page.input_value('[data-seat="3"]') == "Hexe Syra"
     page.fill('[data-seat="2"]', "Erika")
     page.select_option('[data-computer="2"]', "")
+    page.select_option('[data-race="2"]', "0")
     assert page.input_value('[data-seat="2"]') == "Erika"
     page.select_option('[data-computer="2"]', "medium")
     page.locator('[data-do=count][data-key="1"]').click()
@@ -1629,7 +1633,7 @@ def computer_players(page):
         assert "KI " + level in page.locator("dialog").inner_text()
     click(page, "close")
     click(page, "history")
-    assert "Computer 4" in page.locator("dialog").inner_text()
+    assert "Hexe Syra" in page.locator("dialog").inner_text()
     click(page, "close")
 
 
@@ -1641,7 +1645,7 @@ def thinking_computer(page):
     begin(page, [None,None])
     click(page, "pass")
     command(page, "pass")
-    expect(page.locator("#thinking")).to_have_text("Computer 2 überlegt …")
+    expect(page.locator("#thinking")).to_have_text("Königin Faye überlegt …")
     assert page.evaluate("document.querySelector('#app').inert")
     assert page.workers
     saved = state(page)
@@ -1653,7 +1657,7 @@ def thinking_computer(page):
     assert not page.evaluate("document.querySelector('#app').inert")
     assert state(page)["round"] == 2
     page.locator(".computer-reports summary").click()
-    assert "Computer 2" in page.locator(".computer-reports").inner_text()
+    assert "Königin Faye" in page.locator(".computer-reports").inner_text()
 
 
 def incompatible_saves(page):

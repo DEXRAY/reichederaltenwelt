@@ -24,7 +24,7 @@ function createComponents(view) {
           `<option value="${key}" ${selected === key ? 'selected' : ''}>${prefix}${title}</option>`,
       )
       .join('');
-  const defaultName = (i, computer) => (computer ? 'Computer ' : 'Spieler ') + (i + 1);
+  const defaultName = (i, seat) => (seat.computer ? W.computerName(seat, i) : 'Spieler ' + (i + 1));
 
   const player = () => view.game.players[view.game.active];
   const btn = (act, body, key = '', cls = '', disabled = false, title = '') =>

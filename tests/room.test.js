@@ -313,6 +313,7 @@ test('only the host manages computer seats in the lobby, up to six seats in tota
   assert.ok(request(room, null, { ...add, computer: 'unknown' }).error);
   assert.ok(request(room, null, { ...add, id: 1 }).error);
   play(room, null, add);
+  assert.equal(room.members[2].name, 'Schmied Dolgrim');
   play(room, null, { ...add, id: 2, computer: 'hard', race: 0 });
   assert.ok(request(room, guest, { kind: 'remove', id: 2 }).error);
   assert.ok(request(room, guest, { ...add, id: 2 }).error);
@@ -320,7 +321,7 @@ test('only the host manages computer seats in the lobby, up to six seats in tota
   assert.deepEqual(seat, {
     color: 2,
     emblem: 2,
-    name: 'Computer 1',
+    name: 'Graf Otto',
     race: 0,
     computer: 'hard',
     ready: true,
@@ -329,6 +330,11 @@ test('only the host manages computer seats in the lobby, up to six seats in tota
   assert.throws(() => Room.snapshot(room, undefined, new Set([guest])));
   play(room, null, { kind: 'remove', id: 2 });
   for (let i = 0; i < 4; i++) play(room, null, add);
+  // Names stay distinct when a seat is removed, added again or changed.
+  play(room, null, { kind: 'remove', id: 2 });
+  play(room, null, add);
+  play(room, null, { ...add, id: 3 });
+  assert.equal(new Set(room.members.map((m) => m.name)).size, 6);
   assert.match(request(room, null, add).error, /voll/);
   assert.throws(() => join(room, third), /voll/);
   play(room, null, ready('Host', 0));

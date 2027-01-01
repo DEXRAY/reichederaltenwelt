@@ -342,7 +342,7 @@ def computer_game(new_page):
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 2")
     click(guest, "history")
-    expect(guest.locator("dialog")).to_contain_text("Computer 1 –")
+    expect(guest.locator("dialog")).to_contain_text(game["players"][2]["name"] + " –")
     host.close()
     guest.close()
 

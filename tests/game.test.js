@@ -42,6 +42,17 @@ test('a saved turn remembers used actions and rejects mismatched or missing vers
   }
 });
 
+test('computer names tell difficulty and realm apart and fit the name field', () => {
+  const names = W.races.flatMap((_, race) =>
+    Object.keys(W.difficulties).flatMap((computer) =>
+      [0, 1, 2, 3, 4, 5].map((i) => W.computerName({ race, computer }, i)),
+    ),
+  );
+  assert.equal(new Set(names).size, 150);
+  assert.ok(names.every((name) => /^\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+$/u.test(name) && name.length <= 18));
+  assert.equal(W.computerName({ race: 4, computer: 'extreme' }, 1), 'Kaiserin Zira');
+});
+
 test('the turn log keeps every round in order of execution', () => {
   const g = game();
   const [a] = g.players;

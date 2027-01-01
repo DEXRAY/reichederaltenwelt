@@ -13,6 +13,11 @@ const Room = ((W, AI, Maps) => {
     const { options, number } = Maps.parse(map);
     requireValid(map === Maps.label(options, number), 'Ungültige Karte.');
   }
+  // Six names per realm always leave one that none of the five other seats uses.
+  const freeName = (others, seat, i) => {
+    const name = W.computerName(seat, i);
+    return others.some((m) => m.name === name) ? freeName(others, seat, i + 1) : name;
+  };
   const connectedSeat = (m, links) => m.token === null || !!m.computer || links.has(m.token);
   const humanSeat = (room, token) => room.members.findIndex((m) => !m.computer && m.token === token);
   function freeColor(members) {
@@ -134,10 +139,8 @@ const Room = ((W, AI, Maps) => {
         requireValid(Number.isInteger(race) && W.races[race], 'Ungültiges Volk.');
         if (slot == null) {
           requireValid(room.members.length < 6, 'Der Raum ist voll.');
-          let number = 1;
-          while (room.members.some((m) => m.name === 'Computer ' + number)) number++;
           const member = {
-            name: 'Computer ' + number,
+            name: freeName(room.members, { race, computer }, room.members.length),
             computer,
             race,
             ready: true,
@@ -150,7 +153,8 @@ const Room = ((W, AI, Maps) => {
           const member = room.members[slot];
           requireValid(Number.isInteger(slot) && member?.computer, 'Ungültiger Computerplatz.');
           appearance(room, member, request);
-          Object.assign(member, { computer, race });
+          const others = room.members.filter((m) => m !== member);
+          Object.assign(member, { name: freeName(others, { race, computer }, slot), computer, race });
         }
         break;
       }
