@@ -18,13 +18,13 @@ Anteil an den Siegen, 1 ist ausgeglichen. Alle Plätze spielen dieselbe Stufe bi
 | Stufe, Version, Partien | Spieler | Menschen | Elfen | Zwerge | Orks | Schattenelfen |
 | --- | --- | --- | --- | --- | --- | --- |
 | Extrem, 1.40, 300 | 4 | 1,02 | 1,85 | 0,88 | 0,58 | 0,67 |
-| Extrem, 1.42, 75 | 4 | 0,87 | 1,00 | 1,13 | 0,67 | 1,33 |
+| Extrem, 1.46, 75 | 4 | 0,93 | 1,07 | 1,20 | 1,00 | 0,80 |
 | Extrem, 1.40, 300 | 2 | 0,87 | 1,60 | 0,80 | 0,92 | 0,82 |
 | Extrem, 1.42, 300 | 2 | 0,73 | 1,13 | 0,92 | 1,00 | 1,22 |
 | Sehr schwer, 1.44, 1.000 | 4 | 1,10 | 1,17 | 1,56 | 0,74 | 0,42 |
 | Sehr schwer, 1.44, 1.000 | 2 | 0,82 | 1,05 | 1,11 | 1,21 | 0,81 |
 
-Mit Extrem schwanken die Werte bei 300 Partien um etwa ± 0,2, bei 75 Partien zu viert um ± 0,45. Nach 1.42 bekamen Menschen ihren Volksruhm schon ab der ersten Stadt und Schattenelfen erst ab Turm II.
+Mit Extrem schwanken die Werte bei 300 Partien um etwa ± 0,2, bei 75 Partien zu viert um ± 0,45. Nach 1.42 bekamen Menschen ihren Volksruhm schon ab der ersten Stadt und Schattenelfen erst ab Turm II. Seit 1.44 haben sich weder Völker noch Entscheidungen der Computer geändert, die Werte aus 1.46 gelten also auch für 1.44.
 
 Gegen drei Gegner mit „Sehr schwer“ gewann Extrem in Version 1.40 etwa 63 % der Partien, fair wären 25 %. Mehr Vorausblicke (96 statt 48) oder 4 statt 3 Runden brachten nichts.
 
@@ -39,7 +39,8 @@ Alle Versuche liefen mit „Sehr schwer“.
 
 ## Offen
 
-- Version 1.44 ist mit Extrem noch nicht gemessen. Zum Vergleich mit der Tabelle dienen `node scripts/levels.js extreme:extreme:75 --threads 14` und `node scripts/levels.js extreme:extreme:300 --players 2 --threads 14`. Fallen Schattenelfen deutlich unter 1, anders ausgleichen als mit Ruhm zum Start.
+- Zu viert liegen mit Extrem seit 1.44 alle Völker innerhalb der Schwankung um 1. Ob Schattenelfen (0,80) wirklich zurückliegen, zeigen erst mehr Partien ab Karte 15: `node scripts/levels.js extreme:extreme:150 --from 15 --threads 14`. Fallen sie deutlich unter 1, anders ausgleichen als mit Ruhm zum Start.
+- Zu zweit ist der Stand seit 1.44 mit Extrem noch nicht gemessen: `node scripts/levels.js extreme:extreme:300 --players 2 --threads 14`.
 - Mit Extrem bis 48 Ruhm gibt es keine belastbare Messung. Mit „Sehr schwer“ waren Elfen dort stark, Orks und Schattenelfen schwach.
-- Orks sind zu viert eher schwach und zu zweit mit „Sehr schwer“ eher stark.
+- Orks sind mit „Sehr schwer“ zu viert eher schwach und zu zweit eher stark. Mit Extrem liegen sie zu viert bei 1.
 - Ab 4 Spielern lohnen sich große Heere für die Computer wenig, Militärsiege kommen kaum vor.
