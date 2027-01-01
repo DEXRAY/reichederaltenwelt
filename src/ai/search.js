@@ -42,8 +42,8 @@ const ComputerSearch = (() => {
   // Learned from self-play: how much each feature above speaks for the later winner, at the
   // beginning and at the end of the race for glory.
   const weights = {
-    early: [0, 0, -0.783, 0.459, 0, 0.305, 0.04, 0, 0.072, 0, 0, 0.358, 0.133, 0, 0.647, 0.091],
-    late: [0.206, 0, -0.038, 0, 0, 0.293, 0.026, 0, 0, 0, 0, 0.036, 0.046, 0.105, 0.299, 0],
+    early: [0.119, 0, 0, 0.396, 0, 0.586, 0.061, 0, 0, 0, 0.102, 0.278, 0.157, 0, 0.196, 0.27],
+    late: [0.278, 0, -0.277, 0, 0, 0, 0.059, 0.011, 0.085, 0, 0.385, 0.066, 0, 0, 0.237, 0.376],
   };
   // Estimated chance of every realm to win from here. The chances add up to 1.
   function chances(g) {
@@ -98,7 +98,7 @@ const ComputerSearch = (() => {
     };
   }
 
-  // Play one action and then the strategy of a hard computer for everyone. The dice are our own and
+  // Play one action and then the strategy of a very hard computer for everyone. The dice are our own and
   // depend only on the sample, round and seat, so all actions face the same luck.
   function playout(g, me, cmd, seed, depth, policy) {
     const end = g.round + depth;
@@ -197,7 +197,7 @@ const ComputerSearch = (() => {
     }
     return best.cmd;
   }
-  const settings = { playouts: 48, depth: 4, width: 16, caution: 1, policy: 'hard' };
+  const settings = { playouts: 48, depth: 4, width: 16, caution: 1, policy: 'expert' };
   return { features, chances, search, settings };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerSearch;

@@ -86,10 +86,12 @@ async function main(args) {
   const threads = Number(option('threads', availableParallelism()));
   const players = Number(option('players', 4)),
     target = Number(option('target', W.target));
-  // Settings of the look-ahead: the strategy it plays forward with and its number of samples.
+  // Settings of the look-ahead: the strategy it plays forward with and the number and length of its samples.
   const search = {
     policy: option('policy', settings.policy),
     playouts: Number(option('playouts', settings.playouts)),
+    depth: Number(option('depth', settings.depth)),
+    caution: Number(option('caution', settings.caution)),
   };
   const series = args.map((text) => {
     const [level, rivals, games] = text.split(':');

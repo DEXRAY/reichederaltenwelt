@@ -103,7 +103,7 @@ const Computer = (() => {
     return select(choices, p, random);
   }
 
-  // Start with the move of a hard computer and every market deal that pays for one of its plans.
+  // Start with the move of a very hard computer and every market deal that pays for one of its plans.
   function foresee(g, p, random) {
     const seat = { ...p, computer: settings.policy };
     const view = { ...g, players: g.players.map((o) => (o === p ? seat : o)) };
