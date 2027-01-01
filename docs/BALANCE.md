@@ -51,6 +51,18 @@ Maßgeblich ist Extrem, hier über 9 Modi mit Version 1.46 und je 25 Partien (`n
 | 6 | alle | 2,07 | 0,73 | 1,47 | 0,20 | 0,53 | 0,46 |
 | alle | alle | 1,44 | 0,91 | 1,13 | 0,69 | 0,82 | 0,24 |
 
+Dieselben Karten mit `--quick`, ebenfalls Version 1.46:
+
+| Spieler | Ruhm | Menschen | Elfen | Zwerge | Orks | Schattenelfen | ± |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| alle | 24 | 0,93 | 1,07 | 0,93 | 1,00 | 1,07 | 0,42 |
+| alle | 36 | 1,40 | 1,20 | 0,73 | 1,00 | 0,67 | 0,42 |
+| alle | 48 | 1,67 | 0,80 | 1,20 | 0,80 | 0,53 | 0,42 |
+| 2 | alle | 1,07 | 0,93 | 0,87 | 1,27 | 0,87 | 0,36 |
+| 4 | alle | 1,13 | 1,27 | 1,13 | 0,93 | 0,53 | 0,44 |
+| 6 | alle | 1,80 | 0,87 | 0,87 | 0,60 | 0,87 | 0,46 |
+| alle | alle | 1,33 | 1,02 | 0,96 | 0,93 | 0,76 | 0,24 |
+
 Mit Extrem schwanken die Werte bei 300 Partien um etwa ± 0,2, bei 75 Partien zu viert um ± 0,45. Nach 1.42 bekamen Menschen ihren Volksruhm schon ab der ersten Stadt und Schattenelfen erst ab Turm II. Seit 1.44 haben sich weder Völker noch Entscheidungen der Computer geändert, die Werte aus 1.46 gelten also auch für 1.44.
 
 Gegen drei Gegner mit „Sehr schwer“ gewann Extrem in Version 1.40 etwa 63 % der Partien, fair wären 25 %. Mehr Vorausblicke (96 statt 48) oder 4 statt 3 Runden brachten nichts.
@@ -68,7 +80,7 @@ Alle Versuche liefen mit „Sehr schwer“.
 
 - **Menschen und Königsfrieden.** Bis 1.46 brachte der Zauber beliebig oft 2 Ruhm. Mit Extrem gewannen Menschen dadurch zu sechst bis 48 Ruhm das 3,4-Fache ihres Anteils. Seit 1.47 bringt er beim ersten Mal 2 Ruhm, beim zweiten Mal 1 und ist danach gesperrt. Auf 15 gleichen Karten zu sechst bis 48 Ruhm (`--quick`) sank der Ruhm daraus von 6,0 auf 2,5. Menschen kamen im Schnitt auf 41,8 statt 43,6 Ruhm, die anderen Völker auf 39,4 bis 42,0 statt 36,5 bis 38,9. Ihr Anteil an den Siegen fiel von 3,67 auf 2,00, bei so wenigen Partien ist das nur ein Hinweis. Die Messung über alle Modi steht für 1.47 noch aus.
 - **Orks** sind mit Extrem zu sechst sehr schwach (0,20), zu zweit und zu viert nicht. Mit 1.47 erneut beurteilen, denn die zu starken Menschen drückten alle anderen.
-- Schattenelfen liegen mit Extrem bei 0,82, also innerhalb der Schwankung. Mit „Schwer“ und „Sehr schwer“ sind sie klar zu schwach, das liegt zum Teil am Spiel dieser Stufen. Fallen sie mit Extrem deutlich unter 1, anders ausgleichen als mit Ruhm zum Start.
-- Ob `--quick` dieselbe Balance zeigt wie die volle Vorausschau, ist noch zu vergleichen: `node scripts/levels.js extreme:extreme:75 --players 2,4,6 --target 24,36,48 --quick --threads 14`.
+- Schattenelfen liegen mit Extrem bei 0,82 und mit `--quick` bei 0,76, einzeln jeweils knapp innerhalb der Schwankung. Mit „Schwer“ und „Sehr schwer“ sind sie klar zu schwach, das liegt zum Teil am Spiel dieser Stufen. Fallen sie mit Extrem deutlich unter 1, anders ausgleichen als mit Ruhm zum Start.
+- Nächste Messung mit 1.47: `node scripts/levels.js extreme:extreme:75 --players 2,4,6 --target 24,36,48 --quick --threads 14`, geschätzt 17 Minuten.
 - Mit „Sehr schwer“ enden zu dritt bis 48 Ruhm etwa 80 % der Partien mit einem Militärsieg, zu zweit etwa 70 %.
 - Ab 4 Spielern lohnen sich große Heere für die Computer wenig, Militärsiege kommen kaum vor.

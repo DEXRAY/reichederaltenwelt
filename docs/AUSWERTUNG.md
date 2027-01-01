@@ -72,7 +72,7 @@ So oft gewann der erste Platz gegen lauter Gegner mit „Sehr schwer“ (Version
 | 8, 12, 1 | 34 % | | | 0,08 |
 | 4, 8, 1 | 33 % | | | 0,06 |
 
-Je 100 Partien, bis 48 Ruhm 60. Die Werte schwanken um etwa ± 10 Prozentpunkte. Ob `--quick` dieselbe Balance der Völker zeigt wie die volle Vorausschau, ist noch nicht verglichen. Weniger Runden sparen viel Zeit, kosten aber so viel Spielstärke, dass kaum mehr als „Sehr schwer“ übrig bleibt.
+Je 100 Partien, bis 48 Ruhm 60. Die Werte schwanken um etwa ± 10 Prozentpunkte. Auch die Balance der Völker stimmt im Rahmen der Schwankung überein: Mit Version 1.46 lag bei 225 gleichen Karten keiner der 80 Werte weiter auseinander, als der Zufall erklärt (Werte in [BALANCE.md](BALANCE.md#messwerte)). Abweichungen unter etwa 0,3 im Gesamtwert kann dieser Vergleich nicht ausschließen. Weniger Runden sparen viel Zeit, kosten aber so viel Spielstärke, dass kaum mehr als „Sehr schwer“ übrig bleibt.
 
 Aktuelle Messwerte, Vorgaben und bereits verworfene Ideen stehen im [Stand der Völkerbalance](BALANCE.md).
 
