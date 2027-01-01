@@ -50,8 +50,24 @@ const ComputerStrategy = (() => {
   }
 
   const learned = {};
-  function adjustment(g, { type, key, item, index }) {
+  function adjustment(g, { type, key, item }, danger) {
     const early = Math.max(0, 1 - g.round / 20);
+    const guard = danger * (learned['guard:' + (item || (type === 'research' ? key : type))] || 0);
+    return guard + preference(g, { type, key, item }, early);
+  }
+  // How close the strongest rival is to taking the capital. 0 is safe, 1 an even fight.
+  function threat(g, p) {
+    const { town } = g.vertices[p.home];
+    if (town.control !== p.id) return 1.5;
+    let top = 0;
+    for (const o of g.players) {
+      if (o === p) continue;
+      const { attack, defense } = W.matchup(g, o, p, p.home);
+      top = Math.max(top, 1 + (attack.total - defense.total) / (learned.margin || 40));
+    }
+    return Math.min(1.5, top);
+  }
+  function preference(g, { type, key, item }, early) {
     if (type === 'recruit') return (learned.recruit || 0) + early * (learned.recruitEarly || 0);
     if (type === 'upgrade') return learned['upgrade' + (g.vertices[key].town.level + 1)] || 0;
     if (type === 'spell') return learned.spell || 0;
@@ -72,10 +88,11 @@ const ComputerStrategy = (() => {
       occupied = capital.town.control !== p.id;
     const opponents = g.players.filter((o) => o !== p);
     const invader = opponents.find((o) => capital.cells.includes(o.pos) || o.id === capital.town.control);
+    const danger = expert && opponents.length ? threat(g, p) : 0;
     const plans = [];
     function plan(priority, cmd, cost = {}, due = upkeep) {
       if (used(W.actionType(g, cmd))) return;
-      if (expert) priority += adjustment(g, cmd);
+      if (expert) priority += adjustment(g, cmd, danger);
       if (priority > 0) plans.push({ priority, cmd, cost, due });
     }
 
