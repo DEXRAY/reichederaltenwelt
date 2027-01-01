@@ -996,7 +996,7 @@ def overview(page):
 
     assert table.locator("tbody tr").count() == 6
     assert "Alva <I>" in table.locator("tbody .current th").inner_text()
-    assert values("Ruhmpunkte")[:2] == ["4", "4"]
+    assert values("Ruhmpunkte")[:2] == ["5", "4"]
     assert values("Herrschaftspunkte") == ["0"] * 6
     assert values("Heldenstufe")[:2] == ["5", "1"]
     assert values("Armeestärke")[:2] == ["88", "38"]
@@ -1016,7 +1016,7 @@ def overview(page):
     assert state(page) == g
     click(page, "close")
     click(page, "scores")
-    assert glory_sources(page)[:2] == [["1 × Stadt +2", "1 × Erfahrenster Held +2"], ["1 × Metropole +4"]]
+    assert glory_sources(page)[:2] == [["1 × Stadt +2", "1 × Erfahrenster Held +2", "1 × Volksbonus Menschen +1"], ["1 × Metropole +4"]]
     assert "Alva <I>" in page.locator(".standing.current h3").inner_text()
     click(page, "close")
     click(page, "pass")

@@ -149,9 +149,10 @@ test('each people earns extra points for its own path', () => {
   );
   assert.deepEqual(
     g.players.map((p) => W.racialGlory(g, p)),
-    [0, 0, 0, 0, 1],
+    [0, 0, 0, 0, 0],
   );
   g.vertices[human.home].town.level = 2;
+  assert.equal(W.racialGlory(g, human), 1);
   for (const level of [3, 2, 2, 3]) settlement(g, human, level);
   const elfCells = new Set();
   for (const v of Object.values(g.vertices)) {
@@ -173,16 +174,26 @@ test('each people earns extra points for its own path', () => {
     return W.racialGlory(g, elf);
   });
   assert.deepEqual(glory, [0, 0, 0, 1, 1, 2, 2, 3, 3]);
+  // Two villages are not enough, however many forests they touch.
+  const towns = W.towns(g, elf).map((key) => g.vertices[key]);
+  for (const v of towns.slice(2)) v.town.owner = dwarf.id;
+  for (const i of W.productiveFields(g, elf).keys()) g.cells[i].type = 'wood';
+  assert.ok(W.productiveFields(g, elf).size >= 4);
+  assert.equal(W.racialGlory(g, elf), 0);
+  for (const v of towns) v.town.owner = elf.id;
   dwarf.tech = { war: 3, economy: 3, magic: 3 };
   // Every ruin counts, whatever its rank. The dragon is no ruin.
   orc.honors = { 'Ruine I': 1, 'Ruine III': 2, Drachenhort: 5 };
   assert.equal(W.racialGlory(g, orc), 2);
   orc.honors['Ruine I'] = 2;
-  Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 3 });
+  Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 2 });
+  assert.equal(W.racialGlory(g, shadow), 1);
+  g.vertices[shadow.home].town.tower = 3;
   const scores = W.scores(g);
-  for (const p of g.players) assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], 3);
+  for (const p of g.players)
+    assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], p === shadow ? 2 : 3);
   assert.equal(scores[2].total, 10);
-  assert.equal(scores[4].total, 10);
+  assert.equal(scores[4].total, 9);
   orc.honors['Ruine IV'] = 3;
   assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
 });
@@ -206,9 +217,9 @@ test('every glory source lists how often it occurred and its combined points', (
     ['Ruine III', 2, 4],
     ['Drachenhort', 1, 5],
     ['Drachenbanner', 2, 2],
-    ['Volksbonus Menschen', 1, 1],
+    ['Volksbonus Menschen', 2, 2],
   ]);
-  assert.equal(total, 24);
+  assert.equal(total, 25);
 });
 
 test('one conquest is a majority for up to three realms and earns half the dominion of larger games', () => {

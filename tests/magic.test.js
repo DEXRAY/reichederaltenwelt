@@ -107,7 +107,7 @@ test('reject invalid choices and targets before any cost or random draw', () => 
 });
 
 test('tower levels require local upgrades and expansion, reuse one slot and unlock a peaceful win', () => {
-  const g = game(1, 11);
+  const g = game(1, 12);
   const p = g.players[0],
     t = g.vertices[p.home].town;
   const tower = { type: 'tower', key: p.home };

@@ -16,15 +16,15 @@ Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt
 
 ## Völker und Startvorräte
 
-Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksfarbe und je 1 Mana der beiden benachbarten Farben. Die obere Leiste zeigt nur diese drei nutzbaren Farben. Das zweite Startdorf gibt zusätzlich je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder und eine Manaquelle bringen zusammen 2 Holz und 1 zufälliges Mana aus dem eigenen Manakreis. Mindestens eines der beiden Startdörfer muss ein Produktionsfeld erschließen. Der Held erhält sein Mana nur zum Start. Weitere Manaerträge kommen aus Manaquellen, Magiertürmen, dem Waldbonus der Elfen oder Ereignissen. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen.
+Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksfarbe und je 1 Mana der beiden benachbarten Farben. Die obere Leiste zeigt nur diese drei nutzbaren Farben. Das zweite Startdorf gibt zusätzlich je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder und eine Manaquelle bringen zusammen 2 Holz und 1 zufälliges Mana aus dem eigenen Manakreis. Mindestens eines der beiden Startdörfer muss ein Produktionsfeld erschließen. Der Held erhält sein Mana nur zum Start. Weitere Manaerträge kommen aus Manaquellen, Magiertürmen, dem Waldbonus der Elfen oder Ereignissen. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen, die Schattenelfen 2.
 
 | Volk | Startbonus | Fähigkeit | Zusätzlicher Ruhm |
 | --- | --- | --- | --- |
-| Menschen | 2 Licht, 1 Natur, 1 Arkan | +10 Kampfkraft | +1 für die zweite, dritte und vierte Stadt oder Metropole |
-| Elfen | 2 Natur, 1 Feuer, 1 Licht | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen. Jedes Feld an einer eigenen Siedlung zählt einmal |
+| Menschen | 2 Licht, 1 Natur, 1 Arkan | +10 Kampfkraft | +1 für die erste, zweite und dritte Stadt oder Metropole |
+| Elfen | 2 Natur, 1 Feuer, 1 Licht | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | Ab 3 Siedlungen +1 bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen. Jedes Feld an einer eigenen Siedlung zählt einmal |
 | Zwerge | 2 Arkan, 1 Licht, 1 Schatten | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
 | Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung, je besiegter Ruine 2 Waren des Feldes, in das sie sich verwandelt | +1 je besiegter Ruine (maximal 3) |
-| Schattenelfen | 2 Schatten, 1 Arkan, 1 Feuer | Die Hauptstadt startet mit einem Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Magierturm II schon im Dorf, III schon in der Stadt | +1 je Stufe des höchsten Magierturms |
+| Schattenelfen | 2 Schatten, 1 Arkan, 1 Feuer | Die Hauptstadt startet mit einem Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Magierturm II schon im Dorf, III schon in der Stadt | +1 für den ersten Magierturm II und den ersten Magierturm III |
 
 ## Wirtschaft und Gebäude
 

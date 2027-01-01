@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.42';
+  const version = '1.43';
   const difficulties = {
     easy: 'Leicht',
     medium: 'Mittel',
@@ -35,7 +35,7 @@ const GameRules = (() => {
       role: 'Krieger',
       mana: 'white',
       power: 10,
-      bonus: '+10 Kampfkraft. +1 Ruhm für die 2., 3. und 4. Stadt oder Metropole.',
+      bonus: '+10 Kampfkraft. +1 Ruhm für die 1., 2. und 3. Stadt oder Metropole.',
     },
     {
       name: 'Elfen',
@@ -45,7 +45,7 @@ const GameRules = (() => {
       mana: 'green',
       power: 0,
       bonus:
-        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen.',
+        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. Ab 3 Siedlungen +1 Ruhm bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen.',
     },
     {
       name: 'Zwerge',
@@ -75,7 +75,7 @@ const GameRules = (() => {
       mana: 'dark',
       power: 0,
       bonus:
-        'Hauptstadt startet mit Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm je Stufe des höchsten Magierturms.',
+        'Hauptstadt startet mit Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm für den ersten Turm II und den ersten Turm III.',
     },
   ];
   const startingStock = {

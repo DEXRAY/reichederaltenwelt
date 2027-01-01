@@ -57,7 +57,8 @@ test('one road per action and turn, then a different construction is legal', () 
   p.bag.food = 3;
   play(g, { type: 'upgrade', key });
   assert.equal(W.scores(g)[0].parts.Stadt, 2);
-  assert.equal(W.scores(g)[0].total, 3);
+  assert.equal(W.scores(g)[0].parts['Volksbonus Menschen'], 1);
+  assert.equal(W.scores(g)[0].total, 4);
 });
 
 test('every construction spends the shared build action but still permits a road', () => {

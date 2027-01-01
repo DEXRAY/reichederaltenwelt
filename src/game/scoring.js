@@ -73,9 +73,10 @@ const GameScoring = (() => {
   function racialGlory(g, p) {
     switch (p.race) {
       case 0:
-        return Math.min(3, Math.max(0, towns(g, p).filter((k) => g.vertices[k].town.level >= 2).length - 1));
+        return Math.min(3, towns(g, p).filter((k) => g.vertices[k].town.level >= 2).length);
       case 1: {
-        // One point each for 4, 6 and 8 forests and mana springs.
+        // One point each for 4, 6 and 8 forests and mana springs, but never for the two start villages alone.
+        if (towns(g, p).length < 3) return 0;
         const fields = [...productiveFields(g, p).keys()].filter((id) => groves.includes(g.cells[id].type));
         return Math.min(3, Math.max(0, Math.floor(fields.length / 2) - 1));
       }
@@ -87,7 +88,8 @@ const GameScoring = (() => {
           sum(ruinRanks.map((rank) => (p.honors[expeditions[rank].name] || 0) / expeditions[rank].fame)),
         );
       case 4:
-        return maxTower(g, p);
+        // The tower of the capital is a gift, so only its upgrades earn glory.
+        return Math.max(0, maxTower(g, p) - 1);
     }
   }
   const racialSource = races.map(({ name }) => 'Volksbonus ' + name);
