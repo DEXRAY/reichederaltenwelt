@@ -29,7 +29,6 @@ const World = (() => {
     reach,
     encounter,
     guarded,
-    reinforce,
     memory,
     remember,
     rebuilt,
@@ -84,6 +83,7 @@ const World = (() => {
   const {
     upkeepStatus,
     casualties,
+    reinforce,
     moraleText,
     units,
     recruitment,

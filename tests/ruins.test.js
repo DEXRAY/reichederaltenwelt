@@ -1,4 +1,4 @@
-// Ruins, monsters and the dragon (src/game/combat.js, map.js).
+// Ruins, monsters and the dragon (src/game/combat.js, map.js, army.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const W = require('../src/game/game.js');
@@ -340,4 +340,16 @@ test('a garrison recovers one guard per round without an attack and stays weaken
   pass(g);
   for (const key of ['guards', 'assault']) assert.ok(!(key in c));
   assert.deepEqual(W.encounter(c).army, [6, 2, 0, 0]);
+});
+
+test('a garrison calls back its battle mage before its knights, in the order of their strength', () => {
+  const g = game(1);
+  const c = g.cells[g.cells[g.players[0].pos].near[0]];
+  Object.assign(c, { type: 'ruin', rank: 4, roll: null, theme: 'undead', guards: [2, 1, 3, 0], assault: 0 });
+  const seen = [];
+  while (c.guards) {
+    pass(g);
+    seen.push(c.guards);
+  }
+  assert.deepEqual(seen, [[2, 2, 3, 0], [2, 2, 3, 1], [2, 2, 4, 1], undefined]);
 });

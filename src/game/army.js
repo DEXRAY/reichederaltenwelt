@@ -1,7 +1,8 @@
 // Recruitment, unit power, upkeep and losses. Army arrays follow the order of units.
 const GameArmy = (() => {
   'use strict';
-  const { monsterThemes, towns, byRealm } = typeof module === 'undefined' ? GameMap : require('./map.js');
+  const { monsterThemes, expeditions, towns, byRealm } =
+    typeof module === 'undefined' ? GameMap : require('./map.js');
   const { races, sum, trainingBonus } = typeof module === 'undefined' ? GameRules : require('./rules.js');
   const { buildingCounts, buildings, towerLevel } =
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
@@ -157,6 +158,20 @@ const GameArmy = (() => {
     return sum(lost);
   }
 
+  // A garrison nobody attacked this round calls one missing guard back, the weakest first.
+  function reinforce(g) {
+    for (const c of g.cells) {
+      if (!c.guards || c.assault === g.round) continue;
+      const full = expeditions[c.rank].army;
+      const i = weakestFirst.find((unit) => c.guards[unit] < full[unit]);
+      c.guards = c.guards.map((n, unit) => n + Number(unit === i));
+      if (full.every((n, unit) => c.guards[unit] === n)) {
+        delete c.guards;
+        delete c.assault;
+      }
+    }
+  }
+
   const armyText = (army, side) =>
     army
       .map((n, i) => (n ? n + ' × ' + unitName(side, i) : ''))
@@ -177,6 +192,7 @@ const GameArmy = (() => {
     lossesByType,
     armyText,
     casualties,
+    reinforce,
     strongestFirst,
     weakestFirst,
     unitWeight,
