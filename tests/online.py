@@ -288,9 +288,9 @@ def computer_game(new_page):
     click(host, "online-computer-save")
     expect(guest.locator(".room-seats")).to_contain_text("Schattenelfen · KI Leicht")
     host.locator(".room-seat [data-do=online-computer]").click()
-    host.select_option("#computer-level", "hard")
+    host.select_option("#computer-level", "extreme")
     click(host, "online-computer-save")
-    expect(guest.locator(".room-seats")).to_contain_text("Schattenelfen · KI Schwer")
+    expect(guest.locator(".room-seats")).to_contain_text("Schattenelfen · KI Extrem")
     host.locator(".add-computer").click()
     click(host, "online-computer-save")
     host.locator(".room-seat [data-do=online-computer]").last.click()
@@ -307,11 +307,11 @@ def computer_game(new_page):
     expect(guest.locator(".online-bar")).to_contain_text("1/3 fertig", timeout=25000)
     game = host_game(host)
     assert game["round"] == 1
-    assert game["players"][2]["computer"] == "hard"
+    assert game["players"][2]["computer"] == "extreme"
     assert game["players"][2]["done"] and game["players"][2]["ap"] == 0
     assert all(p["ap"] == 2 for p in game["players"][:2])
     click(guest, "online-roster")
-    expect(guest.locator("dialog")).to_contain_text("KI Schwer")
+    expect(guest.locator("dialog")).to_contain_text("KI Extrem")
     click(guest, "close")
     click(guest, "pass")
     command(guest, "pass")

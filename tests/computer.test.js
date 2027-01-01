@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const W = require('../src/game/game.js');
 const Sites = require('../src/ai/evaluation.js');
 const Computer = require('../src/ai/computer.js');
+const ComputerTeam = require('../src/ai/team.js');
 const { candidates } = require('../src/ai/strategy.js');
 const { rng } = require('../scripts/random.js');
 
@@ -491,4 +492,81 @@ test('pausing between computer actions gives the same result as playing them at 
   for (const _ of Computer.turns(copy, rng(3))) pauses++;
   assert.deepEqual(copy, g);
   assert.equal(pauses, g.handoff.computers.length);
+});
+
+test('remembered searches never outlive a change of the map', () => {
+  let conquered = 0;
+  for (const seed of [1, 2, 3]) {
+    const seats = Array.from({ length: 4 }, (_, i) => ({ ...bot('expert', (i + seed) % 5) }));
+    const g = W.create(
+      [{ name: 'A', race: seed }, ...seats.slice(1)],
+      W.map(4, rng(seed)),
+      24,
+      false,
+      rng(seed),
+    );
+    g.players[0].computer = 'expert';
+    const copy = structuredClone(g);
+    W.remember(copy, W.memory());
+    const [dice, same] = [rng(seed), rng(seed)];
+    const ruins = () => g.cells.filter((c) => c.type === 'ruin').length;
+    const before = ruins();
+    while (!g.win && g.round < 60) {
+      W.act(g, Computer.choose(g, dice), dice);
+      W.act(copy, Computer.choose(copy, same), same);
+      g.handoff = copy.handoff = null;
+      assert.deepEqual(copy.players, g.players);
+      for (const p of g.players) {
+        const q = copy.players[p.id];
+        for (const key of ['towns', 'productiveFields', 'roads', 'sites', 'longestRoad', 'recruitment'])
+          assert.deepEqual(W[key](copy, q), W[key](g, p), key);
+      }
+      assert.deepEqual(W.totals(copy), W.totals(g));
+    }
+    conquered += before - ruins();
+  }
+  // A conquered ruin turns into a productive field, the one change of terrain in the game.
+  assert.ok(conquered > 0);
+});
+
+// Threads without a browser. Every answer takes a different time, so they arrive out of order.
+function thread(answers = Infinity) {
+  const port = { postMessage: (data) => setImmediate(() => worker.onmessage({ data })) };
+  ComputerTeam.serve(port);
+  const worker = {
+    postMessage(data) {
+      const copy = structuredClone(data);
+      if (copy.g) return port.onmessage({ data: copy });
+      if (--answers < 0) return setImmediate(() => worker.onerror({}));
+      setTimeout(() => port.onmessage({ data: copy }), (copy.index * 7) % 5);
+    },
+    terminate() {
+      worker.stopped = true;
+    },
+  };
+  return worker;
+}
+test('threads reach the same decision as a single one, even if they fail or never start', async () => {
+  const g = local(bot('extreme', 2), bot('hard', 1));
+  g.active = 1;
+  const before = structuredClone(g);
+  const expected = Computer.choose(g, rng(11));
+  for (const size of [1, 3]) {
+    const team = ComputerTeam.create(() => thread(), size);
+    assert.deepEqual(await team.choose(g, rng(11)), expected);
+    assert.deepEqual(await team.choose(g, rng(11)), expected);
+  }
+  const failing = [];
+  const broken = ComputerTeam.create(() => (failing.push(thread(2)), failing.at(-1)), 2);
+  assert.deepEqual(await broken.choose(g, rng(11)), expected);
+  assert.ok(failing.every(({ stopped }) => stopped));
+  const missing = ComputerTeam.create(() => {
+    throw Error('blocked');
+  }, 2);
+  assert.deepEqual(await missing.choose(g, rng(11)), expected);
+  assert.deepEqual(g, before);
+
+  // Other levels decide at once, without any thread.
+  g.active = 2;
+  assert.deepEqual(await missing.choose(g, rng(3)), Computer.choose(g, rng(3)));
 });

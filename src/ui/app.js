@@ -114,26 +114,26 @@
     computerTurns(render);
   }
   const thinking = document.querySelector('#thinking');
-  // Extreme computers look ahead for a moment. Yield between their actions so the page stays alive.
+  const team = ComputerTeam.browser();
+  // Extreme computers look ahead for a moment. Their threads keep the page alive.
   // Saving first keeps the human's own action, and resuming a saved game continues the computers.
-  function computerTurns(done) {
+  async function computerTurns(done) {
     const turns = Computer.turns(view.game);
+    let cmd;
     const finish = () => {
       app.inert = false;
       thinking.hidden = true;
       save();
       done();
     };
-    const proceed = () => {
-      while (!turns.next().done) {
-        if (view.game.setup || player().computer !== 'extreme') continue;
-        think(player());
-        return setTimeout(proceed, 30);
-      }
-      finish();
-    };
     save();
-    proceed();
+    while (!turns.next(cmd).done) {
+      cmd = null;
+      if (view.game.setup || player().computer !== 'extreme') continue;
+      think(player());
+      cmd = await team.choose(view.game);
+    }
+    finish();
   }
   function think(p) {
     app.inert = true;

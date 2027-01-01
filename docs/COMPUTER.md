@@ -41,6 +41,8 @@ Extrem prüft auch Aktionen, die den festen Prioritäten entgehen: jeden bezahlb
 
 Die Ausblicke würfeln mit eigenen Zufallszahlen. Extrem kennt also weder die nächste Produktion noch das Ergebnis eines Kampfes. Im Hotseat zeigt das Spiel währenddessen an, welcher Computer überlegt.
 
+Der Browser verteilt die Ausblicke auf bis zu acht Hintergrundthreads und lässt einen Prozessorkern für die Seite frei. Die Kopien der Partie merken sich außerdem, was nur von Gelände, Straßen und Siedlungen abhängt, bis sich daran etwas ändert. Beides verkürzt nur die Wartezeit, die Entscheidungen bleiben gleich. Sind keine Threads verfügbar, etwa beim Öffnen von `index.html` ohne Server, rechnet die Seite selbst. Auch die Auswertung mit `scripts/levels.js` rechnet jede Partie in einem Thread, weil sie schon alle Kerne mit eigenen Partien belegt. Online muss Extrem neu überlegen, wenn inzwischen jemand gezogen hat.
+
 ## Handel
 
 Ab **Schwer** handeln Computer selbstständig am Markt. Computer unterbreiten anderen Reichen keine Angebote. Für eingehende Angebote gilt auf allen Stufen:
@@ -74,4 +76,5 @@ Unter den bezahlbaren Aufträgen bevorzugt er den größten Zuwachs an Kampfkraf
 - [strategy.js](../src/ai/strategy.js) vergleicht Rekrutierungsaufträge und stellt mögliche Aktionen mit Priorität, Kosten und Unterhalt zusammen.
 - [search.js](../src/ai/search.js) spielt mögliche Aktionen für Extrem voraus und bewertet das Ergebnis.
 - [computer.js](../src/ai/computer.js) wählt die nächste Aktion und verarbeitet die Zugfolge im Hotseat.
+- [team.js](../src/ai/team.js) verteilt die Vorausschau auf Threads.
 - [trade.js](../src/game/trade.js) prüft Handelsangebote. [room.js](../src/multiplayer/room.js) koordiniert Computerzüge beim Online-Host.

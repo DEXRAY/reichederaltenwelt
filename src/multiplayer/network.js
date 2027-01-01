@@ -139,6 +139,7 @@ const Online = (() => {
     }
     close() {
       this.stopped = true;
+      this.team?.stop();
       clearTimeout(this.computerTimer);
       clearTimeout(this.retryTimer);
       clearTimeout(this.deadline);
@@ -380,7 +381,7 @@ const Online = (() => {
       this.scheduleComputer();
     }
     scheduleComputer() {
-      if (!this.host || this.stopped) return;
+      if (!this.host || this.stopped || this.thinking) return;
       const room = this.data.room;
       if (!Room.nextComputer(room)) return;
       const waiting = room.game.players.every((p) => p.computer || p.done);
@@ -390,10 +391,23 @@ const Online = (() => {
       this.computerTimer = setTimeout(
         () => {
           this.computerTimer = null;
-          if (!this.stopped && Room.playComputer(room)) this.publish();
+          if (!this.stopped) this.playComputer(room);
         },
         waiting ? 180 : 1600,
       );
+    }
+    // Everyone else can act while an extreme computer looks ahead. Then it has to think again.
+    async playComputer(room) {
+      let cmd;
+      if (Room.nextComputer(room)?.computer === 'extreme' && !room.game.setup) {
+        const { revision } = room;
+        this.thinking = true;
+        cmd = await (this.team ??= ComputerTeam.browser()).choose(Room.computerView(room));
+        this.thinking = false;
+        if (this.stopped) return;
+        if (room.revision !== revision) return this.scheduleComputer();
+      }
+      if (Room.playComputer(room, Math.random, cmd)) this.publish();
     }
     receiveGuest(conn, packet) {
       if (packet.type === 'reject') return this.fail(packet.message);

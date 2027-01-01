@@ -294,18 +294,21 @@ const Room = ((W, AI) => {
       .filter((p) => p.computer && !p.done)
       .sort((a, b) => a.used.length - b.used.length)[0];
   }
-  function playComputer(room, random = Math.random) {
+  // The game as the next computer sees it on its turn.
+  const computerView = (room) => ({ ...room.game, active: nextComputer(room).id });
+  // The host may hand in the command of a computer that looked ahead on exactly this state.
+  function playComputer(room, random = Math.random, cmd = null) {
     checkVersion(room.version);
     const p = nextComputer(room);
     if (!p) return false;
-    const g = { ...room.game, active: p.id };
-    const cmd = AI.choose(g, random);
+    const g = computerView(room);
+    cmd ||= AI.choose(g, random);
     cmd.intent = intent(g, cmd);
     action(room, p.id, { kind: 'act', round: g.round, cmd }, random);
     room.revision++;
     return true;
   }
-  return { create, join, dispatch, snapshot, checkVersion, intent, nextComputer, playComputer };
+  return { create, join, dispatch, snapshot, checkVersion, intent, nextComputer, computerView, playComputer };
 })(
   typeof module === 'undefined' ? World : require('../game/game.js'),
   typeof module === 'undefined' ? Computer : require('../ai/computer.js'),

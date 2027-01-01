@@ -1305,6 +1305,7 @@ def thinking_computer(page):
     command(page, "pass")
     expect(page.locator("#thinking")).to_have_text("Computer 2 überlegt …")
     assert page.evaluate("document.querySelector('#app').inert")
+    assert page.workers
     saved = state(page)
     assert saved["active"] == 1 and saved["players"][0]["done"]
     page.reload()

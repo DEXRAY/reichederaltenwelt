@@ -212,11 +212,48 @@ const GameMap = (() => {
   }
   const link = (g, key) => network(g).links.get(key);
 
-  function towns(g, p) {
+  // The look-ahead repeats the same searches many times between two changes of the map. Its copies may
+  // remember them: "layout" holds results that depend on terrain, roads and where settlements stand,
+  // "realms" what else follows from the settlements of one realm. Without a memory nothing is kept, so
+  // everyone else can change a game directly. Remembered lists are shared, never modify them.
+  const memory = () => ({ layout: {}, realms: [] });
+  const remember = (g, memo) => (network(g).memo = memo);
+  // Report every change. The old memory stays valid for the state it was made for.
+  function rebuilt(g, p) {
+    const net = network(g);
+    if (!net.memo) return;
+    const realms = [...net.memo.realms];
+    realms[p.id] = undefined;
+    net.memo = { layout: net.memo.layout, realms };
+  }
+  function remapped(g) {
+    const net = network(g);
+    if (net.memo) net.memo = memory();
+  }
+  // The results may depend on the realm and one further argument, but on nothing else that can change.
+  function byLayout(name, search) {
+    return (g, p, detail = '') => {
+      const { memo } = network(g);
+      if (!memo) return search(g, p, detail);
+      const known = (memo.layout[name + detail] ??= []);
+      if (known[p.id] === undefined) known[p.id] = search(g, p, detail);
+      return known[p.id];
+    };
+  }
+  function byRealm(name, search) {
+    return (g, p, detail = '') => {
+      const { memo } = network(g);
+      if (!memo) return search(g, p, detail);
+      const known = (memo.realms[p.id] ??= {});
+      return (known[name + detail] ??= search(g, p, detail));
+    };
+  }
+
+  const towns = byRealm('towns', (g, p) => {
     const owned = [];
     for (const { key, v } of network(g).corners) if (v.town && v.town.owner === p.id) owned.push(key);
     return owned;
-  }
+  });
 
   const control = (g, p) => g.homes.filter((k) => k && g.vertices[k].town.control === p.id);
 
@@ -225,7 +262,7 @@ const GameMap = (() => {
     return g.players.find((other) => other.id !== p.id && other.pos === id);
   }
   // The keys identify distinct fields for exploration. Values sum the yield of all adjacent settlements.
-  function productiveFields(g, p) {
+  const productiveFields = byRealm('fields', (g, p) => {
     const fields = new Map();
     for (const key of towns(g, p)) {
       const v = g.vertices[key];
@@ -234,7 +271,7 @@ const GameMap = (() => {
       }
     }
     return fields;
-  }
+  });
   function fieldTypes(g, p) {
     return new Set([...productiveFields(g, p).keys()].map((id) => g.cells[id].type));
   }
@@ -251,7 +288,7 @@ const GameMap = (() => {
     const { town } = corner.v;
     return (!town || town.owner === p.id) && !foreignRoad(corner, p);
   };
-  function roads(g, p) {
+  const roads = byLayout('roads', (g, p) => {
     // Only the free edges of corners that carry our own town or road can qualify.
     const open = new Set();
     for (const corner of network(g).corners) {
@@ -263,7 +300,7 @@ const GameMap = (() => {
       .filter(({ ends }) => passable(ends[0], p) && passable(ends[1], p))
       .sort((a, b) => a.index - b.index)
       .map(({ key }) => key);
-  }
+  });
   // Planning a road may look ahead to unconnected sites. A real foundation always needs a road.
   function villageProblem(g, key, p, needsRoad = true) {
     if (typeof key !== 'string' || !Object.hasOwn(g.vertices, key)) return 'Ungültiger Bauplatz.';
@@ -280,12 +317,12 @@ const GameMap = (() => {
       return 'An dieser Kreuzung stehen bereits zwei Siedlungen. Wähle einen anderen Bauplatz.';
     return '';
   }
-  function sites(g, p) {
-    return network(g)
+  const sites = byLayout('sites', (g, p) =>
+    network(g)
       .corners.filter((corner) => !corner.v.town && ownRoad(corner, p))
       .map(({ key }) => key)
-      .filter((key) => !villageProblem(g, key, p));
-  }
+      .filter((key) => !villageProblem(g, key, p)),
+  );
   function startRoads(g, key) {
     return g.vertices[key].roads.filter((e) => roadClear(g, e, g.players[g.active]));
   }
@@ -360,6 +397,12 @@ const GameMap = (() => {
 
   return {
     network,
+    memory,
+    remember,
+    rebuilt,
+    remapped,
+    byLayout,
+    byRealm,
     towns,
     monsterThemes,
     fieldTypes,

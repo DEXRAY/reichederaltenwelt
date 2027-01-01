@@ -76,8 +76,15 @@ const ComputerSearch = (() => {
   function workspace(g, level) {
     const { cells, vertices, roads, players, history, dispatches, ...rest } = g;
     const copy = { ...rest, vertices: {}, roads: {} };
-    for (const key in vertices) copy.vertices[key] = { ...vertices[key] };
-    for (const key in roads) copy.roads[key] = { ...roads[key] };
+    // Give all corners and all roads the same shape, which makes reading them faster.
+    const corners = Object.entries(vertices).map(([key, from]) => {
+      return { from, to: (copy.vertices[key] = { ...from, town: undefined }) };
+    });
+    const edges = Object.entries(roads).map(([key, from]) => {
+      return { from, to: (copy.roads[key] = { ...from, owner: undefined }) };
+    });
+    // What is known about the initial position helps every sample.
+    const memo = W.memory();
     return () => {
       Object.assign(copy, structuredClone(rest), {
         online: false,
@@ -87,13 +94,11 @@ const ComputerSearch = (() => {
         cells: cells.map((c) => ({ ...c })),
         players: structuredClone(players),
       });
-      for (const key in vertices) {
-        const { town } = vertices[key];
-        if (town) copy.vertices[key].town = { ...town, build: [...town.build] };
-        else delete copy.vertices[key].town;
-      }
-      for (const key in roads) copy.roads[key].owner = roads[key].owner;
+      for (const { from, to } of corners)
+        to.town = from.town && { ...from.town, build: [...from.town.build] };
+      for (const { from, to } of edges) to.owner = from.owner;
       for (const p of copy.players) p.computer = level;
+      W.remember(copy, memo);
       return copy;
     };
   }
@@ -112,6 +117,23 @@ const ComputerSearch = (() => {
       next = null;
     }
     return chances(g)[me];
+  }
+
+  // Play samples of one position. Each depends on nothing but its job, so threads can share the work.
+  function rollout(g, policy) {
+    const reset = workspace(g, settings.policy);
+    return ({ cmd, seed }) => playout(reset(), g.active, cmd, seed, settings.depth, policy);
+  }
+  // Run a search on the spot.
+  function solve(search, policy) {
+    let play,
+      step = search.next();
+    while (!step.done) {
+      const { g, jobs } = step.value;
+      play ??= rollout(g, policy);
+      step = search.next(jobs.map(play));
+    }
+    return step.value;
   }
 
   // Everything worth a closer look. Includes options the fixed priorities never consider.
@@ -166,11 +188,13 @@ const ComputerSearch = (() => {
   }
 
   // Sequential halving: every round samples the remaining actions equally and drops the worse half.
-  function search(g, p, first, trades, policy, random) {
-    const { playouts, depth, width, caution } = settings;
+  // Yields the samples of a round as jobs and expects their results in the same order.
+  function* search(g, p, first, trades, random) {
+    const { playouts, width, caution } = settings;
     const list = options(g, p, first, trades).slice(0, width);
     if (list.length === 1) return first;
-    const reset = workspace(g, settings.policy);
+    // Nobody needs the past of the game to play on.
+    const position = { ...g, history: [], dispatches: [] };
     const seed = Math.floor(random() * 2 ** 31);
     for (const option of list) option.results = [];
     const mean = ({ results }) => results.reduce((a, b) => a + b, 0) / results.length;
@@ -180,9 +204,11 @@ const ComputerSearch = (() => {
     for (; rounds > 0; rounds--) {
       const target =
         samples + Math.max(1, Math.floor(playouts / Math.ceil(Math.log2(list.length)) / rest.length));
-      for (const option of rest)
-        for (let i = samples; i < target; i++)
-          option.results.push(playout(reset(), p.id, option.cmd, seed + i * 100003, depth, policy));
+      const jobs = rest.flatMap(({ cmd }) =>
+        Array.from({ length: target - samples }, (_, i) => ({ cmd, seed: seed + (samples + i) * 100003 })),
+      );
+      const results = yield { g: position, jobs };
+      for (const option of rest) option.results.push(...results.splice(0, target - samples));
       samples = target;
       rest = [...rest].sort((a, b) => mean(b) - mean(a)).slice(0, Math.ceil(rest.length / 2));
     }
@@ -198,6 +224,6 @@ const ComputerSearch = (() => {
     return best.cmd;
   }
   const settings = { playouts: 48, depth: 3, width: 16, caution: 1, policy: 'expert' };
-  return { features, chances, search, settings };
+  return { features, chances, search, solve, rollout, settings };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerSearch;

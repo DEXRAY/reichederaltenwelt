@@ -57,6 +57,11 @@ test('offline export bundles every stylesheet and script, the artwork and both f
     single.match(/<style>/g).length,
     files(index).filter(({ file }) => file.endsWith('.css')).length,
   );
+  // Background threads run this part alone, without a page.
+  const engine = single.match(/<script id="engine">([\s\S]+?)<\/script>/)[1];
+  const thread = vm.createContext({});
+  vm.runInContext(engine, thread);
+  assert.equal(vm.runInContext('typeof ComputerTeam.serve', thread), 'function');
   assert.equal(single.match(/data:font\/woff2;base64,/g).length, 2);
   assert.ok(single.includes(read('assets/fonts/Cinzel-LICENSE.txt')));
   assert.ok(single.includes(read('assets/fonts/SourceSans-LICENSE.txt')));

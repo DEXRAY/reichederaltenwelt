@@ -46,6 +46,10 @@ const MapEvaluation = (() => {
     };
   }
 
+  // Expected goods of every producing field, ignoring heroes on it.
+  const yields = W.byRealm('yields', (g, p) =>
+    [...W.productiveFields(g, p)].map(([id, quantity]) => [id, expectedYield(g.cells[id].roll, quantity)]),
+  );
   // Include the current field so walking away has an opportunity cost.
   function blockadeValues(g, p, free, totals) {
     const values = new Map();
@@ -54,10 +58,10 @@ const MapEvaluation = (() => {
     for (const rival of g.players) {
       if (rival.id === p.id) continue;
       const fields = new Map();
-      for (const [id, quantity] of W.productiveFields(g, rival)) {
+      for (const [id, amount] of yields(g, rival)) {
         const blocker = W.fieldBlocker(g, rival, id);
         if (blocker && blocker.id !== p.id) continue;
-        fields.set(id, expectedYield(g.cells[id].roll, quantity));
+        fields.set(id, amount);
       }
       const hard = skilled(p);
       const weight = hard && shortageWeight(g, rival, fields);
@@ -73,6 +77,13 @@ const MapEvaluation = (() => {
 
   // Extend from any built settlement, favoring a legal site two edges away.
   function extension(g, p, weights) {
+    const build = !W.actionUsed(p, 'build');
+    if (weights !== preferred) return extend(g, p, weights, build);
+    return (build ? nextSite : nextRoad)(g, p, p.computer);
+  }
+  const nextSite = W.byLayout('extension', (g, p) => extend(g, p, preferred, true));
+  const nextRoad = W.byLayout('road', (g, p) => extend(g, p, preferred, false));
+  function extend(g, p, weights, build) {
     const v = g.vertices,
       own = W.towns(g, p);
     const known = new Set(own.flatMap((k) => v[k].cells));
@@ -96,7 +107,7 @@ const MapEvaluation = (() => {
       if (!ratings.has(k)) ratings.set(k, W.villageProblem(g, k, p, false) ? null : score(k));
       return ratings.get(k);
     };
-    const ready = !W.actionUsed(p, 'build') && maxBy(W.sites(g, p), score);
+    const ready = build && maxBy(W.sites(g, p), score);
     if (ready) return { type: 'village', key: ready };
     const roads = W.roads(g, p);
     const choices = [];

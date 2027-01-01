@@ -5,7 +5,7 @@ const Computer = (() => {
   const { placement, maxBy, preferred, skilled } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
   const { candidates } = typeof module === 'undefined' ? ComputerStrategy : require('./strategy.js');
-  const { search, settings } = typeof module === 'undefined' ? ComputerSearch : require('./search.js');
+  const { search, solve, settings } = typeof module === 'undefined' ? ComputerSearch : require('./search.js');
 
   // Reserve the first goal's cost and upkeep, then exchange only surplus stock.
   function marketTrade(bag, markets, goal, due, deficit) {
@@ -60,7 +60,7 @@ const Computer = (() => {
     const p = g.players[g.active];
     if (!p.computer || p.done || g.win) return null;
     if (g.setup) return placement(g, random);
-    if (p.computer === 'extreme') return foresee(g, p, random);
+    if (p.computer === 'extreme') return solve(foresee(g, p, random), choose);
     const { plans, free, move, upkeep, markets, blockades } = candidates(g, p);
     const { bag } = p;
     const hard = skilled(p),
@@ -104,7 +104,7 @@ const Computer = (() => {
   }
 
   // Start with the move of a very hard computer and every market deal that pays for one of its plans.
-  function foresee(g, p, random) {
+  function* foresee(g, p, random) {
     const seat = { ...p, computer: settings.policy };
     const view = { ...g, players: g.players.map((o) => (o === p ? seat : o)) };
     const first = choose(view, random);
@@ -117,20 +117,27 @@ const Computer = (() => {
         if (offer) trades.push(offer);
       }
     }
-    return search(view, seat, first, trades, choose, random);
+    return yield* search(view, seat, first, trades, random);
+  }
+  // The same decision as choose, but whoever asks plays the samples of the look-ahead.
+  function* ponder(g, random = Math.random) {
+    const p = g.players[g.active];
+    if (p.computer !== 'extreme' || p.done || g.win || g.setup) return choose(g, random);
+    return yield* foresee(g, p, random);
   }
 
   // Resolve consecutive computer seats between humans; the next human has just one handoff.
-  // Pauses before every action, so the page can stay responsive while a computer looks ahead.
+  // Pauses before every action, so the page can stay responsive while a computer looks ahead. It may
+  // hand in the command of a computer that it has already asked.
   function* turns(g, random = Math.random) {
     if (g.online || g.win || !g.players[g.active].computer) return;
     const handoff = g.handoff;
     const reports = [];
     while (!g.win && g.players[g.active].computer) {
-      yield;
+      const cmd = yield;
       const p = g.players[g.active];
       g.handoff = null;
-      const message = W.act(g, choose(g, random), random);
+      const message = W.act(g, cmd || choose(g, random), random);
       reports.push({ id: p.id, message });
     }
     if (handoff && g.handoff) Object.assign(g.handoff, { prev: handoff.prev, message: handoff.message });
@@ -140,6 +147,6 @@ const Computer = (() => {
     const pending = turns(g, random);
     while (!pending.next().done);
   }
-  return { choose, turns, localTurns };
+  return { choose, ponder, turns, localTurns };
 })();
 if (typeof module !== 'undefined') module.exports = Computer;

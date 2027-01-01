@@ -17,7 +17,7 @@ const GameCombat = (() => {
   } = typeof module === 'undefined' ? GameArmy : require('./army.js');
   const { sum, tier, die, signed, check, goods, terrain, resources, dispatch } =
     typeof module === 'undefined' ? GameRules : require('./rules.js');
-  const { monsterBonus, retreat, control, encounter, reach } =
+  const { monsterBonus, retreat, control, encounter, reach, remapped } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
   const { buildingCounts, tavernBonus } =
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
@@ -50,15 +50,17 @@ const GameCombat = (() => {
 
   // Each unit counters one matching enemy, so every bonus is a fixed number per pair.
   function formation(side, enemy, extras, defending, siege) {
-    const counters = units.map((unit, i) => {
-      if (!unit.beats || !side.army[i]) return 0;
+    const counters = [],
+      factors = [];
+    for (let i = 0; i < units.length; i++) {
+      const unit = units[i],
+        count = side.army[i];
       let targets = 0;
-      for (const j of unit.beats) targets += enemy.army[j];
-      return unit.counter * Math.min(side.army[i], targets);
-    });
-    const factors = units.map((unit, i) =>
-      side.army[i] ? 1 + counters[i] / (side.army[i] * unit.strength) : 1,
-    );
+      if (unit.beats && count) for (const j of unit.beats) targets += enemy.army[j];
+      const bonus = targets && unit.counter * Math.min(count, targets);
+      counters.push(bonus);
+      factors.push(count ? 1 + bonus / (count * unit.strength) : 1);
+    }
     const monsters = side.effects && enemy.kind === 'Monster';
     const base = troopPower(side);
     const hero = side.effects ? heroPower(side) + (monsters ? monsterBonus.hero : 0) : 0;
@@ -68,19 +70,22 @@ const GameCombat = (() => {
     const training = trainingPower(side);
     const countered = sum(counters);
     const loss = moraleLoss(side, base + training + countered + archers + mages + monsterMages);
-    const parts = [
-      ['Held', hero],
-      ['Truppen', base],
-      ['Berufssoldaten', training],
-      ['Konter', countered],
-      ['Bogenschützen in Verteidigung', archers],
-      ['Kampfmagier bei Belagerung', mages],
-      ['Kampfmagier gegen Monster', monsterMages],
-      [loss ? moraleText(side.moralePenalty) : '', -loss],
-      ...extras,
-    ].filter((part) => part[1]);
+    const parts = [];
     let total = 0;
-    for (const part of parts) total += part[1];
+    function add(label, n) {
+      if (!n) return;
+      parts.push([label, n]);
+      total += n;
+    }
+    add('Held', hero);
+    add('Truppen', base);
+    add('Berufssoldaten', training);
+    add('Konter', countered);
+    add('Bogenschützen in Verteidigung', archers);
+    add('Kampfmagier bei Belagerung', mages);
+    add('Kampfmagier gegen Monster', monsterMages);
+    if (loss) add(moraleText(side.moralePenalty), -loss);
+    for (const [label, n] of extras) add(label, n);
     return {
       factors,
       counters,
@@ -384,6 +389,7 @@ const GameCombat = (() => {
         c.roll = site.rolls[Math.floor(random() * site.rolls.length)];
         delete c.rank;
         delete c.theme;
+        remapped(g);
       }
       award(p, site.name, site.fame);
       credit(p, site.title, 'gold', site.gold);

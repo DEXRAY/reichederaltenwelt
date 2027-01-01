@@ -1,7 +1,7 @@
 // Recruitment, unit power, upkeep and losses. Army arrays follow the order of units.
 const GameArmy = (() => {
   'use strict';
-  const { monsterThemes, towns } = typeof module === 'undefined' ? GameMap : require('./map.js');
+  const { monsterThemes, towns, byRealm } = typeof module === 'undefined' ? GameMap : require('./map.js');
   const { races, sum, trainingBonus } = typeof module === 'undefined' ? GameRules : require('./rules.js');
   const { buildingCounts, buildings, towerLevel } =
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
@@ -52,7 +52,7 @@ const GameArmy = (() => {
   }
 
   // One training site sets the batch size. Other requirements unlock the unit once per realm.
-  function recruitment(g, p) {
+  const recruitment = byRealm('recruitment', (g, p) => {
     const counts = buildingCounts(g, p);
     const owned = towns(g, p);
     const city = owned.some((key) => g.vertices[key].town.level >= 2);
@@ -70,7 +70,7 @@ const GameArmy = (() => {
       const limit = missing.length ? 0 : (unit.base || 0) + (unit.batch || 1) * trained;
       return { limit, missing };
     });
-  }
+  });
   const recruitCost = (p, index, count = 1) =>
     Object.fromEntries(
       Object.entries(units[index].cost).map(([k, n]) => [k === 'mana' ? races[p.race].mana : k, n * count]),

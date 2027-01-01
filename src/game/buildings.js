@@ -2,7 +2,7 @@
 const GameBuildings = (() => {
   'use strict';
   const { races, costs, tier, terrain } = typeof module === 'undefined' ? GameRules : require('./rules.js');
-  const { towns } = typeof module === 'undefined' ? GameMap : require('./map.js');
+  const { towns, byRealm } = typeof module === 'undefined' ? GameMap : require('./map.js');
 
   const towerCosts = [
     { stone: 2, wood: 2, gold: 1 },
@@ -67,15 +67,17 @@ const GameBuildings = (() => {
     return { ...costs[1], ...(owned >= 3 ? { gold: 1 } : {}), ...(owned >= 6 ? { ore: 1 } : {}) };
   }
   const noBuildings = Object.fromEntries(Object.keys(buildings).map((k) => [k, 0]));
-  function buildingCounts(g, p) {
+  const buildingCounts = byRealm('buildings', (g, p) => {
     const counts = { ...noBuildings };
     for (const key of towns(g, p)) {
       for (const id of g.vertices[key].town.build) counts[id]++;
     }
     return counts;
-  }
+  });
   const towerLevel = (town) => (town.build.includes('tower') ? town.tower || 1 : 0);
-  const maxTower = (g, p) => Math.max(0, ...towns(g, p).map((k) => towerLevel(g.vertices[k].town)));
+  const maxTower = byRealm('tower', (g, p) =>
+    Math.max(0, ...towns(g, p).map((k) => towerLevel(g.vertices[k].town))),
+  );
   function towerPlan(g, p, key) {
     const town = g.vertices[key].town;
     const level = towerLevel(town) + 1;
@@ -111,7 +113,10 @@ const GameBuildings = (() => {
   // Most buildings deliver in even rounds. Higher towers and some city workshops never pause.
   const steady = (town, id) =>
     id === 'tower' ? towerLevel(town) >= 2 : !!buildings[id].urban && town.level >= 2;
-  function buildingIncome(g, p, round, onYield) {
+  const buildingIncome = (g, p, round, onYield) =>
+    onYield ? collect(g, p, round, onYield) : usualIncome(g, p, round % 2);
+  const usualIncome = byRealm('income', (g, p, round) => collect(g, p, round));
+  function collect(g, p, round, onYield) {
     const income = {};
     for (const key of towns(g, p)) {
       const t = g.vertices[key].town;
@@ -127,17 +132,17 @@ const GameBuildings = (() => {
   }
 
   const tierPlural = ['', 'Dörfer', 'Städte', 'Metropolen'];
-  function tierCounts(g, p) {
+  const tierCounts = byRealm('tiers', (g, p) => {
     const counts = [0, 0, 0, 0];
     for (const key of towns(g, p)) counts[g.vertices[key].town.level]++;
     return counts;
-  }
+  });
   const tavernBonus = (g, p) => Math.min(tavernLimit, buildingCounts(g, p).tavern);
 
   // After an upgrade, a realm needs at least as many settlements of every smaller tier.
   // The upgraded settlement itself no longer counts towards its previous tier.
-  function upgradeProblem(g, p, level) {
-    const counts = tierCounts(g, p);
+  const upgradeProblem = byRealm('upgrade', (g, p, level) => {
+    const counts = [...tierCounts(g, p)];
     counts[level - 1]--;
     const goal = counts[level] + 1;
     const smaller = [2, 1].filter((n) => n < level);
@@ -145,7 +150,7 @@ const GameBuildings = (() => {
     const list = (count) =>
       smaller.map((n) => count(n) + ' ' + (count(n) === 1 ? tier : tierPlural)[n]).join(' und ');
     return `Die ${goal}. ${tier[level]} braucht außer diesem Ort mindestens ${list(() => goal)}. Derzeit ${list((n) => counts[n])}.`;
-  }
+  });
 
   return {
     buildingCounts,

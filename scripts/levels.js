@@ -67,9 +67,9 @@ function report({ level, rivals, players, target }, results) {
   ]);
 }
 
-// Searching takes about a thousand times as long as any other decision, so weigh the games by it.
+// Searching takes hundreds of times as long as any other decision, so weigh the games by it.
 const weight = ({ level, rivals, players }) =>
-  1 + 300 * (Number(level === 'extreme') + (players - 1) * Number(rivals === 'extreme'));
+  1 + 150 * (Number(level === 'extreme') + (players - 1) * Number(rivals === 'extreme'));
 const clock = (seconds) => {
   const minutes = Math.floor(seconds / 60);
   return minutes >= 60

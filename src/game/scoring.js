@@ -1,9 +1,9 @@
 // Victory conditions, longest roads, faction rewards and ranks.
 const GameScoring = (() => {
   'use strict';
-  const { network, towns, productiveFields, ruinRanks, expeditions } =
+  const { network, towns, productiveFields, ruinRanks, expeditions, byLayout } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
-  const { maxTower } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
+  const { maxTower, tierCounts } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { troopPower } = typeof module === 'undefined' ? GameArmy : require('./army.js');
   const { races, tier, sum } = typeof module === 'undefined' ? GameRules : require('./rules.js');
 
@@ -34,14 +34,14 @@ const GameScoring = (() => {
   const roadCount = (g, p) => Object.values(g.roads).filter((r) => r.owner === p.id).length;
   // A trail may close a loop, but no edge can score twice. A foreign settlement ends it.
   // Most actions leave the roads alone, so remember the last trail of each realm per map.
-  function longestRoad(g, p) {
+  const longestRoad = byLayout('trail', (g, p) => {
     const { edges, trails } = network(g);
     const own = edges.filter(({ road }) => road.owner === p.id);
     const stops = ({ v }) => !!v.town && v.town.owner !== p.id;
     const state = own.map(({ index, ends: [a, b] }) => `${index}${stops(a)}${stops(b)}`).join();
     if (trails[p.id]?.state !== state) trails[p.id] = { state, length: longestTrail(own, stops) };
     return trails[p.id].length;
-  }
+  });
   function longestTrail(own, stops) {
     const paths = new Map();
     for (const edge of own) {
@@ -104,8 +104,7 @@ const GameScoring = (() => {
     }
     for (const p of g.players) {
       const { id } = p;
-      const tiers = [0, 0, 0, 0];
-      for (const key of towns(g, p)) tiers[g.vertices[key].town.level]++;
+      const tiers = tierCounts(g, p);
       for (let level = 1; level <= 3; level++) visit(id, tier[level], tiers[level]);
       visit(id, 'Forschung', Object.values(p.tech).filter((n) => n === 3).length);
       for (const source in p.honors) visit(id, source, p.honors[source] / worth(source));

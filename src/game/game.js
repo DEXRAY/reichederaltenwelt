@@ -30,6 +30,12 @@ const World = (() => {
     encounter,
     guarded,
     reinforce,
+    memory,
+    remember,
+    rebuilt,
+    remapped,
+    byLayout,
+    byRealm,
   } = typeof module === 'undefined' ? GameMap : require('./map.js');
   const {
     target,
@@ -230,6 +236,7 @@ const World = (() => {
     }
     g.vertices[key].town = town;
     g.roads[edge].owner = p.id;
+    remapped(g);
     const message = (capital ? 'Hauptstadt' : 'Zweites Dorf') + ' und Straße gesetzt.';
     log(g, p.name + ' – ' + message);
     if (++g.setup.step === order.length) {
@@ -326,6 +333,7 @@ const World = (() => {
         check(roads(g, p).includes(cmd.edges[0]), 'Wähle genau eine angeschlossene Straße.');
         pay(p, roadCost);
         g.roads[cmd.edges[0]].owner = p.id;
+        remapped(g);
         message = 'Eine Straße gebaut.';
         break;
       }
@@ -335,6 +343,7 @@ const World = (() => {
         pay(p, villageCost(g, p));
         const bonus = pioneer(g, p, key);
         g.vertices[key].town = { owner: p.id, level: 1, build: [] };
+        remapped(g);
         message = 'Dorf gegründet.';
         if (bonus.wood) {
           credit(p, 'Pionierbonus', 'wood', bonus.wood);
@@ -354,6 +363,7 @@ const World = (() => {
         check(!problem, problem);
         pay(p, costs[town.level + 1]);
         message = 'Ausbau zur ' + tier[++town.level] + '.';
+        rebuilt(g, p);
         break;
       }
       case 'building': {
@@ -363,6 +373,7 @@ const World = (() => {
         check(!problem, problem);
         pay(p, buildings[cmd.item].cost);
         town.build.push(cmd.item);
+        rebuilt(g, p);
         if (cmd.item === 'tower') credit(p, 'Magierturm', races[p.race].mana);
         message = buildings[cmd.item].name + ' errichtet.';
         break;
@@ -374,6 +385,7 @@ const World = (() => {
         check(!plan.missing.length, 'Benötigt · ' + plan.missing.join(', '));
         pay(p, plan.cost);
         town.tower = plan.level;
+        rebuilt(g, p);
         message = 'Magierturm auf Stufe ' + plan.level + ' ausgebaut.';
         break;
       }
@@ -569,6 +581,10 @@ const World = (() => {
     matchup,
     forecast,
     armyText,
+    memory,
+    remember,
+    byLayout,
+    byRealm,
   };
 })();
 if (typeof module !== 'undefined') module.exports = World;

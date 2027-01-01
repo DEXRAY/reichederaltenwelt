@@ -8,11 +8,13 @@ const embed = (match, ext) => {
   return 'data:' + type + ';base64,' + read(match.replace(/^\.\.\//, '')).toString('base64');
 };
 
-const scripts = [];
+// Background threads of the computer players need the rules and the AI without the page around them.
+const engine = [],
+  scripts = [];
 const html = text('index.html')
   .replace(/<link rel="stylesheet" href="(.+?)"\s*\/?>/g, (_, file) => '<style>' + text(file) + '</style>')
   .replace(/<script defer src="(.+?)"><\/script>/g, (_, file) => {
-    scripts.push(text(file));
+    (/^src\/(game|ai)\//.test(file) ? engine : scripts).push(text(file));
     return '';
   });
 const licenses = ['Cinzel', 'SourceSans'].map((font) => text('assets/fonts/' + font + '-LICENSE.txt'));
@@ -21,6 +23,7 @@ const bundle = html
     '</body>',
     () => `
   <script type="text/plain" id="font-licenses">${licenses.join('\n')}</script>
+  <script id="engine">${engine.join('\n')}</script>
   <script>${scripts.join('\n')}</script>
 </body>`,
   )
