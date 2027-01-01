@@ -158,11 +158,12 @@ const GameBuildings = (() => {
       ' ',
     );
   const nameEnds =
-    'au berg feld hain stein furt tal bruck heim wacht burg hof bach moor see grund horst brunn mark fels'.split(
+    'au berg feld hain stein furt tal bruck heim wacht burg hof bach moor see grund horst brunn mark fels wald rode ried hausen born eck stieg kamm winkel lohe'.split(
       ' ',
     );
   function townName(g, key) {
-    // 211 shares no factor with the number of names, so neighbours differ and no name repeats.
+    // 211 shares no factor with the 720 names, so neighbours differ and no name repeats. Even 169 tiles in
+    // a row have only 678 crossings.
     const n = (Object.keys(g.vertices).indexOf(key) * 211) % (nameStarts.length * nameEnds.length);
     return nameStarts[n % nameStarts.length] + nameEnds[Math.floor(n / nameStarts.length)];
   }

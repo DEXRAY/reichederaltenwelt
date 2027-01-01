@@ -57,6 +57,7 @@
     item,
     resourceName,
     note,
+    openRule,
   } = ui;
   const workshop = createWorkshop(ui);
   const lobby = createLobby(view, ui, workshop);
@@ -186,8 +187,11 @@
     if (e.target.hasAttribute('data-seat')) e.target.select();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && view.draftSite && !dialog.open) selectStart(null);
-    if (e.key === 'Escape' && view.mode && !dialog.open) setMode('');
+    // Escape closes an open rule first and leaves the view behind it alone.
+    if (e.key === 'Escape' && !dialog.open && !openRule()) {
+      if (view.draftSite) selectStart(null);
+      if (view.mode) setMode('');
+    }
     if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('g.hit')) {
       e.preventDefault();
       e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));

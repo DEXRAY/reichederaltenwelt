@@ -444,6 +444,37 @@ test('a duel compares both directions and sees what the plain strength hides', (
   assert.equal(W.duel(g, p, o).rating, 'even');
 });
 
+test('the next reach of a rival follows a thicket into the round of their next action', () => {
+  const g = game(),
+    [p, o] = g.players;
+  for (const c of g.cells) Object.assign(c, { type: 'wood', roll: 5, rank: undefined });
+  o.pos = g.cells.find((c) => c.near.length === 6 && !c.near.includes(p.pos) && c.id !== p.pos).id;
+  const free = W.reach(g, o).length;
+  const thicket = (phase) => (o.effects.thicket = { key: 'green', index: 2, id: 'forest', caster: 0, phase });
+  const short = (thicket('active'), W.reach(g, o).length);
+  assert.ok(short < free);
+  const next = () => W.nextReach(g, o).length;
+  // Before the action of this round the current phase counts.
+  assert.equal(next(), short);
+  thicket('pending');
+  assert.equal(next(), free);
+  for (const rest of [{ used: ['move'] }, { used: ['attack'] }, { ap: 0 }, { done: true }]) {
+    const ready = { used: [], ap: 2, done: false };
+    Object.assign(o, ready, rest);
+    thicket('pending');
+    assert.equal(next(), short);
+    thicket('active');
+    assert.equal(next(), free);
+    assert.equal(o.effects.thicket.phase, 'active');
+  }
+  // The warning uses the same reach.
+  o.army = [0, 0, 5, 0];
+  p.pos = W.nextReach(g, o).find((i) => !g.cells[o.pos].near.includes(i));
+  assert.ok(W.threats(g, p)[0].hero > 0);
+  thicket('pending');
+  assert.equal(W.threats(g, p)[0].hero, 0);
+});
+
 test('threats tell apart reach, siege and march, also after the rival has acted', () => {
   const g = game(),
     [p, o] = g.players;

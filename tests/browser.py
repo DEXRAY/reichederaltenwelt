@@ -177,6 +177,16 @@ def rule_hints(page):
         expect(opened).to_have_count(1)
         page.keyboard.press("Enter")
         expect(opened).to_have_count(0)
+        page.locator("dialog [data-do=close]").first.click()
+        click(page, "move")
+        page.locator(".hero-panel .rule-mark").first.click()
+        expect(opened).to_have_count(1)
+        page.keyboard.press("Escape")
+        expect(opened).to_have_count(0)
+        assert page.locator(".hero-panel").is_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator(".hero-panel")).to_have_count(0)
+        click(page, "spell")
         # A missing tower is named once per spell, not again below every button.
         rows = page.locator("dialog .spell-list .row")
         for i in range(rows.count()):

@@ -93,5 +93,5 @@ function createHints(ui) {
   });
   document.addEventListener('scroll', () => openBox()?.hidePopover(), true);
 
-  return { note, rule };
+  return { note, rule, openRule: openBox };
 }

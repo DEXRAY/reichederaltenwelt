@@ -266,7 +266,13 @@ test('the shortfall names what the closest option lacks and agrees with the real
 });
 
 test('every crossing of the largest map has its own name', () => {
-  const { board } = Atlas.create(Atlas.label({ ...Atlas.examples[0].options, size: 169 }, 1), 6);
-  const names = Object.keys(board.vertices).map((key) => W.townName(board, key));
-  assert.equal(new Set(names).size, names.length);
+  // The second map is so ragged that it has far more crossings than a compact one.
+  for (const code of [Atlas.label({ ...Atlas.examples[0].options, size: 169 }, 1), 'T2TMYD-112']) {
+    const { board } = Atlas.create(code, 6);
+    const names = Object.keys(board.vertices).map((key) => W.townName(board, key));
+    assert.equal(new Set(names).size, names.length);
+  }
+  // No connected map can have more than 678 crossings.
+  const vertices = Object.fromEntries(Array.from({ length: 678 }, (_, i) => [i, {}]));
+  assert.equal(new Set(Object.keys(vertices).map((key) => W.townName({ vertices }, key))).size, 678);
 });
