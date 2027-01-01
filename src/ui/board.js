@@ -243,7 +243,7 @@ function createBoard(view, ui, online, panels, heroPanel, camera) {
       ${((win || handoff).upkeepReports || []).map((msg) => `<p class="danger">${esc(msg)}</p>`).join('')}
       ${
         reports?.length
-          ? `<details class="computer-reports"><summary>Computerzüge (${reports.length} Aktionen)</summary>
+          ? `<details class="computer-reports"><summary>Computerzüge (${reports.length} ${reports.length === 1 ? 'Aktion' : 'Aktionen'})</summary>
         ${reports.map((r) => `<p><b>${name(view.game.players[r.id])}</b> · ${esc(r.message)}</p>`).join('')}</details>`
           : ''
       }

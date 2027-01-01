@@ -26,6 +26,7 @@ function createConstruction(view, ui, setMode, battle) {
     amount,
     resourceIcon,
     symbols,
+    rule,
   } = ui;
 
   function townFields(v) {
@@ -40,12 +41,11 @@ function createConstruction(view, ui, setMode, battle) {
         .join(' · ')
     );
   }
-  function construction(key) {
+  function construction(key, listed = false) {
     const p = player();
     const t = view.game.vertices[key].town;
     const next = t.level + 1;
     const price = W.costs[next];
-    const extra = price && W.buildingSlots[next] - W.buildingSlots[t.level];
     const reason =
       price &&
       (used('upgrade') ? 'Bauaktion in dieser Runde bereits genutzt.' : W.upgradeProblem(view.game, p, next));
@@ -53,7 +53,7 @@ function createConstruction(view, ui, setMode, battle) {
       ? command({ type: 'upgrade', key }, 'Ausbauen', !!reason || !W.enough(p, price), '')
       : '';
     return `<div class="construction">
-      ${price ? `<small class="upgrade-info"><span>Ausbau zu ${terms[W.tier[next]]} · +${extra} ${extra === 1 ? 'Bauplatz' : 'Bauplätze'} · ${W.fieldYield[next]} je Feldtreffer · +${W.worth(W.tier[next]) - W.worth(W.tier[t.level])} ${terms.Ruhm}</span><span>${cost(price)}</span></small>` : ''}
+      ${price ? `<small class="upgrade-info"><span>Ausbau zu ${terms[W.tier[next]]}${listed ? '' : ' · ' + upgradeGain(next)}</span><span>${cost(price)}</span></small>` : ''}
       ${reason ? `<small class="short">${reason}</small>` : ''}
       <div class="build-actions">${upgrade}${btn('building', 'Gebäude', key, '', used('build'))}</div>
     </div>`;
@@ -88,13 +88,28 @@ function createConstruction(view, ui, setMode, battle) {
         <small>${townFields(v)}</small>
         ${t.build.length ? `<br><small>${buildingNames(t)}</small>` : ''}
       </div></div>
-      ${construction(key)}
+      ${construction(key, true)}
     </section>`;
+  }
+  const upgradeGain = (level) => {
+    const extra = W.buildingSlots[level] - W.buildingSlots[level - 1];
+    return `+${extra} ${extra === 1 ? 'Bauplatz' : 'Bauplätze'} · ${W.fieldYield[level]} je Feldtreffer · +${W.worth(W.tier[level]) - W.worth(W.tier[level - 1])} ${terms.Ruhm}`;
+  };
+  // Every settlement of the same tier gains the same, so the list explains each step only once.
+  function upgradeGains(p) {
+    const next = new Set(W.towns(view.game, p).map((key) => view.game.vertices[key].town.level + 1));
+    return [2, 3]
+      .filter((level) => next.has(level))
+      .map(
+        (level) =>
+          `<small class="upgrade-gain">Ausbau zu ${terms[W.tier[level]]} · ${upgradeGain(level)}</small>`,
+      )
+      .join('');
   }
   function tierBalance(p) {
     const counts = W.tierCounts(view.game, p);
-    return `<p class="tier-balance">${[1, 2, 3].map((n) => `<span class="stat">${terms[W.tier[n]]} ${counts[n]}</span>`).join('')}</p>
-      ${muted('Nach jedem Ausbau brauchst du mindestens so viele Dörfer wie Städte und so viele Städte wie Metropolen.')}`;
+    return `<p class="tier-balance">${[1, 2, 3].map((n) => `<span class="stat">${terms[W.tier[n]]} ${counts[n]}</span>`).join('')}${rule('tiers')}</p>
+      ${upgradeGains(p)}`;
   }
   function build(returnKey) {
     const p = player();
@@ -132,7 +147,7 @@ function createConstruction(view, ui, setMode, battle) {
       .map((id) => {
         const count = ids.filter((k) => k === id).length;
         const name = id === 'tower' ? towerName(W.towerLevel(town)) : W.buildings[id].name;
-        return (count > 1 ? count + ' × ' : '') + name + terrainBadge(id);
+        return (count > 1 ? count + ' × ' : '') + name;
       })
       .join(', ');
   }

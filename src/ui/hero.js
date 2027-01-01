@@ -25,6 +25,7 @@ function createHeroPanel(view, ui) {
     modal,
     duelBox,
     defenseLine,
+    rule,
   } = ui;
 
   const decimal = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
@@ -41,8 +42,8 @@ function createHeroPanel(view, ui) {
       <p class="stat">${terms.Kampfkraft} ${W.strength(p)} · ${icon('move')} ${W.speed(p)} · ${p.ap} AP</p>
       <p>${powerSplit(p)}</p>
       <p>${W.armyText(p.army, p)}</p>
-      ${muted('Wähle ein helles Feld oder ein Angriffsziel. Pro Runde hast du eine Heldenaktion.')}
-      <h3>${icon('swords')} Angriffsziele</h3>
+      ${view.game.round === 1 ? muted('Wähle ein helles Feld oder ein Angriffsziel.') : ''}
+      <h3>${icon('swords')} Angriffsziele${rule('hero')}</h3>
       ${attackTargets()}
     </div>`;
   }
@@ -96,23 +97,26 @@ function createHeroPanel(view, ui) {
         distant.push(
           row(
             title,
-            `${odds(attack)}<br>${powerSplit(o)}<br>${defenseLine(o)}<br>Außer Reichweite`,
+            `${odds(attack)}<br>${powerSplit(o)}<br>${defenseLine(o)}`,
             btn('range', 'Reichweite zeigen', o.id),
           ),
         );
       }
     }
     targets.sort((a, b) => b.chance - a.chance);
-    const rows = targets.map((target) => target.html).concat(distant);
-    return `
-      ${rows.length ? stack(rows.join('')) : muted('Kein Abenteuer in Reichweite. Ziehe näher an eine Ruine oder den Drachenhort heran.')}
-      ${sieges.length || view.game.players.length === 1 ? '' : muted('Ziehe auf eines der drei Felder einer fremd kontrollierten Hauptstadt, um sie zu belagern.')}`;
+    const near = targets.map((target) => target.html);
+    return (
+      (near.length
+        ? stack(near.join(''))
+        : muted('Kein Abenteuer in Reichweite. Ziehe näher an eine Ruine oder den Drachenhort heran.')) +
+      (distant.length ? '<h3>Außer Reichweite</h3>' + stack(distant.join('')) : '')
+    );
   }
-  function battlePreview({ chance, victory, defeat }) {
+  function battlePreview({ chance, victory, defeat, pip }, guards) {
     const line = (label, result) =>
       `<tr><th scope="row">${label}</th>${result ? `<td>${expected(result, 'ours')}</td><td>${expected(result, 'theirs')}</td>` : '<td colspan="2">Nicht möglich</td>'}</tr>`;
     return `<section class="forecast">
-      ${odds(chance)}
+      <div>${odds(chance)}${rule('battle', { pip, guards })}</div>
       <meter min="0" max="1" value="${chance}" aria-label="Siegchance"></meter>
       <table>
         <thead><tr><th>Ø Verluste</th><th>Dein Heer</th><th>Gegner</th></tr></thead>
@@ -164,10 +168,10 @@ function createHeroPanel(view, ui) {
   function battle(p, other, key, siteId) {
     const npc = siteId !== undefined;
     const prediction = W.forecast(view.game, p, other, key);
-    const { attack, defense, pip } = prediction;
+    const { attack, defense } = prediction;
     const cmd = key ? { type: 'siege', key } : { type: 'move', index: npc ? siteId : other.pos };
     return (
-      battlePreview(prediction) +
+      battlePreview(prediction, npc && other.rank !== 'dragon') +
       (defense.arrows.fired
         ? muted(
             'Brandpfeile · ' +
@@ -190,14 +194,13 @@ function createHeroPanel(view, ui) {
           formationInfo(npc ? other.kind : name(other), { ...other, army: defense.army }, defense),
       ) +
       muted(
-        `Beide Seiten addieren ${pip} × W6. Gleichstände gehen an die Verteidigung. Eine Schicksalswende begrenzt die Siegchance beider Seiten auf 95 %. Die schwächsten Einheiten fallen zuerst.` +
-          (npc
-            ? other.rank === 'dragon'
-              ? ' Der Drache fällt nur bei deinem Sieg.'
-              : ' Bei deinem Sieg fällt die gesamte Besatzung. Nach jeder Runde ohne Angriff kehrt 1 gefallener Wächter zurück.'
-            : key
-              ? ' Bei Sieg übernimmst du die Hauptstadt.'
-              : ' Bei Sieg bekommst du 2 Gold und besetzt das Feld.'),
+        npc
+          ? other.rank === 'dragon'
+            ? 'Der Drache fällt nur bei deinem Sieg.'
+            : 'Bei deinem Sieg fällt die gesamte Besatzung.'
+          : key
+            ? 'Bei Sieg übernimmst du die Hauptstadt.'
+            : 'Bei Sieg bekommst du 2 Gold und besetzt das Feld.',
       )
     );
   }
@@ -215,15 +218,14 @@ function createHeroPanel(view, ui) {
           ? `<p class="stat">Dein Ertrag · ${amount(c.type, '+' + production)} je Treffer</p>`
           : '') + (other === p ? muted('Dein Held blockiert Feldtreffer für alle anderen Reiche.') : '');
     const details = site
-      ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp + W.tavernBonus(view.game, p)} EP · ${site.gold} ${terms.Gold}</p>` +
+      ? `<p class="gold">Beute · ${site.fame} ${terms.Ruhm} · ${site.xp + W.tavernBonus(view.game, p)} EP · ${site.gold} ${terms.Gold}${rule('ruin')}</p>` +
         muted(
-          'Der Angriff verbraucht deine Heldenaktion. Bei Sieg betrittst du das Feld.' +
-            (site.rolls
-              ? ' Die Ruine wird zum Rohstofffeld mit Trefferzahl ' +
+          site.rolls
+            ? 'Bei Sieg wird die Ruine zum Rohstofffeld mit Trefferzahl ' +
                 site.rolls.join(' oder ') +
                 '.' +
                 (W.plunder(p, site) ? ' Orks erbeuten davon sofort ' + W.plunder(p, site) + ' Waren.' : '')
-              : ' Der Drache verschwindet, der Hort bleibt leer.'),
+            : 'Bei Sieg verschwindet der Drache, der Hort bleibt leer.',
         )
       : c.roll
         ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${fieldInfo}${c.type === 'mana' ? muted(manaNote(p)) : ''}`
@@ -234,14 +236,14 @@ function createHeroPanel(view, ui) {
     else if (other)
       body =
         row(
-          name(other),
-          W.races[other.race].hero + ' · Stärke ' + W.strength(other) + '<br>' + powerSplit(other),
+          W.races[other.race].hero + ' · Stufe ' + W.level(other),
+          'Stärke ' + W.strength(other) + '<br>' + powerSplit(other),
           btn('profile', 'Details', other.id),
         ) +
         (other === p ? '' : duelBox(other)) +
         (other === p
           ? btn('move', 'Held ziehen', '', 'primary', used('move'))
-          : muted(used('attack') ? 'Heldenaktion bereits genutzt.' : 'Außer Reichweite.'));
+          : muted(used('attack') ? 'Heldenaktion bereits genutzt.' : 'Für deinen Helden außer Reichweite.'));
     else if (can)
       body =
         (c.roll ? muted('Beim Betreten erhältst du ' + W.moveYield + ' ' + resourceName(c.type) + '.') : '') +
