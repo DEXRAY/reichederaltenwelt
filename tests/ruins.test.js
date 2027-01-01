@@ -34,7 +34,7 @@ test('only monsters grant hero and mage bonuses, independently of troop counters
       const site = W.encounter({ type: 'ruin', rank: 3, theme });
       const preview = W.forecast(g, p, site);
       assert.deepEqual(preview.defense, base.defense);
-      assert.deepEqual(preview.attack.factors, base.attack.factors);
+      assert.deepEqual(preview.attack.weakened, base.attack.weakened);
       assert.equal(preview.attack.total - base.attack.total, 10 + 10 * mages);
       assert.equal(preview.attack.vsMonsters, 10 + 10 * mages);
     }
