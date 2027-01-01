@@ -66,7 +66,7 @@ test('hunger is recorded in the round that caused it', () => {
   a.bag.gold = 9;
   pass(g);
   pass(g);
-  const { type, to, losses, round } = g.dispatches[0];
-  assert.deepEqual({ type, to, losses, round }, { type: 'hunger', to: 0, losses: 1, round: 1 });
+  const { type, to, lost, round } = g.dispatches[0];
+  assert.deepEqual({ type, to, lost, round }, { type: 'hunger', to: 0, lost: '1 × Miliz', round: 1 });
   assert.equal(W.size(a), 8);
 });

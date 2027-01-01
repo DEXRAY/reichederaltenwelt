@@ -175,6 +175,9 @@ test('food and pay are assessed together, hunger removes the weakest and morale 
   b.army = [7, 0, 0, 0];
   Object.assign(a.bag, { gold: 1, food: 0 });
   Object.assign(b.bag, { gold: 0, food: 2 });
+  // The warning names exactly the units that are gone afterwards.
+  assert.deepEqual(W.starving(a), [1, 1, 0, 0]);
+  assert.deepEqual(W.starving(b), [0, 0, 0, 0]);
   pass(g);
   assert.equal(a.bag.gold, 1);
   assert.equal(a.moralePenalty, 0);

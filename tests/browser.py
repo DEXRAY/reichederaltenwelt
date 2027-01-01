@@ -464,7 +464,9 @@ def turns(page):
     assert page.locator("#modal-heading").inner_text() == "Nahrung knapp"
     assert state(page) == after
     click(page, "confirm")
-    assert "1 Einheit" in page.locator(".side .danger").inner_text()
+    warning = page.locator(".side .hunger")
+    assert "verhungert 1\xa0×\xa0Miliz" in warning.inner_text()
+    assert warning.locator(".ration").get_attribute("aria-label") == "0 von 1 Nahrung"
     assert "4 × Miliz" in page.locator(".profile").inner_text()
     click(page, "pass")
     command(page, "pass")
@@ -1411,7 +1413,7 @@ def dispatches(page):
         dict(battle, id=4, round=7, to=0, town=me["home"], won=True, **{"from": 1}),
         dict(type="spell", id=5, round=7, to=2, key="dark", index=2, result="1 Gold stehlen", **{"from": 1}),
         dict(type="spell", id=6, round=7, to=0, key="white", index=1, result="2 Schutzpunkte", **{"from": 0}),
-        dict(type="hunger", id=7, round=6, to=0, losses=1),
+        dict(type="hunger", id=7, round=6, to=0, lost="1 × Miliz"),
     ]
     g["dispatchCount"] = 7
     load_state(page, g)
@@ -1437,7 +1439,7 @@ def dispatches(page):
     assert "Du wirkst Gnadenlicht" in now and "Grabzehnt" not in now
     assert "Cira <I> greift dich an · abgewehrt" in before
     assert "Wandelwald von Cira <I> · Gestrüpp" in before
-    assert "Hunger · 1 Einheit verloren" in before
+    assert "Hunger · 1 × Miliz verloren" in before
     assert body.locator(".new").count() == 2
     report = page.locator("dialog .report").inner_text()
     assert "90 gegen 120 · Deine Verluste 1 × Ritter · Verluste Gegenseite 2 × Miliz · +1 EP" in report

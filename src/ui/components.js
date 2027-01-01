@@ -189,11 +189,17 @@ function createComponents(view) {
       ? `<p class="short">Fehlender Sold ${missingGold} von ${gold} Gold · Nächste Runde ${W.moraleText(penalty)}</p>`
       : '';
   }
+  const starvingText = (p) => {
+    const lost = W.starving(p);
+    return `${lost.reduce((a, b) => a + b) === 1 ? 'verhungert' : 'verhungern'} ${W.armyText(lost, p).replaceAll(' × ', '&nbsp;×&nbsp;')}`;
+  };
+  // Stock against demand, and exactly who pays for the difference.
   function foodWarning(p) {
-    const missing = W.shortage(p);
-    return missing
-      ? `<p class="danger" role="alert">${missing} Nahrung ${missing === 1 ? 'fehlt · 1 Einheit verhungert' : `fehlen · ${missing} Einheiten verhungern`}</p>`
-      : '';
+    if (!W.shortage(p)) return '';
+    const { food } = W.upkeepStatus(p);
+    return `<p class="hunger" role="alert" title="Am Rundenende ${food} Nahrung nötig, ${p.bag.food} vorhanden. Die schwächsten Einheiten verhungern zuerst.">
+      <span class="ration" aria-label="${p.bag.food} von ${food} Nahrung">${item('food')}${p.bag.food}<small>/${food}</small></span>
+      <span>Am Rundenende <b>${starvingText(p)}</b></span></p>`;
   }
 
   function activeMagic(p) {
@@ -299,6 +305,7 @@ function createComponents(view) {
     locate,
     slots,
     foodWarning,
+    starvingText,
     defaultName,
     blocked,
   };

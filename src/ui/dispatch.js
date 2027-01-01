@@ -2,8 +2,22 @@
 'use strict';
 
 function createDispatch(view, ui) {
-  const { W, amount, btn, name, icon, item, terms, upkeepAmounts, resourceName, modal, esc, muted, threats } =
-    ui;
+  const {
+    W,
+    amount,
+    btn,
+    name,
+    icon,
+    item,
+    terms,
+    upkeepAmounts,
+    starvingText,
+    resourceName,
+    modal,
+    esc,
+    muted,
+    threats,
+  } = ui;
   const units = (n) => n + (n === 1 ? ' Einheit' : ' Einheiten');
   const line = (tone, symbol, text, extra = '') => ({
     tone,
@@ -110,7 +124,7 @@ function createDispatch(view, ui) {
         line(
           'bad',
           item('food'),
-          `Es ${missingFood === 1 ? 'fehlt' : 'fehlen'} ${missingFood} Nahrung · Am Rundenende droht Verlust von ${units(missingFood)}`,
+          `Es ${missingFood === 1 ? 'fehlt' : 'fehlen'} ${missingFood} Nahrung · Am Rundenende ${starvingText(p)}`,
         ),
       );
     if (detailed)
@@ -174,8 +188,7 @@ function createDispatch(view, ui) {
     const fresh = isNew(p, entry) ? ' <b class="new">Neu</b>' : '';
     let parts;
     if (entry.type === 'battle') parts = battleLine(p, entry, detailed);
-    else if (entry.type === 'hunger')
-      parts = ['bad', item('food'), `Hunger · ${units(entry.losses)} verloren`];
+    else if (entry.type === 'hunger') parts = ['bad', item('food'), `Hunger · ${entry.lost} verloren`];
     else {
       const title = W.spells[entry.key][entry.index][0];
       const mine = entry.from === p.id;
