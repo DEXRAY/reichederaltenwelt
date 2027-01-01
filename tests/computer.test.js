@@ -332,8 +332,8 @@ function trainedComputer(level) {
   return { g, p };
 }
 
-test('every difficulty can recruit all four types in one legal order even with ten troops', () => {
-  for (const level of Object.keys(W.difficulties)) {
+test('every fixed strategy can recruit all four types in one legal order even with ten troops', () => {
+  for (const level of ['easy', 'medium', 'hard']) {
     const { g, p } = trainedComputer(level);
     const before = structuredClone(g);
     const cmd = Computer.choose(g, () => 0);

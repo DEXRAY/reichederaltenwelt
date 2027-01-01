@@ -3,7 +3,7 @@ const GameRules = (() => {
   'use strict';
 
   const version = '1.40';
-  const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
+  const difficulties = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', extreme: 'Extrem' };
   const target = 24;
   // With up to three realms a single conquest already is a majority, so it counts less.
   const dominionGain = (seats) => (seats <= 3 ? 1 : 2);

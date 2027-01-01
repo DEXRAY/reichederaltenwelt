@@ -5,6 +5,7 @@ const Computer = (() => {
   const { placement, maxBy, preferred } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
   const { candidates } = typeof module === 'undefined' ? ComputerStrategy : require('./strategy.js');
+  const { search } = typeof module === 'undefined' ? ComputerSearch : require('./search.js');
 
   // Reserve the first goal's cost and upkeep, then exchange only surplus stock.
   function marketTrade(bag, markets, goal, due, deficit) {
@@ -59,6 +60,7 @@ const Computer = (() => {
     const p = g.players[g.active];
     if (!p.computer || p.done || g.win) return null;
     if (g.setup) return placement(g, random);
+    if (p.computer === 'extreme') return foresee(g, p, random);
     const { plans, free, move, upkeep, markets, blockades } = candidates(g, p);
     const { bag } = p;
     const hard = p.computer === 'hard';
@@ -98,12 +100,31 @@ const Computer = (() => {
     return select(choices, p, random);
   }
 
+  // Start with the move of a hard computer and every market deal that pays for one of its plans.
+  function foresee(g, p, random) {
+    const seat = { ...p, computer: 'hard' };
+    const view = { ...g, players: g.players.map((o) => (o === p ? seat : o)) };
+    const first = choose(view, random);
+    const trades = [];
+    if (!W.actionUsed(p, 'trade')) {
+      const { plans, markets } = candidates(view, seat);
+      for (const { cost, due } of plans.filter((x) => !W.enough(p, x.cost))) {
+        const deficit = (k) => Math.max(0, (cost[k] || 0) + (due[k] || 0) - (p.bag[k] || 0));
+        const offer = marketTrade(p.bag, markets, cost, due, deficit);
+        if (offer) trades.push(offer);
+      }
+    }
+    return search(view, seat, first, trades, choose, random);
+  }
+
   // Resolve consecutive computer seats between humans; the next human has just one handoff.
-  function localTurns(g, random = Math.random) {
+  // Pauses before every action, so the page can stay responsive while a computer looks ahead.
+  function* turns(g, random = Math.random) {
     if (g.online || g.win || !g.players[g.active].computer) return;
     const handoff = g.handoff;
     const reports = [];
     while (!g.win && g.players[g.active].computer) {
+      yield;
       const p = g.players[g.active];
       g.handoff = null;
       const message = W.act(g, choose(g, random), random);
@@ -112,6 +133,10 @@ const Computer = (() => {
     if (handoff && g.handoff) Object.assign(g.handoff, { prev: handoff.prev, message: handoff.message });
     if (g.win || g.handoff) (g.win || g.handoff).computers = reports;
   }
-  return { choose, localTurns };
+  function localTurns(g, random) {
+    const pending = turns(g, random);
+    while (!pending.next().done);
+  }
+  return { choose, turns, localTurns };
 })();
 if (typeof module !== 'undefined') module.exports = Computer;

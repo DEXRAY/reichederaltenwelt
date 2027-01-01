@@ -111,9 +111,36 @@
       view.soloBonuses,
     );
     view.board = W.map(view.count);
-    Computer.localTurns(view.game);
+    computerTurns(render);
+  }
+  const thinking = document.querySelector('#thinking');
+  // Extreme computers look ahead for a moment. Yield between their actions so the page stays alive.
+  // Saving first keeps the human's own action, and resuming a saved game continues the computers.
+  function computerTurns(done) {
+    const turns = Computer.turns(view.game);
+    const finish = () => {
+      app.inert = false;
+      thinking.hidden = true;
+      save();
+      done();
+    };
+    const proceed = () => {
+      while (!turns.next().done) {
+        if (player().computer !== 'extreme') continue;
+        think(player());
+        return setTimeout(proceed, 30);
+      }
+      finish();
+    };
     save();
-    render();
+    proceed();
+  }
+  function think(p) {
+    app.inert = true;
+    dialog.close();
+    document.querySelector('#notice').classList.remove('visible');
+    thinking.textContent = p.name + ' überlegt …';
+    thinking.hidden = false;
   }
   window.addEventListener('pageshow', (e) => {
     if (e.persisted && view.net) {
@@ -231,11 +258,7 @@
         break;
       case 'resume':
         view.game = W.restore(view.saved);
-        if (!view.game.win && player().computer) {
-          Computer.localTurns(view.game);
-          save();
-        }
-        render();
+        computerTurns(render);
         break;
       case 'close':
         dialog.close();
@@ -277,7 +300,6 @@
         return;
       }
       message = W.act(view.game, cmd);
-      Computer.localTurns(view.game);
     } catch (error) {
       if (dialog.open) {
         let msg = dialog.querySelector('.error');
@@ -293,7 +315,9 @@
     view.mode = '';
     view.draftSite = null;
     document.querySelector('#notice').classList.remove('visible');
-    save();
+    computerTurns(() => report(cmd, message));
+  }
+  function report(cmd, message) {
     render();
     if (cmd.type === 'place') {
       if (!view.game.setup && !view.game.handoff) notice('Die Gründung ist abgeschlossen. Runde 1 beginnt.');

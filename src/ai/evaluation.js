@@ -166,6 +166,6 @@ const MapEvaluation = (() => {
     return { type: 'place', key, edge };
   }
 
-  return { placement, extension, dist, maxBy, preferred, blockadeValues };
+  return { placement, extension, dist, maxBy, preferred, blockadeValues, expectedYield };
 })();
 if (typeof module !== 'undefined') module.exports = MapEvaluation;

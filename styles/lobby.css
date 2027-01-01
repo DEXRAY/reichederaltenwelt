@@ -354,7 +354,8 @@ select {
 .hit:focus-visible {
   filter: brightness(1.16);
 }
-#notice {
+#notice,
+#thinking {
   position: fixed;
   z-index: 10;
   top: 4.7em;
@@ -373,7 +374,8 @@ select {
   width: max-content;
   max-width: 90vw;
 }
-#notice.visible {
+#notice.visible,
+#thinking:not([hidden]) {
   opacity: 1;
   transform: translate(-50%, 0);
 }
