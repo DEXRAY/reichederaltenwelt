@@ -29,6 +29,7 @@
     noticeTimer: null,
   };
   const ui = createComponents(view);
+  Object.assign(ui, createHints(ui));
   Object.assign(ui, createDuel(view, ui));
   const camera = createCamera(ui.app);
   const {
@@ -55,6 +56,7 @@
     cost,
     item,
     resourceName,
+    note,
   } = ui;
   const workshop = createWorkshop(ui);
   const lobby = createLobby(view, ui, workshop);
@@ -442,7 +444,12 @@
         overview();
         break;
       case 'scores':
-        modal('Ruhm', standings() + muted(victoryRule()) + overviewButton);
+        modal(
+          'Ruhm',
+          standings() +
+            muted(`Sieg ab ${view.game.target} Ruhm am Rundenende` + note('Sieg', victoryRule())) +
+            overviewButton,
+        );
         break;
       case 'stock':
         stock();

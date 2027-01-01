@@ -30,6 +30,7 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 | Botenbericht: `dispatch` in `rules.js` speichert Ereignisse, `src/ui/dispatch.js` zeigt sie | `src/game/`, `src/ui/` | `dispatch`, `browser.py` |
 | Chronik: `log` in `rules.js` speichert alle Züge in Reihenfolge, `src/ui/chronicle.js` zeigt und kopiert sie | `src/game/`, `src/ui/` | `game`, `browser.py` |
 | Ansichten, Zustand in `view`, Partie in `view.game` | `src/ui/app.js`, gemeinsame Elemente in `components.js`, Layout in `styles/` | `browser.py` |
+| Regelhinweise hinter dem Buchsymbol (`rule` für feste Texte, `note` für eigene) | `src/ui/hints.js`, `styles/hints.css` | `browser.py` |
 | Zoom und Verschieben der Karte mit Fingern, Maus und Tasten | `src/ui/camera.js`, `styles/camera.css` | `browser.py` |
 | Karte, Bau, Heldenziele, Dialoge, Spielerübersicht | `board.js`, `construction.js`, `hero.js`, `dialogs.js`, `dashboard.js` in `src/ui/` | `browser.py` |
 | Ladereihenfolge, Versionsangaben, Offline-Export | `index.html`, `scripts/release.js`, `scripts/export.js` | `release` |
@@ -66,7 +67,7 @@ Die Cloud-Umgebung hat nur wenige, langsame Kerne. Der Nutzer hat das Projekt un
 ## Regeltexte
 
 - `docs/REGELN.md` ist die vollständige Fassung. `README.md` beschreibt nur Start und Bedienung, `docs/COMPUTER.md` das Verhalten der Computer. Regeln dort verlinken, nicht wiederholen.
-- `src/ui/help.js` ist die Kurzfassung im Spiel, sie muss offline funktionieren. Bei einer Regeländerung nur das betroffene Kapitel anpassen und Zahlen möglichst aus `W` einsetzen.
+- `src/ui/help.js` ist die Kurzfassung im Spiel, sie muss offline funktionieren. Bei einer Regeländerung nur das betroffene Kapitel anpassen und Zahlen möglichst aus `W` einsetzen. Steht die Regel auch in `src/ui/hints.js`, dort mitändern. Ansichten zeigen nur, was für die aktuelle Entscheidung zählt. Allgemeine Regeln gehören hinter das Buchsymbol.
 
 ## Abschluss
 

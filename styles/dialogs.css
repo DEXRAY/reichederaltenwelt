@@ -204,7 +204,7 @@ select.hire {
   display: block;
   margin-top: 0.2em;
 }
-.recruitment footer button {
+.recruitment footer > button {
   flex: 1 0 auto;
   max-width: 13em;
 }

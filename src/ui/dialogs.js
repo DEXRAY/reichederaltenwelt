@@ -36,10 +36,12 @@ function createDialogs(view, ui, submit) {
     esc,
     item,
     duelBox,
+    rule,
   } = ui;
 
   function profile(p) {
     const r = W.races[p.race];
+    const held = W.control(view.game, p).length;
     modal(
       name(p),
       `
@@ -68,8 +70,8 @@ function createDialogs(view, ui, submit) {
             'Siedlungen',
             W.towns(view.game, p).length +
               ' eigene · ' +
-              W.control(view.game, p).length +
-              ' Hauptstädte unter Kontrolle',
+              (held === 1 ? '1 Hauptstadt' : held + ' Hauptstädte') +
+              ' unter Kontrolle',
           ) +
           row('Aktive Zauber', activeMagic(p)),
       )}
@@ -116,7 +118,6 @@ function createDialogs(view, ui, submit) {
             : `<span class="short">Benötigt noch · ${missing.join(', ')}</span>`;
       const label = index === 3 ? W.unitName(p, index) + ' (Kampfmagier)' : unit.name;
       const traits = [];
-      if (p.tech.war) traits.push(`+${W.trainingBonus} durch Berufssoldaten`);
       if (unit.beats)
         traits.push(
           'schwächt ' + unit.beats.map((i) => `1 ${plural[i]} um ${W.units[i].weakness}`).join(' oder '),
@@ -135,9 +136,10 @@ function createDialogs(view, ui, submit) {
       'Rekrutieren',
       balance(Object.assign({}, ...W.units.map((_, i) => W.recruitCost(p, i)))) +
         muted(
-          'Wähle eine oder mehrere Truppenarten für 1 AP. Ritter und Kampfmagier zählen beim Unterhalt doppelt. ' +
-            `An der Front kämpfen deine ${W.frontSize} stärksten Einheiten, jede weitere bringt +${W.reservePower}.` +
-            (p.race === 3 ? ' Orks erhalten pro Aktion 1 Miliz zusätzlich.' : ''),
+          'Wähle eine oder mehrere Truppenarten für 1 AP.' +
+            (p.tech.war ? ` Berufssoldaten bringen +${W.trainingBonus} Stärke je Einheit.` : '') +
+            (p.race === 3 ? ' Orks erhalten pro Aktion 1 Miliz zusätzlich.' : '') +
+            rule('front'),
         ) +
         stack(W.units.map(unitRow).join('')),
       true,
@@ -159,7 +161,7 @@ function createDialogs(view, ui, submit) {
         <strong>Gesamtkosten</strong> ${cost(plan.cost) || '–'}
         ${affordable ? '' : `<small class="short">Fehlend · ${missing.join(', ')}</small>`}
         <small>Heer ${W.size(p)} → ${W.size(after)} · Kampfkraft ${W.strength(p)} → ${W.strength(after)}</small>
-        <small>Unterhalt ${upkeepAmounts(p)} → ${upkeepAmounts(after)}</small>
+        <small>Unterhalt ${upkeepAmounts(p)} → ${upkeepAmounts(after)}${rule('supply')}</small>
         ${affordable ? payWarning(after) : ''}
         </div>` +
         command(
@@ -207,16 +209,20 @@ function createDialogs(view, ui, submit) {
         if (!Number.isFinite(required))
           return row(title, 'Nur für Völker mit ' + resourceIcon(key) + ' als Volksmana.');
         const choices = W.spellOptions(view.game, p, key, index);
+        // The description already names a missing tower.
+        const locked = tower < required;
         const buttons = choices
           .map((choice) => {
-            if (!choice.targets) return spellButton(choice);
+            if (!choice.targets) return spellButton(choice, false, locked);
             const valid = choice.targets.filter((o) => !o.problem);
             if (valid.length === 1) return spellButton(valid[0], true);
             const variant = choice.variant === 'thicket' ? 'Gestrüpp' : 'Bestehlen';
             return (
               '<div>' +
               btn('aim', variant + ' · Ziel wählen', key + index, '', !valid.length) +
-              (valid.length ? '' : '<small class="short">' + choice.targets[0].problem + '</small>') +
+              (valid.length || locked
+                ? ''
+                : '<small class="short">' + choice.targets[0].problem + '</small>') +
               '</div>'
             );
           })
@@ -224,11 +230,7 @@ function createDialogs(view, ui, submit) {
         return row(
           title + ' ' + cost(choices[0].cost) + ' · ' + W.spellAP(key, index) + ' AP',
           (required
-            ? '<span class="' +
-              (tower < required ? 'short' : 'gold') +
-              '">' +
-              towerName(required) +
-              '</span> · '
+            ? `<span class="${locked ? 'short">Benötigt ' : 'gold">'}${towerName(required)}</span> · `
             : '') +
             symbols(choices[0].description) +
             gloryNote(choices[0]),
@@ -238,7 +240,7 @@ function createDialogs(view, ui, submit) {
       .join('');
     modal(
       'Zaubern',
-      `<div class="options">${keys}</div><h3>${W.schools[key]} · ${tower ? towerName(tower) : 'Kein Turm'}</h3>` +
+      `<div class="options">${keys}</div><h3>${W.schools[key]} · ${tower ? towerName(tower) : 'Kein Turm'}${tower < 3 ? rule('tower') : ''}</h3>` +
         muted(
           (key === available[0]
             ? 'Eigene Schule · alle Stufen'
@@ -250,15 +252,7 @@ function createDialogs(view, ui, submit) {
         '<div class="stack spell-list">' +
         list +
         '</div>' +
-        (tower < 3
-          ? muted(
-              symbols(
-                'Turm I im Gebäudemenü bauen. In der Siedlungsverwaltung ausbauen. Stufe II benötigt eine Stadt und zwei eigene Siedlungen, III eine Metropole und drei. Schattenelfen genügt je eine Siedlungsstufe weniger. Der erste Turm III bringt ' +
-                  W.worth('Magierturm III') +
-                  ' Ruhm.',
-              ),
-            ) + btn('build', 'Zu den Siedlungen', '', '', used('build'))
-          : ''),
+        (tower < 3 ? btn('build', 'Zu den Siedlungen', '', '', used('build')) : ''),
       true,
     );
     view.refreshDialog = () => spell(key);
@@ -271,10 +265,11 @@ function createDialogs(view, ui, submit) {
       ? ` <span class="gold">+1 Ruhm${gloryLeft > 1 ? `, noch ${gloryLeft}-mal` : ' beim ersten Wirken'}.</span>`
       : '';
   };
-  function spellButton({ cmd, label, problem, due }, direct = false) {
+  function spellButton({ cmd, label, problem, due }, direct = false, locked = false) {
     const target = direct ? name(view.game.players[cmd.enemy]) + ' · ' : '';
-    const info =
-      problem || (due ? 'Unterhalt · ' + amount('gold', due.gold) + ' ' + amount('food', due.food) : '');
+    const info = locked
+      ? ''
+      : problem || (due ? 'Unterhalt · ' + amount('gold', due.gold) + ' ' + amount('food', due.food) : '');
     return (
       '<div>' +
       command(cmd, target + esc(label), !!problem, '') +

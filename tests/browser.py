@@ -135,7 +135,7 @@ def attack_target_order(page):
     load_state(page, g)
     click(page, "move")
     assert rows.count() == 4
-    assert "Außer Reichweite" in rows.last.inner_text()
+    assert page.locator(".hero-panel h3").all_inner_texts()[-1].lower() == "außer reichweite"
     # A distant rival shows both odds and the reach instead of a dead attack button.
     assert "Siegchance" in rows.last.inner_text() and "Gegenangriff" in rows.last.inner_text()
     assert rows.last.locator("button").get_attribute("data-do") == "range"
@@ -145,6 +145,44 @@ def attack_target_order(page):
     body = page.locator(".side-body")
     assert body.evaluate("el => { el.scrollTop = el.scrollHeight; return el.scrollTop }") > 0
     assert [corners.nth(i).bounding_box() for i in range(4)] == placed
+    load_state(page, original)
+
+
+def rule_hints(page):
+    original, viewport = state(page), page.viewport_size
+    opened = page.locator(".rule-text:popover-open")
+    for width in (1280, 320):
+        page.set_viewport_size({"width": width, "height": 680})
+        load_state(page, original)
+        click(page, "spell")
+        mark = page.locator("dialog .rule-mark")
+        assert mark.count() == 1 and opened.count() == 0
+        # Resting on the symbol shows the rule, leaving hides it again.
+        mark.hover()
+        expect(opened).to_contain_text("Stufe II benötigt")
+        page.wait_for_function("document.querySelector('.rule-text:popover-open').style.left")
+        box = opened.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width and box["y"] + box["height"] <= 680, box
+        page.locator("dialog h2").hover()
+        expect(opened).to_have_count(0)
+        # A click keeps it open. Escape then closes the rule, not the dialog below.
+        mark.click()
+        page.locator("dialog h2").hover()
+        expect(opened).to_have_count(1)
+        page.keyboard.press("Escape")
+        expect(opened).to_have_count(0)
+        assert page.locator("dialog").is_visible()
+        mark.focus()
+        page.keyboard.press("Enter")
+        expect(opened).to_have_count(1)
+        page.keyboard.press("Enter")
+        expect(opened).to_have_count(0)
+        # A missing tower is named once per spell, not again below every button.
+        rows = page.locator("dialog .spell-list .row")
+        for i in range(rows.count()):
+            assert rows.nth(i).inner_text().count("Magierturm") <= 1
+        click(page, "close")
+    page.set_viewport_size(viewport)
     load_state(page, original)
 
 
@@ -547,7 +585,7 @@ def mixed_recruitment_and_movement(page):
     page.set_viewport_size({"width": 360, "height": 740})
     assert page.locator(".stock").evaluate("el => el.scrollWidth <= el.clientWidth")
     click(page, "recruit")
-    hire = page.locator(".recruitment footer button")
+    hire = page.locator(".recruitment footer button.primary")
     for index in (0, 1, 2):
         page.locator(f'[data-unit="{index}"]').select_option("1")
     assert hire.is_disabled()
@@ -558,6 +596,8 @@ def mixed_recruitment_and_movement(page):
     assert upkeep.locator('.amount[title="Gold"]').all_inner_texts() == ["1", "1"]
     assert upkeep.locator('.amount[title="Nahrung"]').all_inner_texts() == ["0", "1"]
     assert hire.evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
+    mark = page.locator(".recruitment footer .rule-mark").bounding_box()
+    assert abs(mark["width"] - mark["height"]) < 1
     hire.click()
     after = state(page)["players"][0]
     assert after["ap"] == 1 and after["army"] == [4, 1, 0, 0]
@@ -693,7 +733,8 @@ def building_biomes(page):
         click(page, "build")
         home = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
         if built:
-            assert home.locator(".terrain-badge").inner_text() == "Nur mit Goldmine"
+            # A finished building no longer needs its building condition.
+            assert "Münzprägerei" in home.inner_text() and home.locator(".terrain-badge").count() == 0
         home.locator('[data-do=building]').click()
         rows = page.locator("dialog .stack")
         assert rows.locator(".terrain-badge").all_inner_texts() == ["Nur mit " + b for b in expected]
@@ -728,7 +769,7 @@ def build_menu(page):
     entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
     assert entry.locator(".slots").inner_text() == "0 von 2 Bauplätzen frei"
     assert page.locator("dialog .contents").evaluate("e => e.scrollWidth <= e.clientWidth")
-    assert "+2 Bauplätze" in entry.locator(".upgrade-info").inner_text()
+    assert "+2 Bauplätze" in page.locator(".upgrade-gain").last.inner_text()
     assert entry.locator(".upgrade-info .short").inner_text() == "3"
     upgrade = entry.locator('[data-key*=upgrade]')
     assert upgrade.is_disabled()
@@ -830,7 +871,7 @@ def settlements(page):
             click(page, "build")
             entry = page.locator(".build-entry").filter(has=page.locator(f'[data-do=building][data-key="{key}"]'))
             assert entry.locator(".slots").inner_text() == "1 von 1 Bauplatz frei"
-            assert "+1 Bauplatz" in entry.locator(".upgrade-info").inner_text()
+            assert "+1 Bauplatz" in page.locator(".upgrade-gain").inner_text()
             entry.locator('[data-key*=upgrade]').click()
             assert state(page)["vertices"][key]["town"]["level"] == 2
             assert page.locator('.main-actions [data-do=build]').is_disabled()
@@ -926,7 +967,9 @@ def ruins(page):
     assert power("Reserve") == ["+25", "–"]
     assert power("Berufssoldaten") == ["+50", "–"]
     assert "Front 10/10 · Reserve 5, je +5" in page.locator("dialog").inner_text()
-    assert "zermürbt je Angriff Wächter für mindestens 3 Punkte" in page.locator("dialog").inner_text()
+    hints = page.locator("dialog .rule-text")
+    assert hints.filter(has_text="zermürbt Wächter für mindestens 3 Punkte je Angriff").count() == 1
+    assert hints.filter(has_text="Front und Reserve").count() == 1
     click(page, "close")
     load_state(page, small)
     page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]').click()
@@ -1032,7 +1075,9 @@ def solo(page):
     g["players"][0]["army"] = [7, 0, 0, 0]
     g["players"][0]["bag"].update(wood=3, stone=3, food=5, gold=1)
     load_state(page,g)
-    assert "Nächste Runde Moral −25 %" in page.locator("#dispatch-body").inner_text()
+    # The side panel warns about unpaid troops, the report does not repeat it.
+    assert "Nächste Runde Moral −25 %" in page.locator(".side").inner_text()
+    assert "Moral" not in page.locator("#dispatch-body").inner_text()
     click(page, "pass")
     command(page, "pass")
     page.reload()
@@ -1043,7 +1088,9 @@ def solo(page):
     assert "Moral −25 % für alle Truppen" in page.locator("#dispatch-body").inner_text()
     assert state(page)["players"][0]["moralePenalty"] == 0.25
     click(page, "scores")
-    assert "mindestens 3 Ruhm" in page.locator("dialog").inner_text()
+    assert "Sieg ab 3 Ruhm" in page.locator("dialog").inner_text()
+    page.locator("dialog .rule-mark").click()
+    assert "mindestens 3 Ruhm" in page.locator(".rule-text:popover-open").inner_text()
     click(page, "close")
     page.locator('.map [data-do=town]').first.click()
     command(page, "upgrade")
@@ -1176,7 +1223,8 @@ def solo_bonuses(page):
     assert page.locator(".score").inner_text() == "4/3"
     click(page, "scores")
     assert glory_sources(page) == [["2 × Dorf +2", "1 × Längste Straße +2"]]
-    assert "Rangboni aktiv" in page.locator("dialog").inner_text()
+    page.locator("dialog .rule-mark").click()
+    assert "Rangboni aktiv" in page.locator(".rule-text:popover-open").inner_text()
     click(page, "close")
     click(page, "pass")
     command(page, "pass")
@@ -1436,9 +1484,11 @@ def dashboard(page):
     comparison = page.locator("[data-do=fold][data-key=comparison]")
     report = page.locator("[data-do=fold][data-key=dispatch]")
     assert table.locator("tbody tr").count() == 6
-    assert "2 Einheiten" in log.inner_text()
-    assert log.locator('.conditions .amount[title="Gold"]').inner_text() == "1"
-    assert log.locator('.conditions .amount[title="Nahrung"]').inner_text() == "0"
+    # The side panel shows the upkeep, the report only the troops.
+    assert "2 × Miliz" in log.locator(".conditions").inner_text()
+    assert log.locator(".conditions .amount").count() == 0
+    assert page.locator('.supply .amount[title="Gold"]').inner_text() == "1"
+    assert page.locator('.supply .amount[title="Nahrung"]').inner_text() == "0"
     click(page, "columns")
     page.locator('.column-options input[value=wood]').check()
     click(page, "apply-columns")
@@ -1619,6 +1669,7 @@ def main():
         assert not stamp.is_visible()
         attack_target_order(page)
         rival_odds(page)
+        rule_hints(page)
         map_camera(page)
         touch_map(browser, html, state(page))
         field_blockade(page)
