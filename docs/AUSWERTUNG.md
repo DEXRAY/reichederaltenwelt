@@ -97,6 +97,22 @@ Je 100 Partien, bis 48 Ruhm 60. Die Werte schwanken um etwa ± 10 Prozentpunkte.
 
 Aktuelle Messwerte, Vorgaben und bereits verworfene Ideen stehen im [Stand der Völkerbalance](BALANCE.md).
 
+## Werte der Computer lernen
+
+Die Prioritäten der Computer und die Stellungsbewertung von Extrem sind gelernt. Nach größeren Regeländerungen, etwa am Kampf oder an Kosten, lohnt sich ein neuer Durchlauf. [scripts/learn.js](../scripts/learn.js) spielt dafür auf allen acht Kartentypen mit 2 bis 6 Spielern und 24, 36 und 48 Ruhm.
+
+```bash
+node scripts/learn.js priorities --threads 14
+```
+
+```bash
+node scripts/learn.js evaluation --threads 14
+```
+
+- **priorities** spielt fünf Runden mit je 4000 Partien. Jeder Platz spielt mit zufällig leicht verstellten Prioritäten. Was häufiger gewinnt, verschiebt den Wert für die nächste Runde. Am Ende stehen die bisherigen und die gelernten Zahlen nebeneinander. In der Cloud-Umgebung dauert das etwa 15 Minuten. Die Zahlen gerundet nach `priorities` und `margins` in [strategy.js](../src/ai/strategy.js) übernehmen. Schwankt ein Wert zwischen den Runden oder ändert er sich kaum, spielt er keine große Rolle.
+- **evaluation** lernt aus Stellungen, woran man den späteren Sieger erkennt. Zuerst die Prioritäten übernehmen, dann lernen und die beiden Zeilen nach `weights` in [search.js](../src/ai/search.js) übertragen. Ein kleinerer Fehler auf den Kontrollpartien ist besser.
+- Danach die Abstufung prüfen, etwa mit `node scripts/levels.js medium:easy:200 hard:medium:200 expert:hard:200 extreme:expert:50` auf mehreren Karten mit `--map`. Der Anteil muss überall über 1 liegen. Die Stufen stellt `blindness` in [evaluation.js](../src/ai/evaluation.js) ein.
+
 ## Ergebnisse lesen
 
 - Halte für jeden Vergleich Spielversion, Ruhmziel, Modus und Anzahl der Ausgangssituationen fest. Das Skript gibt sie zu Beginn aus.

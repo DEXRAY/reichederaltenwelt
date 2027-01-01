@@ -6,30 +6,43 @@ Im Hotseat berechnet der Browser die Computerzüge zwischen den menschlichen Spi
 
 ## Von der Gründung bis zum Zug
 
-1. **Standort wählen.** Der Computer bewertet freie Ecken anhand der angrenzenden Rohstoffe, Trefferzahlen und Vielfalt. Beim zweiten Dorf erhalten bereits erschlossene Rohstoffarten weniger Gewicht. Er berücksichtigt auch den Abstand zur Hauptstadt und prüft, welche Startstraße einen guten Anschluss bietet.
+1. **Standort wählen.** Der Computer bewertet freie Ecken anhand der angrenzenden Rohstoffe, Trefferzahlen und vor allem der Vielfalt. Beim zweiten Dorf zählen bereits erschlossene Rohstoffarten wenig. Mana spielt beim Start keine Rolle. Er berücksichtigt auch den Abstand zur Hauptstadt und prüft, welche Startstraße einen guten Anschluss bietet. Später sucht er bis zu sechs Straßen weit nach dem besten Bauplatz, auch über Landbrücken.
 2. **Aktionen prüfen.** Vor jeder Aktion bewertet der Computer die aktuelle Lage neu. Er prüft unter anderem Siedlungen, Straßen, Gebäude, Forschung, Rekrutierung, erreichbare Ziele und ausgewählte Zauber. Eine bedrohte Hauptstadt erhöht beispielsweise die Priorität der Verteidigung.
 3. **Vorräte prüfen.** Für sein bevorzugtes Vorhaben ermittelt der Computer fehlende Waren. Bei einer Rekrutierung kalkuliert er den Unterhalt mit den zusätzlichen Truppen. Ein Heldenzug kann fehlende Rohstoffe beschaffen.
 4. **Eine Aktion wählen.** Bereits verbrauchte und unbezahlbare Aktionen scheiden aus. Der Computer gibt einen einzelnen Befehl an dieselbe Regelprüfung wie ein menschlicher Spieler. Wenn keine Aktion infrage kommt, passt er.
 
 ## Zauber
 
-Der Computer prüft dieselben [Zaubervarianten](REGELN.md#magie) wie das Menü. Er kann Engpässe etwa mit Keimsegen oder Goldgriff ausgleichen. Vor einem schwierigen Angriff berücksichtigt er die verfügbaren Vorbereitungen, gegnerische Konter und leichte Einheiten. Bei Beschwörungen beachten Mittel und Schwer den unmittelbaren Nahrungsbedarf.
-
-Sehr schwer zieht Zauber vor, die seinem Volk noch [Ruhm](REGELN.md#ruhm-der-völker) bringen. Mit Orks bereitet es dafür auch Angriffe vor, die es ohnehin gewinnen würde.
+Der Computer prüft dieselben [Zaubervarianten](REGELN.md#magie) wie das Menü. Er kann Engpässe etwa mit Keimsegen oder Goldgriff ausgleichen. Vor einem schwierigen Angriff berücksichtigt er die verfügbaren Vorbereitungen, gegnerische Konter und leichte Einheiten. Bei Beschwörungen beachtet er den unmittelbaren Nahrungsbedarf. Zauber, die seinem Volk noch [Ruhm](REGELN.md#ruhm-der-völker) bringen, zieht er vor. Mit Orks bereitet er dafür auch Angriffe vor, die er ohnehin gewinnen würde.
 
 Die Doppelrune kommt nur bei einer bezahlbaren Wiederholung infrage. Nach dem Wirken prüft der Computer die freigeschalteten Aktionen erneut. Ist etwa ein geplanter Bauplatz inzwischen besetzt, sucht er eine andere Möglichkeit. Fehlt jede sinnvolle Aktion, passt er.
 
 ## Spielstärken
 
-| Stufe | Entscheidung |
-| --- | --- |
-| Leicht | Zieht dreimal zufällig eine bezahlbare Aktion und wählt die mit der höchsten Priorität. Eine erreichbare Ruine kommt auch mit bis zu 30 Punkten Nachteil infrage. |
-| Mittel | Addiert zu jeder Priorität einen Zufallswert von 0 bis unter 36. Greift eine erreichbare Ruine ab Gleichstand der Kampfwerte an. Prüft vor der Rekrutierung, ob die Nahrung ausreicht. |
-| Schwer | Gewichtet die Prioritäten ohne zusätzlichen Zufallswert bei der Aktionswahl. Wertet Ausgaben ab, die zu Hunger oder fehlendem Sold führen. Prüft Markttausch, Märsche zu angreifbaren Hauptstädten und Zauber gegen einen Eindringling oder das führende Reich. Gründet weiter Dörfer, baut früh eine Taverne und geht dann über Schmiede und Stall auf Ritter. Baut bevorzugt die Siedlung mit dem Magierturm aus, damit der Turm mitwachsen kann. Rekrutiert ab 6 Einheiten zunehmend seltener. Stellt eine Eroberung zurück, wenn sie noch keine Mehrheit der Hauptstädte bringt. |
-| Sehr schwer | Handelt wie Schwer, setzt aber andere Prioritäten. Taverne, Forschung und der Ausbau zu Städten und Metropolen kommen früher, Kaserne, Markt und Rekrutierung später. Ab vier Spielern baut es früh einen Magierturm. Tauscht am Markt nur, wenn der Handel den geplanten Kauf abschließt. Bei zwei oder drei Spielern gelten eigene Gewichte: Je näher der stärkste Gegner an der Eroberung der Hauptstadt ist, desto wichtiger werden Kaserne, Schießplatz, Mauer und Truppen. |
-| Extrem | Spielt mögliche Aktionen vor jeder Entscheidung mehrfach durch und wählt danach. Siehe [Vorausschau](#vorausschau). |
+Alle Stufen nutzen dieselben Überlegungen und dieselbe Tabelle mit Prioritäten, auf jeder Karte und mit jeder Spielerzahl. Jede Verbesserung kommt deshalb allen Stufen zugute, und die Reihenfolge der Stufen bleibt überall gleich.
 
-Die Zufallskomponente bei der Gründung ist auf Leicht am größten und ab Schwer am kleinsten. Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
+Niedrigere Stufen übersehen jede Möglichkeit mit einer festen Wahrscheinlichkeit. Das gilt für Bauplätze beim Start, Markttausch und alle Aktionen. Übersieht ein Computer alles, passt er.
+
+| Stufe | Übersieht |
+| --- | --- |
+| Leicht | 72 % |
+| Mittel | 60 % |
+| Schwer | 35 % |
+| Sehr schwer | nichts |
+| Extrem | nichts, und spielt mögliche Aktionen vor jeder Entscheidung mehrfach durch. Siehe [Vorausschau](#vorausschau) |
+
+Die Prioritäten stammen aus Zehntausenden Partien zwischen Computern auf allen Kartentypen. Jeder Platz spielte mit leicht veränderten Zahlen, und was häufiger gewann, zählt seitdem mehr. Das Verfahren steht unter [Werte der Computer lernen](AUSWERTUNG.md#werte-der-computer-lernen). Wichtig sind danach vor allem neue Dörfer, Ruinen, Städte, Forschung und Tavernen. Heere, Blockaden und Feldzüge auf fremde Hauptstädte bringen den Computern wenig.
+
+So oft gewinnt ein Platz gegen lauter Gegner einer anderen Stufe, 1 wäre gleich stark. Gemessen auf allen acht Beispielkarten mit 2, 3, 4 und 6 Spielern bis 24 und 48 Ruhm, je 320 Partien. Ausnahmen: Mittel gegen Leicht auf zwei Karten mit 480 Partien, Extrem auf fünf Karten mit 2 und 4 Spielern, 120 Partien und `--quick`.
+
+| Vergleich | Anteil | ± |
+| --- | --- | --- |
+| Mittel gegen Leicht | 2,09 | 0,19 |
+| Schwer gegen Mittel | 2,27 | 0,22 |
+| Sehr schwer gegen Schwer | 2,01 | 0,22 |
+| Extrem gegen Sehr schwer | 1,42 | 0,25 |
+
+Mit der früheren Logik gewann Mittel seltener als Leicht (0,74). Gegen dieselbe Stufe von damals gewinnt Leicht jetzt 1,28-mal so oft wie fair, Mittel 2,69-mal, Schwer 2,68-mal und Sehr schwer 2,57-mal. Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
 
 ## Vorausschau
 
@@ -37,7 +50,7 @@ Extrem prüft auch Aktionen, die den festen Prioritäten entgehen: jeden bezahlb
 
 1. **Auswählen.** Der Zug, den Sehr schwer machen würde, und die aussichtsreichsten Alternativen kommen in die engere Wahl.
 2. **Weiterspielen.** Auf einer Kopie der Partie folgt auf jede Aktion ein Ausblick über drei Runden. Darin spielen alle Reiche wie Sehr schwer. Jede Aktion trifft auf dieselben Würfelfolgen, damit der Vergleich fair bleibt.
-3. **Bewerten.** Am Ende des Ausblicks schätzt eine Bewertung die Siegchance aus Ruhm, Erträgen, Siedlungen, Forschung, Türmen und weiteren öffentlichen Werten. Ihre Gewichte stammen aus Partien zwischen Computern.
+3. **Bewerten.** Am Ende des Ausblicks schätzt eine Bewertung die Siegchance aus Ruhm, Erträgen, Siedlungen, Forschung, Türmen und weiteren öffentlichen Werten. Ihre Gewichte stammen ebenfalls aus Partien zwischen Computern.
 4. **Halbieren.** Nach jedem Durchgang fällt die schwächere Hälfte weg. Die übrigen Aktionen erhalten mehr Ausblicke. Dieses Verfahren heißt Sequential Halving.
 5. **Entscheiden.** Extrem weicht nur vom Zug von Sehr schwer ab, wenn die Alternative in den Ausblicken deutlich besser abschneidet.
 
@@ -47,7 +60,7 @@ Der Browser verteilt die Ausblicke auf bis zu acht Hintergrundthreads und lässt
 
 ## Handel
 
-Ab **Schwer** handeln Computer selbstständig am Markt. Computer unterbreiten anderen Reichen keine Angebote. Für eingehende Angebote gilt auf allen Stufen:
+Computer tauschen am Markt, wenn der Handel den geplanten Kauf abschließt. Sie unterbreiten anderen Reichen keine Angebote. Für eingehende Angebote gilt auf allen Stufen:
 
 - Sie nehmen einen Tausch nur an, wenn sie mehr einlagern können, als sie abgeben.
 - Sie bieten nur Waren über dem Durchschnitt ihrer fünf Grundvorräte und nehmen nur Waren unter diesem Durchschnitt an.
@@ -58,19 +71,15 @@ Ab **Schwer** handeln Computer selbstständig am Markt. Computer unterbreiten an
 
 Ein Held kann beim nächsten Produktionswurf die Erträge gegnerischer Siedlungen auf seinem Feld verhindern. Eigene Siedlungen und Gebäude produzieren weiter. Wer den Helden auf ein anderes Feld zieht, gibt die bisherige Blockade auf.
 
-- **Leicht** achtet bei der Rohstoffsuche auf den eigenen Bedarf. Eine Blockade ergibt sich dabei zufällig.
-- **Mittel** vergleicht den erwarteten Würfelertrag auf den erreichbaren freien Feldern. Es zählt der gesamte Ertrag aller angrenzenden gegnerischen Siedlungen. Vorräte und alternative Bezugsquellen der Gegner spielen dabei keine Rolle.
-- **Schwer** und höhere Stufen gewichten den entgangenen Ertrag für jedes betroffene Reich einzeln. Eine Blockade lohnt sich besonders, wenn der Vorrat nach dem Unterhalt klein ist, andere Felder wenig liefern oder das Reich kurz vor dem Sieg steht. Sichere Einnahmen aus Gebäuden in der nächsten Runde mildern einen Engpass. Bei Mana zählen die drei nutzbaren Farben mit ihrer jeweiligen Wahrscheinlichkeit.
+Zuerst holt der Held Waren, die für das wichtigste Vorhaben fehlen. Unter gleich nützlichen Feldern wählt er das mit der besten Blockade. Der Computer gewichtet den entgangenen Ertrag für jedes betroffene Reich einzeln: Eine Blockade lohnt sich besonders, wenn der Vorrat nach dem Unterhalt klein ist, andere Felder wenig liefern oder das Reich kurz vor dem Sieg steht. Sichere Einnahmen aus Gebäuden in der nächsten Runde mildern einen Engpass. Bei Mana zählen die drei nutzbaren Farben mit ihrer jeweiligen Wahrscheinlichkeit.
 
-Eine Stadt an einer 6 erhält im Schnitt 0,83 Rohstoffe pro Runde. Bei drei Würfen gibt es je fünf passende Würfelpaare von 36, und jeder Treffer liefert zwei Rohstoffe. Zwei Dörfer an einer 5 kommen zusammen auf 0,67. Mittel bevorzugt bei der Blockade die Stadt. Hat ihr Besitzer bereits reichlich Holz, während die beiden Dörfer die einzige Getreidequelle für ein großes Heer sind, kann Schwer stattdessen das Kornfeld wählen.
-
-Mittel und Schwer berücksichtigen auch den Wert der aktuellen Position. Sie können den Helden stehen lassen und andere Aktionen nutzen. Ein Angriff, die Rückeroberung der Hauptstadt oder die eigene Versorgung können wichtiger sein als eine Blockade.
+Blockaden um jeden Preis lohnen sich nicht. In den Lernpartien gewannen Computer häufiger, wenn sie stattdessen fehlende Waren holten.
 
 ## Rekrutierung
 
 Der Computer vergleicht einzelne Truppen und gemischte Aufträge bis zu den Ausbildungslimits seiner Gebäude. Das gilt auch für Armeen mit zehn oder mehr Einheiten. Er berechnet für den gesamten Auftrag die Kosten, die neue Kampfkraft und den Unterhalt. Bei den Orks zählt die zusätzliche Miliz einmal pro Auftrag. Bei einer Bedrohung der Hauptstadt erhält der Verteidigungsbonus der Bogenschützen zusätzliches Gewicht.
 
-Unter den bezahlbaren Aufträgen bevorzugt er den größten Zuwachs an Kampfkraft. Bei gleicher Stärke spart er Gold. Mittel prüft, ob die Nahrung für das vergrößerte Heer reicht. Schwer lässt beim Kauf außerdem genug Gold für den Sold übrig. Der beste Auftrag konkurriert anschließend mit den übrigen Aktionen des Zuges.
+Unter den bezahlbaren Aufträgen bevorzugt er den größten Zuwachs an Kampfkraft. Bei gleicher Stärke spart er Gold. Die Nahrung muss für das vergrößerte Heer reichen, und nach dem Kauf muss genug Gold für den Sold übrig bleiben. Der beste Auftrag konkurriert anschließend mit den übrigen Aktionen des Zuges.
 
 ## Code
 

@@ -10,7 +10,7 @@ Diese Seite hält Vorgaben, Messwerte und offene Punkte fest, damit spätere Än
 - Der Volksruhm soll unterschiedliche Spielweisen fördern. Ein Bonus, den alle ohnehin nebenbei erreichen, lenkt nicht.
 - Bei normalem Spiel gibt es zum Start keinen Volksruhm. Wer seine Startdörfer gezielt danach setzt, darf ihn früh bekommen. Bei Elfen kommt das mit Computerspielern in höchstens 0,6 % der Starts vor.
 - Die Balance gilt über alle Modi, also 2 bis 6 Spieler und 24, 36 und 48 Ruhm. Ein Volk darf in kurzen Partien stärker und in langen schwächer sein oder umgekehrt, wenn es sich insgesamt ausgleicht. Als Rahmen gilt ein Anteil von 0,85 bis 1,15 im Mittel aller Modi und 0,70 bis 1,30 im Mittel je Ruhmziel und je Spielerzahl. Einzelne Modi dürfen weiter abweichen.
-- „Schwer“ bleibt als Zwischenstufe in seinen Entscheidungen unverändert. Verbesserungen kommen in „Sehr schwer“, und Extrem nutzt sie in seiner Vorausschau.
+- Alle Stufen teilen sich eine Logik. Niedrigere Stufen übersehen nur mehr, siehe [Spielstärken](COMPUTER.md#spielstärken). Verbesserungen gelten deshalb für alle, und Extrem nutzt sie in seiner Vorausschau.
 - Maßstab für die Stärke eines Volkes ist Extrem, weil es dessen Möglichkeiten am besten ausschöpft. „Sehr schwer“ eignet sich für schnelle Vorversuche, kann aber abweichen.
 
 ## Messwerte
@@ -71,12 +71,10 @@ Wenn nicht anders angegeben, liefen die Versuche mit „Sehr schwer“.
   - Orks mit 1 Ruhm je Sieg (höchstens 3) hatten alle Punkte früh und lagen bei 0,53. Siege bei 1, 2 und 4 und die drei Kriegszauber verteilen sie besser. Erst 1 Nahrung in geraden Runden hob sie in den Rahmen, 1 Feuermana half in Vorversuchen weniger.
   - Elfen mit 4, 6 und 8 Feldern, erstem Ruf der Waldläufer und Naturmana in geraden Runden lagen bei 1,3. Das Naturmana zählt mehr, seit Zauber Ruhm bringen.
   - Schattenelfen mit Ruhm für alle fünf Sprüche hatten früh 2,7 Punkte und lagen bei 1,2.
-- **Manaquellen.** Computer mit Schattenelfen bevorzugten sie beim Start zu stark. „Sehr schwer“ und Extrem tun das nicht mehr, „Schwer“ weiterhin.
+- **Manaquellen.** Computer mit Schattenelfen bevorzugten sie beim Start zu stark. Mana spielt beim Start jetzt für alle Computer keine Rolle mehr.
 
 ## Offen
 
+- **Neue Computerlogik.** Die Messwerte oben stammen noch von den Computern bis Version 1.54. Seitdem spielen alle Stufen deutlich anders und stärker. Nach der nächsten Änderung am Kampf zuerst die [Werte der Computer lernen](AUSWERTUNG.md#werte-der-computer-lernen), dann die Völker neu messen.
 - **Menschen** liegen zu viert mit 0,63 knapp unter dem Rahmen und sind bis 24 Ruhm eher schwach, **Elfen** sind bis 48 Ruhm mit 1,38 eher stark. Beides liegt noch nahe an der Schwankung. Mehr Partien auf neuen Karten: `node scripts/levels.js extreme:extreme:75 --players 2,4,6 --target 24,36,48 --quick --from 10 --threads 14`, 17 Minuten.
-- Mit „Sehr schwer“ sind Zwerge zu stark, Menschen und Schattenelfen zu schwach.
-- Extrem bewertet beim Gründen Wälder und Manaquellen für Elfen noch nicht höher, „Sehr schwer“ schon.
-- Mit „Sehr schwer“ enden zu dritt bis 48 Ruhm etwa 80 % der Partien mit einem Militärsieg, zu zweit etwa 70 %.
 - Ab 4 Spielern lohnen sich große Heere für die Computer wenig, Militärsiege kommen kaum vor.

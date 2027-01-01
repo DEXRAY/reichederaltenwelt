@@ -7,7 +7,7 @@ const ComputerStrategy = (() => {
 
   // How much every level wants an action, on every map and with any number of rivals. The numbers come
   // from tens of thousands of games between computers on all kinds of maps, each with slightly different
-  // priorities. Entries with a dot only apply in the situation they name.
+  // priorities, see scripts/learn.js. Entries with a dot only apply in the situation they name.
   const priorities = {
     village: 250,
     road: 125,
@@ -318,6 +318,6 @@ const ComputerStrategy = (() => {
     const blockades = blockadeValues(g, p, free, totals);
     return { plans, free, move, upkeep, markets: counts.market, blockades, w };
   }
-  return { candidates, priorities };
+  return { candidates, priorities, margins };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerStrategy;

@@ -39,11 +39,11 @@ const ComputerSearch = (() => {
       W.towns(g, p).length,
     ];
   }
-  // Learned from self-play: how much each feature above speaks for the later winner, at the
+  // Learned from self-play with scripts/learn.js: how much each feature above speaks for the later winner, at the
   // beginning and at the end of the race for glory.
   const weights = {
-    early: [0.119, 0, 0, 0.396, 0, 0.586, 0.061, 0, 0, 0, 0.102, 0.278, 0.157, 0, 0.196, 0.27],
-    late: [0.278, 0, -0.277, 0, 0, 0, 0.059, 0.011, 0.085, 0, 0.385, 0.066, 0, 0, 0.237, 0.376],
+    early: [0, 0.13, -0.72, 0.18, 0.37, 0.06, 0.03, 0, -0.15, 0.24, 0.05, 0.46, 0, -0.5, 0.4, 0.56],
+    late: [0.32, 0.22, -1.17, 0, 0.07, 0.25, 0.13, 0.04, 0.18, 0.08, 0.93, 0.16, 0, -0.14, 0.45, 0.24],
   };
   // Estimated chance of every realm to win from here. The chances add up to 1.
   function chances(g) {
@@ -224,6 +224,6 @@ const ComputerSearch = (() => {
     return best.cmd;
   }
   const settings = { playouts: 48, depth: 3, width: 16, caution: 1, policy: 'expert' };
-  return { features, chances, search, solve, rollout, settings };
+  return { features, weights, chances, search, solve, rollout, settings };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerSearch;
