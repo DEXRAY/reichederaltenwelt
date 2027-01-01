@@ -37,7 +37,7 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 - **Darstellung.** Vom sichtbaren Text oder `data-do` in `src/ui/` zur Komponente und ihrem Selektor in `styles/` gehen. Bei reinen Layoutänderungen die betroffenen Ansichten und Bildschirmgrößen prüfen.
 - **Spielregel.** Werte und Berechnungen im zuständigen Spielmodul halten. Über `World` (meist `W`) in Vorschau, Oberfläche und KI wiederverwenden. Bei geänderten Kosten oder Belohnungen prüfen, ob Vorschau und tatsächliches Ergebnis übereinstimmen.
 - **Neuer Befehl.** Einer ähnlichen Aktion von `submit` in `src/ui/app.js` bis `World.act` und `execute` in `src/game/game.js` folgen. `actionType` in `map.js`, `actionGroup` in `rules.js` und Verbrauch von Aktionspunkten prüfen. Ungültige Befehle vor der ersten Zustandsänderung abweisen.
-- **Online und KI.** Online verarbeitet nur der Host Spielbefehle. Bei neuen Befehlsdaten `validateCommand` und `action` in `src/multiplayer/room.js` prüfen. Bei neuen Entscheidungen für Computer die Kandidaten in `strategy.js` und die Auswahl in `computer.js` prüfen. Für Balanceversuche siehe `docs/AUSWERTUNG.md`.
+- **Online und KI.** Online verarbeitet nur der Host Spielbefehle. Bei neuen Befehlsdaten `validateCommand` und `action` in `src/multiplayer/room.js` prüfen. Bei neuen Entscheidungen für Computer die Kandidaten in `strategy.js` und die Auswahl in `computer.js` prüfen. Für Balanceversuche siehe `docs/AUSWERTUNG.md`. Vor Änderungen an Völkern `docs/BALANCE.md` lesen und danach die Messwerte dort aktualisieren.
 - **Neue Dateien.** Skripte und Stylesheets in `index.html` in Ladereihenfolge einbinden. Bei neuen Modulen die vorhandene Einbindung für Browser und Node übernehmen. Die Tabelle bei geänderten Zuständigkeiten mitpflegen.
 
 ## Token sparen beim Lesen und Testen
@@ -55,7 +55,7 @@ Die Cloud-Umgebung hat nur wenige, langsame Kerne. Der Nutzer hat das Projekt un
 
 - **Wann.** Messungen, die hier voraussichtlich länger als 5 Minuten dauern, dem Nutzer als Befehl anbieten. Kürzere und alle Tests hier ausführen. Ist der Nutzer nicht da, hier weiterrechnen.
 - **Höchstens 5 Minuten je Durchlauf.** Die Dauer vorher mit wenigen Partien schätzen und angeben. Größere Messungen in Teilstücke mit eigenem Befehl und verschiedenen Karten zerlegen, bei `scripts/levels.js` mit `--from`. Keine langen Ketten mit `&&`. Nach jedem Teilstück entscheiden, ob das nächste noch nötig ist.
-- **Richtwert.** Mit `--threads 14` schafft der Rechner in 5 Minuten rund 300 Plätze mit Extrem bei 4 Spielern und Ziel 24. Das sind 300 Partien `extreme:expert` oder 75 Partien `extreme:extreme`. Bei Ziel 48 etwa die Hälfte einplanen. Ändert sich die Rechenzeit von Extrem, den Wert anpassen.
+- **Richtwert.** Mit `--threads 14` schafft der Rechner in 5 Minuten rund 300 Plätze mit Extrem bei 4 Spielern und Ziel 24. Das sind 300 Partien `extreme:expert` oder 75 Partien `extreme:extreme`. Zu zweit sind es 300 Partien `extreme:extreme` in knapp 4 Minuten. Bei Ziel 48 etwa die Hälfte einplanen. Ändert sich die Rechenzeit von Extrem, den Wert anpassen.
 - **Vorbereiten.** Skript und Code zuerst kurz hier testen, committen und auf den Arbeitsbranch pushen. Dann `git fetch`, den Branch und `git pull` als eigene Befehle nennen. Nur `--threads 14` verwenden, damit der Rechner benutzbar bleibt. Während einer Messung keinen neuen Stand holen lassen.
 - **Skripte.** Neue Messskripte nutzen `scripts/parallel.js`, zeigen Fortschritt und Restzeit, geben bei Strg+C den Zwischenstand aus und enden mit einer kurzen Tabelle zum Kopieren.
 

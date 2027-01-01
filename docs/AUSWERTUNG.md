@@ -33,6 +33,8 @@ node scripts/levels.js expert:hard:1000 extreme:extreme:100 --players 4 --target
 
 Jede Karte kommt einmal je Volk vor, 100 Partien brauchen also 20 Karten. Mit `--from` beginnt ein Teilstück bei einer späteren Karte: Nach `--from 0` mit 100 Partien folgt `--from 20`. Die Siege der Teilstücke lassen sich dann zusammenzählen. `--threads` begrenzt die Prozessorkerne. `--policy`, `--playouts`, `--depth` und `--caution` ändern für Versuche die Vorausschau von Extrem. Ein fairer Anteil von 1 heißt, dass das Volk so oft gewinnt wie bei gleichen Chancen. Eine Partie mit Extrem dauert etwa tausendmal so lange wie eine andere. Die Restzeit steht während des Laufs in der Konsole, Strg+C zeigt den Zwischenstand.
 
+Aktuelle Messwerte, Vorgaben und bereits verworfene Ideen stehen im [Stand der Völkerbalance](BALANCE.md).
+
 ## Ergebnisse lesen
 
 - Halte für jeden Vergleich Spielversion, Ruhmziel, Modus und Anzahl der Ausgangssituationen fest. Das Skript gibt sie zu Beginn aus.
