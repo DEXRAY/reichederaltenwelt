@@ -13,6 +13,7 @@ function createDialogs(view, ui, submit) {
     stack,
     row,
     powerSplit,
+    lineup,
     heroXp,
     partList,
     upkeepAmounts,
@@ -49,13 +50,13 @@ function createDialogs(view, ui, submit) {
       ${stack(
         row(
           'Kampfkraft ' + W.strength(p) + ' · ' + W.size(p) + ' Einh.',
-          powerSplit(p) + '<br>' + W.armyText(p.army, p),
+          powerSplit(p) + '<br>' + W.armyText(p.army, p) + lineup(p),
         ) +
           row('Kampfkraft des Helden', partList(W.heroParts(p))) +
           (p.tech.war
             ? row(
                 'Berufssoldaten',
-                `${W.size(p)} × ${W.trainingBonus} = +${W.trainingPower(p)} für die Truppen`,
+                `${W.size(p) - W.reserve(p)} × ${W.trainingBonus} = +${W.trainingPower(p)} für die Truppen`,
               )
             : '') +
           row(
@@ -101,7 +102,7 @@ function createDialogs(view, ui, submit) {
   }
 
   function recruit() {
-    const plural = ['Miliz', 'Bogenschützen', 'Ritter', 'Kampfmagier'];
+    const plural = ['Miliz', 'Bogenschützen'];
     const p = player();
     const limits = W.recruitment(view.game, p);
     function unitRow(unit, index) {
@@ -117,7 +118,9 @@ function createDialogs(view, ui, submit) {
       const traits = [];
       if (p.tech.war) traits.push(`+${W.trainingBonus} durch Berufssoldaten`);
       if (unit.beats)
-        traits.push(`+${unit.counter} gegen je 1 ${unit.beats.map((i) => plural[i]).join(' oder ')}`);
+        traits.push(
+          'schwächt ' + unit.beats.map((i) => `1 ${plural[i]} um ${W.units[i].weakness}`).join(' oder '),
+        );
       if (index === 1) traits.push(`+${W.archerDefense} bei Verteidigung`);
       if (index === 3)
         traits.push(`+${W.monsterBonus.mage} Stärke gegen Monster · +${W.mageSiege} bei Belagerungen`);
@@ -132,7 +135,8 @@ function createDialogs(view, ui, submit) {
       'Rekrutieren',
       balance(Object.assign({}, ...W.units.map((_, i) => W.recruitCost(p, i)))) +
         muted(
-          'Wähle eine oder mehrere Truppenarten für 1 AP. Ritter und Kampfmagier zählen beim Unterhalt doppelt.' +
+          'Wähle eine oder mehrere Truppenarten für 1 AP. Ritter und Kampfmagier zählen beim Unterhalt doppelt. ' +
+            `An der Front kämpfen deine ${W.frontSize} stärksten Einheiten, jede weitere bringt +${W.reservePower}.` +
             (p.race === 3 ? ' Orks erhalten pro Aktion 1 Miliz zusätzlich.' : ''),
         ) +
         stack(W.units.map(unitRow).join('')),
@@ -154,7 +158,8 @@ function createDialogs(view, ui, submit) {
         `<div aria-live="polite">
         <strong>Gesamtkosten</strong> ${cost(plan.cost) || '–'}
         ${affordable ? '' : `<small class="short">Fehlend · ${missing.join(', ')}</small>`}
-        <small>Heer ${W.size(p)} → ${W.size(after)} · Unterhalt ${upkeepAmounts(p)} → ${upkeepAmounts(after)}</small>
+        <small>Heer ${W.size(p)} → ${W.size(after)} · Kampfkraft ${W.strength(p)} → ${W.strength(after)}</small>
+        <small>Unterhalt ${upkeepAmounts(p)} → ${upkeepAmounts(after)}</small>
         ${affordable ? payWarning(after) : ''}
         </div>` +
         command(

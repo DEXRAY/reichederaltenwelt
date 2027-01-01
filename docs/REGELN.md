@@ -159,7 +159,7 @@ Im Menü steht der tatsächliche Preis. Bei zwei Knöpfen wirkt ein Klick direkt
 | Zauber | Mana | Wirkung |
 | --- | ---: | --- |
 | Goldgriff | 2 | Wandle 1 eigenes Erz in 3 Gold um. Der Handel bleibt frei. |
-| Spiegelwall | 4 | Beim nächsten Angriff mit gegnerischen Kontern verliert die Gegenseite bis zu 30 ihrer Konterpunkte. Dein Heer erhält dieselbe Kampfkraft dazu. |
+| Spiegelwall | 4 | Kontert der Gegner beim nächsten Angriff deine Truppen, bekommst du bis zu 30 der verlorenen Kampfkraft zurück. Die Gegenseite verliert ebenso viel. |
 | Doppelrune | 5 | Für 0 AP darfst du in diesem Zug einmal eine schon genutzte Aktion wiederholen. Erlaubt sind Bauen, Straßenbau, Forschung und Rekrutierung. |
 | Spiegelschmiede | 5 | Der stärkste vorhandene Einheitentyp bestimmt den Zuwachs, in dieser Reihenfolge 1 Ritter, 1 Kampfmagier, 2 Bogenschützen oder 4 Milizen. |
 | Zeitfalte | 9 | In den nächsten drei eigenen Zügen hast du jeweils 3 AP. Jede Aktionsart bleibt auf einen Einsatz begrenzt, außer bei einer Doppelrune. |
@@ -251,21 +251,32 @@ Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornf
 
 Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Mit zwei Startmilizen beträgt die Siegchance gegen Ruine I bei Elfen und Schattenelfen **58,3 %**, bei Menschen, Zwergen und Orks **72,2 %**. Im Mittel über alle fünf Völker sind es **66,7 %**. Gegen Ruine II hat ein menschlicher Held der Stufe 1 ohne weitere Boni mit acht Milizen **16,7 %**, mit zwei Rittern **95 %** Siegchance.
 
-| Truppe | Kosten | Grundstärke | Bonus |
+| Truppe | Kosten | Grundstärke | Wirkung |
 | --- | --- | ---: | --- |
-| Miliz | 1 Gold | 14 | keiner |
-| Bogenschütze | 1 Holz, 1 Gold | 24 | +13 gegen je 1 Miliz, zusätzlich +5 bei jeder Verteidigung |
-| Ritter | 3 Gold, 1 Erz | 58 | +30 gegen je 1 Miliz oder 1 Bogenschützen |
+| Miliz | 1 Gold | 14 | fällt zuerst und schützt so die anderen |
+| Bogenschütze | 1 Holz, 1 Gold | 24 | schwächt 1 Miliz um 10, +5 bei jeder Verteidigung |
+| Ritter | 3 Gold, 1 Erz | 58 | schwächt 1 Bogenschützen um 20 oder 1 Miliz um 10 |
 | Kampfmagier | 2 Gold, 1 Volksmana | 42 | +10 gegen Monster und +20 bei Belagerungen auf beiden Seiten |
 
-- **Konter** — Alle Boni sind feste Zahlen. Jede Einheit kontert höchstens eine passende gegnerische Einheit. 5 Bogenschützen gegen 3 Milizen bringen 3 × 13 = +39. 2 Ritter gegen 2 Milizen und 5 Bogenschützen bringen 2 × 30 = +60. Bogenschützen und Ritter zählen ihre Gegner getrennt.
+- **Front und Reserve** — An der Front eines Heeres ist Platz für **10 Einheiten**. Deine stärksten stehen automatisch dort und zählen mit allen Boni. Jede weitere Einheit steht in der Reserve und bringt +5, ganz gleich welche. 6 Ritter, 4 Bogenschützen und 5 Milizen kommen so auf 6 × 58 + 4 × 24 + 5 × 5 = 469. Ein siebter Ritter verdrängt einen Bogenschützen in die Reserve und bringt noch +39. Bis 10 Einheiten zählt jede voll. Die Wächter einer Ruine kämpfen immer alle mit voller Kraft.
+- **Konter** — Ein Konter schwächt die gekonterte Einheit und stärkt niemanden. Eine gekonterte Miliz zählt 10 weniger, ein gekonterter Bogenschütze 20 weniger. Jede Einheit kontert höchstens einen Gegner und wird höchstens einmal gekontert. Ritter nehmen sich zuerst Bogenschützen vor, dann Milizen. Gegen 2 Milizen und 1 Bogenschützen schwächen 2 Ritter also den Bogenschützen und 1 Miliz, zusammen um 30. Ritter und Kampfmagier kann niemand kontern. Konter wirken nur zwischen den beiden Fronten. Weil eine Einheit immer mehr bringt, als sie durch Konter verliert, macht dich jede zusätzliche Einheit stärker. Nur ohne vollen Sold kann der Zuwachs auf 0 gerundet werden.
 - **Kampfkraft des Helden** — Dein Held bringt +10 je Stufe, dazu den Volksbonus. Seelenraub erhöht seinen Beitrag im vorbereiteten Angriff. Gegen Monster kommen +10 hinzu. Heldenprofil, Zielauswahl und Kampfansicht zeigen diesen Anteil golden und getrennt von den Truppen. Die Kampfansicht listet für beide Seiten alle Boni auf, die zusammen die Gesamtstärke vor dem Würfeln ergeben. Auch der Kampfbericht nennt den Anteil des Helden.
 - **Erfahrung** — Mit Erfahrungspunkten (EP) steigt dein Held von Stufe 1 bis Stufe 20 auf. Alle zwei Stufen kostet der nächste Aufstieg 1 EP mehr, siehe [Heldenstufen](#heldenstufen). Das Heldenprofil zeigt deine EP und die nächste Schwelle.
-- **Berufssoldaten** — Die Forschung bringt +5 Kampfkraft je eigener Einheit im Angriff und in der Verteidigung. Mit sechs Einheiten sind das +30. Ohne Truppen entfällt der Bonus.
+- **Berufssoldaten** — Die Forschung bringt +5 Kampfkraft je eigener Einheit an der Front, im Angriff und in der Verteidigung. Mit sechs Einheiten sind das +30, höchstens +50. Ohne Truppen entfällt der Bonus.
 - **Siegchance** — Beide Seiten addieren je einen W6 × 10. In großen Schlachten zählt jedes Auge stattdessen 6 % der mittleren Kampfkraft beider Seiten, sobald das mehr als 10 ist. Bei 400 gegen 400 sind es 24 je Auge. Die Kampfansicht nennt den Wert. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
-- **Verluste** — Bei gleicher Kampfkraft fallen auf beiden Seiten etwa 40 % der Truppen. Das Spiel rundet die Gesamtverluste je Seite und die Durchschnittswerte der Vorschau kaufmännisch auf ganze Einheiten. Die Verteidigung verliert bei jedem Angriff mindestens eine Einheit, nur der Drache nicht. So lässt sich auch eine überlegene Besatzung mit mehreren Angriffen zermürben. Zuerst fallen Milizen, dann Bogenschützen, Kampfmagier und zuletzt Ritter. Bei einem Sieg über eine Ruine zählt die vollständige verbliebene Besatzung als Verlust. Nach einem abgewehrten Angriff bleibt mindestens ein Verteidiger zurück.
+- **Verluste** — Bei gleicher Kampfkraft fallen auf beiden Seiten etwa 40 % der Truppen. Das Spiel rundet die Gesamtverluste je Seite und die Durchschnittswerte der Vorschau kaufmännisch auf ganze Einheiten. Die Verteidigung verliert bei jedem Angriff mindestens eine Einheit, nur der Drache nicht. So lässt sich auch eine überlegene Besatzung mit mehreren Angriffen [zermürben](#zermürben). Zuerst fallen Milizen, dann Bogenschützen, Kampfmagier und zuletzt Ritter. Bei einem Sieg über eine Ruine zählt die vollständige verbliebene Besatzung als Verlust. Nach einem abgewehrten Angriff bleibt mindestens ein Verteidiger zurück.
 - **Belagerung** — Dein Held kann angreifen, wenn er auf einem Feld an der fremd kontrollierten Hauptstadt steht. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff.
 - **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 4 Ruhm. Jeder abgeschlossene Forschungszweig bringt 2 Ruhm. Eroberte Hauptstädte zählen für die Mehrheit beim Militärsieg. Hinzu kommen Abenteuer, der erste Turm III, der [Ruhm der Völker](#ruhm-der-völker) und Rangboni.
+
+### Zermürben
+
+Je erfahrener dein Held ist, desto schneller reibt er die Wächter einer Ruine auf, auch ganz ohne Heer. Jeder Angriff kostet sie mindestens 1 Punkt und je 4 Heldenstufen 1 weiteren. Milizen und Bogenschützen zählen 1 Punkt, Ritter und Kampfmagier 2. Die schwächsten fallen zuerst.
+
+| Heldenstufe | 1 bis 3 | 4 bis 7 | 8 bis 11 | 12 bis 15 | 16 bis 19 | 20 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Punkte je Angriff | 1 | 2 | 3 | 4 | 5 | 6 |
+
+Mindestens ein Wächter fällt immer, und bis zu deinem Sieg bleibt einer zurück. Sind die normalen Verluste höher, gelten sie. Greife in jeder Runde an, sonst kehrt ein Wächter zurück. Gegen andere Reiche bleibt es bei mindestens einer Einheit je Angriff. Der Drache lässt sich nicht zermürben.
 
 ### Heldenstufen
 

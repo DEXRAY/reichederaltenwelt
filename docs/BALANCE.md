@@ -71,10 +71,15 @@ Wenn nicht anders angegeben, liefen die Versuche mit „Sehr schwer“.
   - Orks mit 1 Ruhm je Sieg (höchstens 3) hatten alle Punkte früh und lagen bei 0,53. Siege bei 1, 2 und 4 und die drei Kriegszauber verteilen sie besser. Erst 1 Nahrung in geraden Runden hob sie in den Rahmen, 1 Feuermana half in Vorversuchen weniger.
   - Elfen mit 4, 6 und 8 Feldern, erstem Ruf der Waldläufer und Naturmana in geraden Runden lagen bei 1,3. Das Naturmana zählt mehr, seit Zauber Ruhm bringen.
   - Schattenelfen mit Ruhm für alle fünf Sprüche hatten früh 2,7 Punkte und lagen bei 1,2.
+- **Front und Reserve (1.56).** Eine Front mit 10 Plätzen, Konter als Abzug beim Ziel und Zermürben nach Heldenstufe. 480 Partien mit „Sehr schwer“ über 2 bis 4 Spieler und alle Ruhmziele, gerechnet in einem Prototyp auf Basis von 1.52:
+  - Dauer 36,1 statt 35,6 Runden, Militärsiege 22 statt 23 %, Ruine IV 0,73 statt 0,62 Mal je Partie besiegt. Die Anteile der Völker lagen alle innerhalb der Schwankung.
+  - Halbe Heldenstärke verlängerte die Partien auf 39 Runden. Mit 8 statt 10 Plätzen braucht ein Held der Stufe 1 für den Drachen 15 statt 9 Ritter, mit 15 Plätzen genügen auf Stufe 13 wieder 15 Bogenschützen.
+  - „Sehr schwer“ gewann nicht öfter, wenn es Ruinen gezielt zermürbte oder häufiger rekrutierte, je 1.200 Partien mit ± 0,08. Die Prioritäten blieben deshalb gleich.
 - **Manaquellen.** Computer mit Schattenelfen bevorzugten sie beim Start zu stark. „Sehr schwer“ und Extrem tun das nicht mehr, „Schwer“ weiterhin.
 
 ## Offen
 
+- **Front und Reserve** sind mit Extrem noch nicht gemessen. Die Tabellen oben stammen aus Version 1.51. Nach der Messung unten ersetzen.
 - **Menschen** liegen zu viert mit 0,63 knapp unter dem Rahmen und sind bis 24 Ruhm eher schwach, **Elfen** sind bis 48 Ruhm mit 1,38 eher stark. Beides liegt noch nahe an der Schwankung. Mehr Partien auf neuen Karten: `node scripts/levels.js extreme:extreme:75 --players 2,4,6 --target 24,36,48 --quick --from 10 --threads 14`, 17 Minuten.
 - Mit „Sehr schwer“ sind Zwerge zu stark, Menschen und Schattenelfen zu schwach.
 - Extrem bewertet beim Gründen Wälder und Manaquellen für Elfen noch nicht höher, „Sehr schwer“ schon.

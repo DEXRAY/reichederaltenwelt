@@ -92,6 +92,11 @@ const World = (() => {
     armyText,
     shortage,
     strongestFirst,
+    front,
+    frontSize,
+    reserve,
+    reservePower,
+    frontPower,
     trainingPower,
     recruitCost,
     level,
@@ -143,7 +148,7 @@ const World = (() => {
     spellTower,
     spellCost,
   } = typeof module === 'undefined' ? GameMagic : require('./magic.js');
-  const { move, fight, moveYield, plunder, battleXp, matchup, forecast, duel, threats } =
+  const { move, fight, attrition, moveYield, plunder, battleXp, matchup, forecast, duel, threats } =
     typeof module === 'undefined' ? GameCombat : require('./combat.js');
 
   const startingArmy = [2, 0, 0, 0];
@@ -528,6 +533,11 @@ const World = (() => {
     monsterThemes,
     monsterBonus,
     trainingBonus,
+    front,
+    frontSize,
+    reserve,
+    reservePower,
+    frontPower,
     trainingPower,
     buildings,
     branches,
@@ -584,6 +594,7 @@ const World = (() => {
     moveYield,
     plunder,
     battleXp,
+    attrition,
     level,
     levelXp,
     strength,

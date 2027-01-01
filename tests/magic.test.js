@@ -519,8 +519,8 @@ test('mirror transfers counters, drain transfers at most current strength and ne
   const base = W.matchup(g, p, foe);
   play(g, spell('blue', 1));
   const result = W.forecast(g, p, foe);
-  assert.equal(result.attack.total, base.attack.total + 26);
-  assert.equal(result.defense.total, base.defense.total - 26);
+  assert.equal(result.attack.total, base.attack.total + 20);
+  assert.equal(result.defense.total, base.defense.total - 20);
   assert.equal(W.strength(p), 132);
   const other = realm('dark', 2);
   const rival = other.g.players[1];

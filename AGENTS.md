@@ -18,8 +18,8 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 | Karte, Straßen, Bewegung, Ruinen- und Monsterwerte | `src/game/map.js` | `expansion`, `ruins` |
 | Veränderte Karten, Kartencode, Karte der Viertelstunde | `src/game/atlas.js` (Auswahl und Vorschau in `src/ui/workshop.js`) | `atlas`, `browser.py` |
 | Siedlungen, Gebäude, Ortsnamen, fehlende Vorräte je Aktion (`shortfall` in `game.js`) | `src/game/buildings.js` | `buildings`, `expansion` |
-| Truppen, Unterhalt, Moral, Rückkehr der Ruinenwächter | `src/game/army.js` | `army`, `ruins` |
-| Kampf, Vorschau, Belagerung, Duellwert (`duel`) und Bedrohungen (`threats`), angezeigt von `src/ui/duel.js` | `src/game/combat.js` | `combat`, `ruins`, `browser.py` |
+| Truppen, Front und Reserve, Unterhalt, Moral, Rückkehr der Ruinenwächter | `src/game/army.js` | `army`, `ruins` |
+| Kampf, Konter, Zermürben, Vorschau, Belagerung, Duellwert (`duel`) und Bedrohungen (`threats`), angezeigt von `src/ui/duel.js` | `src/game/combat.js` | `combat`, `ruins`, `browser.py` |
 | Würfelerträge, Blockaden, Lager | `src/game/economy.js` | `production`, `economy` |
 | Zauber, Türme | `src/game/magic.js` | `magic` |
 | Handel | `src/game/trade.js` | `trade`, `economy` |

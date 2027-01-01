@@ -245,10 +245,10 @@ const ComputerStrategy = (() => {
     // A preparation is only useful if it can change a reachable battle.
     function prepare(priority, other, key) {
       if (p.ap < 2 || p.effects.ready) return;
-      const { defense } = W.matchup(g, p, other, key);
+      const { attack } = W.matchup(g, p, other, key);
       const light = other.army[0] + other.army[1];
       if (light && (!other.rank || W.size(other) > 1)) spell(priority, 'red', 2);
-      if (defense.counters.some(Boolean)) spell(priority, 'blue', 1);
+      if (attack.countered) spell(priority, 'blue', 1);
       if (W.size(p)) spell(priority, 'white', 2);
       spell(priority + 3, 'red', 4);
       spell(priority + 2, 'dark', 3);

@@ -9,6 +9,7 @@ function createHeroPanel(view, ui) {
     terms,
     icon,
     powerSplit,
+    lineup,
     muted,
     app,
     row,
@@ -138,19 +139,15 @@ function createHeroPanel(view, ui) {
     const hero = p.effects
       ? `<br><span class="hero-power">${W.races[p.race].hero} ${W.signed(side.hero)}</span> · ${partList(parts)}`
       : '';
-    const counters = side.counters
-      .map((n, i) => (n ? W.unitName(p, i) + ' +' + n : ''))
-      .filter(Boolean)
-      .join(' · ');
-    return row(
-      label + ' · ' + W.size(p) + ' Einh.',
-      roster(p) + hero + (counters ? `<br><span class="good">Konter · ${counters}</span>` : ''),
-    );
+    const weakened = side.countered
+      ? `<br><span class="short">Gekontert · ${W.armyText(side.weakened, p)} · −${side.countered} Kampfkraft</span>`
+      : '';
+    return row(label + ' · ' + W.size(p) + ' Einh.', roster(p) + lineup(p) + hero + weakened);
   }
   // Both columns list fixed numbers that add up to the strength before the dice.
   function powerTable(attack, defense, opponent) {
     const sides = [attack, defense].map((side) => new Map(side.parts));
-    const labels = new Set(['Held', 'Truppen', ...sides.flatMap((side) => [...side.keys()])]);
+    const labels = new Set(['Held', 'Front', ...sides.flatMap((side) => [...side.keys()])]);
     const line = (label) =>
       `<tr${label === 'Held' ? ' class="hero-power"' : ''}><th scope="row">${label}</th>${sides
         .map((side) => `<td>${side.has(label) ? W.signed(side.get(label)) : '–'}</td>`)
@@ -160,6 +157,12 @@ function createHeroPanel(view, ui) {
       <tbody>${[...labels].map(line).join('')}</tbody>
       <tfoot><tr><th scope="row">Gesamt vor dem Würfeln</th><td>${attack.total}</td><td>${defense.total}</td></tr></tfoot>
     </table>`;
+  }
+  function attritionText(p) {
+    const points = W.attrition(p);
+    return points === 1
+      ? 'Jeder Angriff kostet mindestens 1 Wächter.'
+      : `Dein Held zermürbt je Angriff Wächter für mindestens ${points} Punkte. Ritter und Kampfmagier zählen 2.`;
   }
   function battle(p, other, key, siteId) {
     const npc = siteId !== undefined;
@@ -194,7 +197,7 @@ function createHeroPanel(view, ui) {
           (npc
             ? other.rank === 'dragon'
               ? ' Der Drache fällt nur bei deinem Sieg.'
-              : ' Bei deinem Sieg fällt die gesamte Besatzung. Nach jeder Runde ohne Angriff kehrt 1 gefallener Wächter zurück.'
+              : ` ${attritionText(p)} Bei deinem Sieg fällt die gesamte Besatzung. Nach jeder Runde ohne Angriff kehrt 1 gefallener Wächter zurück.`
             : key
               ? ' Bei Sieg übernimmst du die Hauptstadt.'
               : ' Bei Sieg bekommst du 2 Gold und besetzt das Feld.'),

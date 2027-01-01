@@ -370,11 +370,11 @@ def turns(page):
     assert not page.locator('dialog [data-do=road]').count()
     click(page, "close")
     click(page, "recruit")
-    assert "+13 gegen je 1 Miliz" in page.locator("dialog").inner_text()
+    assert "schwächt 1 Miliz um 10" in page.locator("dialog").inner_text()
     assert " %" not in page.locator("dialog").inner_text()
     assert "Speerträger" not in page.locator("dialog").inner_text()
     assert "+5 bei Verteidigung" in page.locator("dialog").inner_text()
-    assert "+30 gegen je 1 Miliz oder Bogenschützen" in page.locator("dialog").inner_text()
+    assert "schwächt 1 Bogenschützen um 20 oder 1 Miliz um 10" in page.locator("dialog").inner_text()
     assert page.locator(".recruitment select:disabled").count() == 3
     assert "grayscale" in page.locator(".recruitment select:disabled").first.evaluate("s=>getComputedStyle(s.closest('.row')).filter")
     assert page.locator(".recruitment [data-do=cmd]").is_disabled()
@@ -908,13 +908,28 @@ def ruins(page):
     page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]').click()
     assert "Siegchance 95 %" in page.locator(".forecast").inner_text()
     assert power("Berufssoldaten") == ["+25", "–"]
-    assert power("Konter") == ["+90", "–"]
+    assert power("Gekontert") == ["–", "−30"]
+    assert "Gekontert · 3 × Goblinplünderer · −30 Kampfkraft" in page.locator("dialog").inner_text()
     assert power("Kampfmagier gegen Monster") == ["+20", "–"]
     assert " %" not in page.locator(".power-table").inner_text()
     assert page.locator(".forecast tbody tr").first.locator("td").last.inner_text() == "3"
     assert "Trefferzahl 3 oder 11" in page.locator("dialog").inner_text()
     assert "Goblinplünderer (Miliz)" in page.locator("dialog").inner_text()
     assert "gegen Monster +10" in page.locator("dialog").inner_text()
+    # Ten places at the front, the weakest units wait behind them.
+    small = state(page)
+    large = state(page)
+    large["players"][0].update(army=[5, 4, 6, 0], xp=40)
+    load_state(page, large)
+    page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]').click()
+    assert power("Front") == ["+444", "+42"]
+    assert power("Reserve") == ["+25", "–"]
+    assert power("Berufssoldaten") == ["+50", "–"]
+    assert "Front 10/10 · Reserve 5, je +5" in page.locator("dialog").inner_text()
+    assert "zermürbt je Angriff Wächter für mindestens 3 Punkte" in page.locator("dialog").inner_text()
+    click(page, "close")
+    load_state(page, small)
+    page.locator(f'.map [data-do=cell][data-key="{target["id"]}"]').click()
     page.evaluate("Math.random = () => 0.6")
     command(page, "move")
     assert "Gegenseite" in page.locator("dialog").inner_text()
