@@ -161,18 +161,18 @@ small {
 .score {
   gap: 0.35em;
   color: var(--gold);
-  margin-left: auto;
-  font-size: 1.15em;
+  font-size: 1.1em;
+  flex: none;
 }
 .ap {
-  margin: 0.85em 0;
-  gap: 0.85em;
+  margin-left: auto;
+  gap: 0.5em;
+  flex: none;
 }
 .ap span {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: end;
-  margin-left: auto;
 }
 .ap i {
   width: 0.68em;
@@ -193,6 +193,7 @@ small {
   width: 100%;
   text-align: left;
   justify-content: start;
+  margin-top: 0.4em;
   padding: 0.68em 0.81em;
   gap: 0.95em;
 }
@@ -336,14 +337,6 @@ small {
   border-color: var(--gold-line);
   background: #413327;
   color: var(--pale);
-}
-.side .ap {
-  margin: 0.65em 0;
-}
-.used {
-  margin: -0.22em 0 0.55em;
-  font-size: 0.88em;
-  color: var(--gold);
 }
 .good {
   color: #82d8a6;

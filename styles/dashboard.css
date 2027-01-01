@@ -138,17 +138,12 @@ dialog.overview {
 }
 .dock {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 1px;
-  background: #476273;
+  grid-template-columns: minmax(0, 1fr);
+  background: #091e2c;
   border-top: 1px solid var(--gold-line);
   box-shadow: 0 -4px 20px #06182655;
   font-size: clamp(14px, 1.07vw, 17px);
   z-index: 1;
-}
-.dock-panel {
-  background: #091e2c;
-  min-width: 0;
 }
 .dock-head {
   display: flex;
@@ -194,12 +189,25 @@ dialog.overview {
   max-height: min(13em, 25dvh);
 }
 .dock .realms :is(th, td) {
-  padding: 0.25em 0.48em;
+  padding: 0.25em 0.38em;
 }
 .dock .realms th span {
   max-width: 9em;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.dock .realms :is(.col-buffs, .col-debuffs) {
+  max-width: 7.4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.play .identity > div:not(.ap) {
+  min-width: 0;
+}
+.play .identity h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dock .realms thead {
   font-size: 0.94em;
@@ -207,14 +215,33 @@ dialog.overview {
 .dock .realms tr > th:first-child {
   padding-left: 1em;
 }
-.dispatch .dock-body:not([hidden]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  align-content: start;
-  padding: 0.5em 1em;
-  gap: 0.4em 1em;
-  line-height: 1.35;
+/* The most urgent news of the realm, above the actions. */
+.dispatch {
+  margin-top: 0.45em;
+  padding: 0.4em 0.6em;
+  background: #06192599;
+  border: 1px solid #375161;
+  border-radius: 7px;
+  font-size: 0.9em;
+  line-height: 1.3;
   overflow-wrap: anywhere;
+}
+.dispatch > button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0.4em 0.6em;
+}
+.dispatch > button span {
+  margin-right: auto;
+}
+.dispatch .report-list {
+  margin: 0.15em 0 0;
+}
+.dispatch .supply {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.1em 0.8em;
+  margin: 0.35em 0 0;
 }
 :is(.dispatch, .report) strong {
   color: var(--gold);
@@ -237,9 +264,7 @@ dialog.overview {
 :is(.dispatch, .report) .muted {
   margin: 0.1em 0 0.3em;
 }
-.receipts {
-  grid-column: 1/-1;
-  margin: 0;
+.report .receipts {
   padding-bottom: 0.4em;
   border-bottom: 1px solid #405767;
 }
@@ -284,10 +309,6 @@ dialog.overview {
 .sources li:not(.bad) .amount {
   color: #9ce7bc;
 }
-.events {
-  border-left: 1px solid #405767;
-  padding-left: 1em;
-}
 /* The previous round stays readable but steps back behind the current one. */
 .before {
   opacity: 0.72;
@@ -304,18 +325,6 @@ dialog.overview {
   white-space: nowrap;
 }
 @media (min-width: 851px) {
-  .dock:has(.dock-body[hidden]) .dock-panel {
-    display: contents;
-  }
-  .dock-head {
-    grid-row: 1;
-    min-width: 0;
-  }
-  .dock:has(.dock-body[hidden]) .dock-body {
-    grid-column: 1/-1;
-    grid-row: 2;
-    background: #091e2c;
-  }
   .play .field {
     grid-template-rows: minmax(0, 1fr);
   }
@@ -343,6 +352,27 @@ dialog.overview {
     scrollbar-width: thin;
     padding: 3px 0.5em 3px 3px;
     margin: -3px -0.5em -3px -3px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* The actions always stay in sight. When space runs out, the news scroll within their card. */
+  .play .side-body > * {
+    flex: none;
+  }
+  .play .side-body > .dispatch {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 6.2em;
+  }
+  .play .dispatch > * {
+    flex: none;
+  }
+  .play .dispatch > .report-list {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
   }
   .play .side h3 {
     margin: 0.6em 0 0.45em;
@@ -360,9 +390,6 @@ dialog.overview {
   }
   .play .profile {
     padding: 0.5em 0.7em;
-  }
-  .play .side .ap {
-    margin: 0.53em 0;
   }
 }
 @media (min-width: 851px) and (max-height: 830px) {
@@ -387,9 +414,6 @@ dialog.overview {
   .play .side h3 {
     margin: 0.37em 0 0.28em;
   }
-  .play .side .ap {
-    margin: 0.28em 0;
-  }
   .play .profile {
     padding: 0.32em 0.65em;
   }
@@ -409,19 +433,8 @@ dialog.overview {
   .dock .realms th span {
     max-width: 6em;
   }
-  .dispatch .dock-body:not([hidden]) {
-    padding: 0.5em;
-    gap: 0.45em;
-  }
-  .events {
-    padding-left: 0.5em;
-  }
 }
 @media (max-width: 850px) {
-  /* The seat's name already heads the side panel. */
-  .dispatch .dock-head span {
-    display: none;
-  }
   /* The map comes first, then the actions, then everything there is to look up. */
   .play:not(.founding) .atlas {
     order: -1;
@@ -430,8 +443,18 @@ dialog.overview {
     display: flex;
     flex-direction: column;
   }
-  .play .side-body > :is(.profile, .supply, .muted) {
+  .play .side-body > .profile,
+  .play .dispatch > :not(button) {
     order: 1;
+  }
+  /* Only the button with its alarm stays above the actions, the lines follow below. */
+  .play .dispatch {
+    display: contents;
+  }
+  .dispatch > button {
+    flex: none;
+    min-height: 44px;
+    margin-top: 0.45em;
   }
   .play .turn-actions {
     margin-bottom: 0.6em;
@@ -440,15 +463,7 @@ dialog.overview {
   .play:not(.founding) .field {
     padding-top: 0;
   }
-  /* With both panels closed a single row is enough. */
-  .dock:not(:has(.dock-body:not([hidden]))) {
-    grid-template-columns: 1fr 1fr;
-  }
-  .dock:not(:has(.dock-body:not([hidden]))) .dock-head :is(button:not([data-do='fold']), .icon + .icon) {
-    display: none;
-  }
   .dock {
-    grid-template-columns: 100%;
     font-size: 14px;
   }
   .dock-body {
@@ -504,9 +519,6 @@ dialog.overview {
   }
 }
 @media (min-width: 600px) and (max-width: 850px) and (max-height: 500px) {
-  .dock {
-    grid-template-columns: 52% minmax(0, 1fr);
-  }
   .dock-head {
     font-size: 13px;
   }

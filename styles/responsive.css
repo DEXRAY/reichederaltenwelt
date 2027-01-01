@@ -118,9 +118,6 @@
   .side .identity .crest {
     width: 2em;
   }
-  .ap {
-    margin: 0.45em 0;
-  }
   .main-actions {
     grid-template-columns: repeat(3, 1fr);
     gap: 0.35em;

@@ -386,8 +386,8 @@
     const p = player();
     switch (act) {
       case 'fold':
-        updateView(p, { [key]: !folded(p, key) });
-        app.querySelector(`[data-do=fold][data-key="${key}"]`).focus({ preventScroll: true });
+        updateView(p, { folded: !folded(p) });
+        app.querySelector('[data-do=fold]').focus({ preventScroll: true });
         break;
       case 'columns':
         configure(p);
@@ -397,7 +397,7 @@
         updateView(p, {
           columns:
             act === 'default-columns'
-              ? defaultColumns
+              ? defaultColumns()
               : [...dialog.querySelectorAll('.column-options input:checked')].map((el) => el.value),
         });
         break;

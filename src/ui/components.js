@@ -177,8 +177,6 @@ function createComponents(view) {
         .map((e) => e.detail),
     ].filter(Boolean);
 
-  const effects = (p) => [...buffs(p), ...debuffs(p)].join(' · ');
-
   const used = (type) => W.actionUsed(player(), type);
 
   function upkeepAmounts(p) {
@@ -194,7 +192,7 @@ function createComponents(view) {
   function foodWarning(p) {
     const missing = W.shortage(p);
     return missing
-      ? `<p class="danger" role="alert">Nahrungsdefizit von ${missing}. Am Rundenende droht der Verlust von ${missing} ${missing === 1 ? 'Einheit' : 'Einheiten'}.</p>`
+      ? `<p class="danger" role="alert">${missing} Nahrung ${missing === 1 ? 'fehlt · 1 Einheit verhungert' : `fehlen · ${missing} Einheiten verhungern`}</p>`
       : '';
   }
 
@@ -301,7 +299,6 @@ function createComponents(view) {
     locate,
     slots,
     foodWarning,
-    effects,
     defaultName,
     blocked,
   };
