@@ -2,9 +2,9 @@
 const Computer = (() => {
   'use strict';
   const W = typeof module === 'undefined' ? World : require('../game/game.js');
-  const { placement, maxBy, preferred } =
+  const { placement, maxBy, preferred, skilled } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
-  const { candidates } = typeof module === 'undefined' ? ComputerStrategy : require('./strategy.js');
+  const { candidates, learned } = typeof module === 'undefined' ? ComputerStrategy : require('./strategy.js');
   const { search } = typeof module === 'undefined' ? ComputerSearch : require('./search.js');
 
   // Reserve the first goal's cost and upkeep, then exchange only surplus stock.
@@ -39,7 +39,7 @@ const Computer = (() => {
   function select(choices, p, random) {
     const { bag } = p;
     const easy = p.computer === 'easy',
-      hard = p.computer === 'hard';
+      hard = skilled(p);
     if (!choices.length) return { type: 'pass' };
     if (easy) {
       const sample = () => choices[Math.floor(random() * choices.length)];
@@ -63,7 +63,8 @@ const Computer = (() => {
     if (p.computer === 'extreme') return foresee(g, p, random);
     const { plans, free, move, upkeep, markets, blockades } = candidates(g, p);
     const { bag } = p;
-    const hard = p.computer === 'hard';
+    const hard = skilled(p),
+      expert = p.computer === 'expert';
     if (p.effects.rune) {
       const repeats = plans.filter((x) => W.repeatable(p, x.cmd.type) && W.enough(p, x.cost));
       if (repeats.length) return select(repeats, p, random);
@@ -79,7 +80,8 @@ const Computer = (() => {
       deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k === 'mana' ? W.races[p.race].mana : k] || 0));
     if (hard && !W.actionUsed(p, 'trade')) {
       const offer = marketTrade(bag, markets, goal, due, deficit);
-      if (offer) return offer;
+      const open = Object.keys(W.goods).reduce((n, k) => n + deficit(k), 0);
+      if (offer && !(expert && learned.complete && open > offer.exchanges.length)) return offer;
     }
     if (free.length) {
       // One expected resource denied is worth 80 priority points. Compare
@@ -97,7 +99,19 @@ const Computer = (() => {
       move(Math.min(148, priority(dest)), dest);
     }
     const choices = plans.filter((x) => W.enough(p, x.cost));
-    return select(choices, p, random);
+    if (expert) {
+      // Save for the first goal: what another purchase takes away from it counts against that purchase.
+      for (const x of choices) {
+        const taken = (k) =>
+          Math.max(0, (goal[k] || 0) - (bag[k] - (x.cost[k] || 0))) - Math.max(0, (goal[k] || 0) - bag[k]);
+        x.priority -= (learned.save || 0) * Object.keys(x.cost).reduce((n, k) => n + taken(k), 0);
+      }
+    }
+    return select(
+      choices.filter((x) => x.priority > 0),
+      p,
+      random,
+    );
   }
 
   // Start with the move of a hard computer and every market deal that pays for one of its plans.

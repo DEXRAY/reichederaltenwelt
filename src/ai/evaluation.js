@@ -17,6 +17,8 @@ const MapEvaluation = (() => {
     return top;
   };
   const dist = W.distance;
+  // Very hard computers use everything hard ones do, with other priorities on top.
+  const skilled = (p) => p.computer === 'hard' || p.computer === 'expert';
 
   // Production rolls three independent pairs of dice. A field can pay on every hit.
   const expectedYield = (roll, quantity) => (3 * (6 - Math.abs(7 - roll)) * quantity) / 36;
@@ -57,7 +59,7 @@ const MapEvaluation = (() => {
         if (blocker && blocker.id !== p.id) continue;
         fields.set(id, expectedYield(g.cells[id].roll, quantity));
       }
-      const hard = p.computer === 'hard';
+      const hard = skilled(p);
       const weight = hard && shortageWeight(g, rival, fields);
       const threat = hard ? 1 + Math.min(1, (totals[rival.id] + rival.dominion) / g.target) * 0.5 : 1;
       for (const [id, loss] of fields) {
@@ -128,7 +130,7 @@ const MapEvaluation = (() => {
       sites = W.startSites(g);
     const types = W.fieldTypes(g, p);
     const easy = p.computer === 'easy',
-      hard = p.computer === 'hard';
+      hard = skilled(p);
     const value = (k) =>
       sum(
         g.vertices[k].cells.map((id) => {
@@ -166,6 +168,6 @@ const MapEvaluation = (() => {
     return { type: 'place', key, edge };
   }
 
-  return { placement, extension, dist, maxBy, preferred, blockadeValues, expectedYield };
+  return { placement, extension, dist, maxBy, preferred, blockadeValues, expectedYield, skilled };
 })();
 if (typeof module !== 'undefined') module.exports = MapEvaluation;

@@ -2,13 +2,13 @@
 const ComputerStrategy = (() => {
   'use strict';
   const W = typeof module === 'undefined' ? World : require('../game/game.js');
-  const { extension, dist, maxBy, preferred, blockadeValues } =
+  const { extension, dist, maxBy, preferred, blockadeValues, skilled } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
 
   // Compare whole orders. Only the best affordable formation competes with the
   // other actions, so unlocking more combinations doesn't bias the random choice.
   function planRecruitment(g, p, invader, plan) {
-    const hard = p.computer === 'hard';
+    const hard = skilled(p);
     const limits = W.recruitment(g, p);
     const counts = W.units.map(() => 0);
     const priorities = [38, 97, 102, 102].map(
@@ -49,9 +49,19 @@ const ComputerStrategy = (() => {
     if (best) plan(best.score - fatigue, { type: 'recruit', counts: best.counts }, best.cost, best.due);
   }
 
+  const learned = {};
+  function adjustment(g, { type, key, item, index }) {
+    const early = Math.max(0, 1 - g.round / 20);
+    if (type === 'recruit') return (learned.recruit || 0) + early * (learned.recruitEarly || 0);
+    if (type === 'upgrade') return learned['upgrade' + (g.vertices[key].town.level + 1)] || 0;
+    if (type === 'spell') return learned.spell || 0;
+    return learned[item || (type === 'research' ? key : type)] || 0;
+  }
+
   function candidates(g, p) {
     const easy = p.computer === 'easy',
-      hard = p.computer === 'hard';
+      hard = skilled(p),
+      expert = p.computer === 'expert';
     const used = (type) => W.actionUsed(p, type);
     const { bag, tech, race } = p;
     const upkeep = W.upkeep(p);
@@ -64,7 +74,9 @@ const ComputerStrategy = (() => {
     const invader = opponents.find((o) => capital.cells.includes(o.pos) || o.id === capital.town.control);
     const plans = [];
     function plan(priority, cmd, cost = {}, due = upkeep) {
-      if (priority > 0 && !used(W.actionType(g, cmd))) plans.push({ priority, cmd, cost, due });
+      if (used(W.actionType(g, cmd))) return;
+      if (expert) priority += adjustment(g, cmd);
+      if (priority > 0) plans.push({ priority, cmd, cost, due });
     }
 
     // Expand to productive new fields, then upgrade and train troops.
@@ -242,6 +254,6 @@ const ComputerStrategy = (() => {
     const blockades = blockadeValues(g, p, free, totals);
     return { plans, free, move, upkeep, markets: counts.market, blockades };
   }
-  return { candidates };
+  return { candidates, learned };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerStrategy;
