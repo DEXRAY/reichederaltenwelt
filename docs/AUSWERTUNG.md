@@ -31,7 +31,7 @@ Für jede Partie prüft `World.act` die Aktionen. [random.js](../scripts/random.
 node scripts/levels.js expert:hard:1000 extreme:extreme:100 --players 4 --target 24
 ```
 
-Jede Karte kommt einmal je Volk vor, 100 Partien brauchen also 20 Karten. Mit `--from` beginnt ein Teilstück bei einer späteren Karte: Nach `--from 0` mit 100 Partien folgt `--from 20`. Die Siege der Teilstücke lassen sich dann zusammenzählen. `--threads` begrenzt die Prozessorkerne. `--policy`, `--playouts`, `--depth` und `--caution` ändern für Versuche die Vorausschau von Extrem. Ein fairer Anteil von 1 heißt, dass das Volk so oft gewinnt wie bei gleichen Chancen. Eine Partie mit Extrem dauert mehrere hundert Mal so lange wie eine andere. Die Restzeit steht während des Laufs in der Konsole, Strg+C zeigt den Zwischenstand.
+Jede Karte kommt einmal je Volk vor, 100 Partien brauchen also 20 Karten. Mit `--from` beginnt ein Teilstück bei einer späteren Karte: Nach `--from 0` mit 100 Partien folgt `--from 20`. Die Siege der Teilstücke lassen sich dann zusammenzählen. `--threads` begrenzt die Prozessorkerne. `--policy`, `--playouts`, `--depth`, `--width` und `--caution` ändern für Versuche die Vorausschau von Extrem. Ein fairer Anteil von 1 heißt, dass das Volk so oft gewinnt wie bei gleichen Chancen. Eine Partie mit Extrem dauert mehrere hundert Mal so lange wie eine andere. Die Restzeit steht während des Laufs in der Konsole, Strg+C zeigt den Zwischenstand.
 
 ### Mehrere Spielerzahlen und Ruhmziele zusammen
 
@@ -49,7 +49,30 @@ node scripts/levels.js extreme:extreme:75 --players 2,4 --target 24,48 --threads
 - `±` ist die Schwankung durch Zufall für ein einzelnes Volk. Ein einzelner Modus schwankt stark, das Mittel über viele Modi deutlich weniger.
 - Darunter steht je Volk, was außerhalb des Rahmens aus den [Vorgaben zur Balance](BALANCE.md#vorgaben) liegt. `unsicher` heißt, dass auch Zufall die Abweichung erklären kann.
 - Die Modi kommen abwechselnd an die Reihe. Strg+C zeigt deshalb auch nach kurzer Zeit eine brauchbare Übersicht. Mit `--from` lässt sich die Messung auf weiteren Karten fortsetzen: Nach 25 Partien je Modus folgt `--from 5`.
+- `--quick` lässt Extrem nur 8 statt 16 Aktionen mit 12 statt 48 Ausblicken vergleichen, siehe [Schnelle Vorausschau](#schnelle-vorausschau).
 - Die Rechenzeit wächst etwa mit dem Quadrat der Spielerzahl und mit dem Ruhmziel.
+
+### Schnelle Vorausschau
+
+```bash
+node scripts/levels.js extreme:extreme:25 --all --quick --threads 14
+```
+
+Mit `--quick` braucht eine Partie etwa ein Drittel der Zeit. Extrem im Spiel bleibt unverändert, der Schalter gilt nur für die Auswertung. Die Ausgabe nennt die verkürzte Vorausschau, damit sich ihre Werte nicht mit vollen Messungen vermischen.
+
+So oft gewann der erste Platz gegen lauter Gegner mit „Sehr schwer“ (Version 1.46, zu viert wären 25 % fair, zu zweit 50 %):
+
+| Aktionen, Ausblicke, Runden | 4 Spieler, 24 Ruhm | 4 Spieler, 48 Ruhm | 2 Spieler, 24 Ruhm | Zeit |
+| --- | --- | --- | --- | --- |
+| 16, 48, 3 (voll) | 49 % | 92 % | 77 % | 1 |
+| 8, 12, 3 (`--quick`) | 53 % | 83 % | 76 % | 0,36 |
+| 8, 12, 2 | 40 % | | | 0,23 |
+| 4, 8, 3 | 38 % | | | 0,21 |
+| 16, 48, 1 | 34 % | | | 0,18 |
+| 8, 12, 1 | 34 % | | | 0,08 |
+| 4, 8, 1 | 33 % | | | 0,06 |
+
+Je 100 Partien, bis 48 Ruhm 60. Die Werte schwanken um etwa ± 10 Prozentpunkte. Ob `--quick` dieselbe Balance der Völker zeigt wie die volle Vorausschau, ist noch nicht verglichen. Weniger Runden sparen viel Zeit, kosten aber so viel Spielstärke, dass kaum mehr als „Sehr schwer“ übrig bleibt.
 
 Aktuelle Messwerte, Vorgaben und bereits verworfene Ideen stehen im [Stand der Völkerbalance](BALANCE.md).
 

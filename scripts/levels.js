@@ -72,6 +72,13 @@ function report({ level, rivals, players, target }, results) {
 const spread = { players: [2, 3, 4, 5, 6], target: [W.target, 36, 48] };
 // How far a race may be off. A weakness in one mode is fine if others make up for it.
 const tolerance = { overall: 0.15, group: 0.3 };
+// Comparing fewer actions in fewer samples keeps almost all of the strength. A shorter look-ahead does not.
+const quick = { playouts: 12, width: 8 };
+const normal = { ...settings };
+const describe = (search) =>
+  Object.keys(normal).every((key) => search[key] === normal[key])
+    ? ''
+    : ` · Vorausschau mit ${search.width} Aktionen, ${search.playouts} Ausblicken, ${search.depth} Runden`;
 const decimal = (n) => n.toFixed(2).replace('.', ',');
 
 // Every mode counts the same, however many games it has. Groups average the modes they contain.
@@ -144,7 +151,7 @@ function table(head, rows) {
   const line = (row) => '| ' + row.map((x, i) => String(x).padStart(width[i])).join(' | ') + ' |';
   return [line(head), line(width.map((n) => '-'.repeat(n - 1) + ':')), ...rows.map(line)].join('\n');
 }
-function overview({ level, rivals }, series) {
+function overview({ level, rivals }, series, search) {
   const summary = summarize(series);
   const { modes, groups, overall } = summary;
   if (!overall) return;
@@ -175,7 +182,7 @@ function overview({ level, rivals }, series) {
   console.log(
     `\n${W.difficulties[level]} gegen ${mirror ? 'sich selbst' : W.difficulties[rivals]} · Version ${W.version}` +
       ` · ${modes.length} von ${series.length} Modi mit je ${least === most ? least : least + ' bis ' + most} Partien` +
-      ` · Anteil an den Siegen, 1 ist fair\n\n` +
+      `${describe(search)} · Anteil an den Siegen, 1 ist fair\n\n` +
       table(head, [...modes, ...groups, overall].map(row)),
   );
   if (mirror)
@@ -213,18 +220,21 @@ async function main(args) {
   // Parts of a long series start at different maps: 100 games use 20 of them.
   const from = Number(option('from', 0));
   // Settings of the look-ahead: the strategy it plays forward with and the number and length of its samples.
+  const base = args.includes('--quick') ? { ...settings, ...quick } : settings;
+  if (base !== settings) args.splice(args.indexOf('--quick'), 1);
   const search = {
-    policy: option('policy', settings.policy),
-    playouts: Number(option('playouts', settings.playouts)),
-    depth: Number(option('depth', settings.depth)),
-    caution: Number(option('caution', settings.caution)),
+    policy: option('policy', base.policy),
+    playouts: Number(option('playouts', base.playouts)),
+    depth: Number(option('depth', base.depth)),
+    width: Number(option('width', base.width)),
+    caution: Number(option('caution', base.caution)),
   };
   const modes = players.flatMap((n) => target.map((goal) => ({ players: n, target: goal })));
   const pairs = args.map((text) => {
     const [level, rivals, games] = text.split(':');
     if (!W.difficulties[level] || !W.difficulties[rivals] || !(games > 0))
       throw Error(
-        'Usage: node scripts/levels.js level:rivals:games … [--all] [--players 2,4] [--target 24,48] [--threads 8] [--from 0] [--policy hard] [--playouts 48]',
+        'Usage: node scripts/levels.js level:rivals:games … [--all] [--quick] [--players 2,4] [--target 24,48] [--threads 8] [--from 0] [--policy hard] [--playouts 48]',
       );
     return { level, rivals, games: Math.ceil(games / 5) * 5 };
   });
@@ -244,6 +254,7 @@ async function main(args) {
       overview(
         pair,
         series.filter((s) => s.pair === pair),
+        search,
       );
   };
   const total = jobs.reduce((n, job) => n + weight(job), 0);
@@ -251,7 +262,7 @@ async function main(args) {
   let done = 0,
     finished = 0;
   console.log(
-    `Version ${W.version} · ${jobs.length} Partien auf ${threads} Threads · Extrem rechnet mit ${W.difficulties[search.policy]} voraus · Abbruch mit Strg+C zeigt den Zwischenstand`,
+    `Version ${W.version} · ${jobs.length} Partien auf ${threads} Threads · Extrem rechnet mit ${W.difficulties[search.policy]} voraus${describe(search)} · Abbruch mit Strg+C zeigt den Zwischenstand`,
   );
 
   function progress() {
