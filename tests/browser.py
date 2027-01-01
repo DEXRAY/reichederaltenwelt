@@ -762,6 +762,7 @@ def settlements(page):
     original = state(page)
     # All settlements share the same size symbols, even when a capital is occupied.
     sample = state(page)
+    sizes = []
     for level, (tier, sprite) in enumerate([("Dorf", "house"), ("Stadt", "city"), ("Metropole", "keep")], 1):
         for v in sample["vertices"].values():
             if v.get("town"):
@@ -775,6 +776,12 @@ def settlements(page):
             assert town.locator('use[href="#capital-flag"]').count() == int(capital)
             assert town.locator(f'use[href="#{sprite}"]').count() == 1
             assert town.locator("text").text_content() == str(level)
+            # A capital has a dark and a gold outline, any other settlement a single light one.
+            assert town.locator(f'use[href="#{sprite}-edge"]').count() == (2 if capital else 1)
+        box = page.locator(f'.map use[href="#{sprite}"]').first.bounding_box()
+        sizes.append((box["width"], box["height"]))
+    # Every upgrade is visibly larger than the tier before.
+    assert all(a < b for small, large in zip(sizes, sizes[1:]) for a, b in zip(small, large)), sizes
     load_state(page, original)
 
     # Put a hero, a two-digit roll and the new building below it on the same tile.
