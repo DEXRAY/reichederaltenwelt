@@ -473,7 +473,7 @@ test('ready colors are exclusive across people, bots and rejoining seats', () =>
 
 test('the host executes a mixed computer order once and respects the action after rejoining', () => {
   const room = Room.create('0310', session, 24, map);
-  play(room, null, { kind: 'computer', race: 0, computer: 'hard' });
+  play(room, null, { kind: 'computer', race: 0, computer: 'expert' });
   play(room, null, ready('Host', 1));
   play(room, null, start);
   found(room);
@@ -481,7 +481,7 @@ test('the host executes a mixed computer order once and respects the action afte
   Object.assign(room.game.vertices[p.home].town, { level: 2, build: ['barracks', 'range'] });
   for (const key in p.bag) p.bag[key] = 0;
   Object.assign(p.bag, { wood: 1, food: 2, gold: 5 });
-  p.used = ['trade', 'move'];
+  p.used = ['trade', 'move', 'research'];
   assert.equal(Room.playComputer(room, rng(37)), true);
   assert.deepEqual(room.game.players[1].army, [4, 1, 0, 0]);
   assert.equal(room.game.players[1].ap, 1);

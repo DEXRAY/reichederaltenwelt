@@ -18,7 +18,7 @@ const MapEvaluation = (() => {
   };
   const dist = W.distance;
   // All levels share the same rules and priorities. A lower one overlooks each option with this chance.
-  const blindness = { easy: 0.8, medium: 0.6, hard: 0.3, expert: 0, extreme: 0 };
+  const blindness = { easy: 0.7, medium: 0.6, hard: 0.35, expert: 0, extreme: 0 };
   const overlooks = (p, random) => blindness[p.computer] > 0 && random() < blindness[p.computer];
 
   // Production rolls three independent pairs of dice. A field can pay on every hit.
