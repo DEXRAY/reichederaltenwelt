@@ -3,6 +3,7 @@
 const { runAll, serve, isMainThread } = require('./parallel.js');
 const W = require('../src/game/game.js');
 const { rng } = require('./random.js');
+const { boardFor, mapName, mapOption } = require('./maps.js');
 const { preferred, placement } = require('../src/ai/evaluation.js');
 const { strategies, decide } = require('./strategies.js');
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -11,7 +12,7 @@ const roundLimit = 45;
 
 function run(seed, styles, races, opts = {}) {
   const n = styles.length;
-  const board = W.map(n, rng(seed * 3019));
+  const board = boardFor(opts.map, n, seed);
   const opening = rng(seed * 3017);
   const g = W.create(
     styles.map((name, i) => ({ name, race: races[i] })),
@@ -68,7 +69,7 @@ module.exports = { run, strategies };
 
 // A duel series visits both seats. The 14 four-player groups put every pair
 // together equally often. Rotate each lineup so every style visits each seat.
-async function matches(mode, n) {
+async function matches(mode, n, map) {
   const jobs = [];
   for (let t = 0; t < n; t++) {
     const race = t % raceCount,
@@ -80,7 +81,7 @@ async function matches(mode, n) {
             [a, b],
             [b, a],
           ])
-            jobs.push([501 + t, lineup, [race, (race + offset) % raceCount]]);
+            jobs.push([501 + t, lineup, [race, (race + offset) % raceCount], { map }]);
         }
     } else {
       for (let mask = 1; mask < 8; mask++)
@@ -93,6 +94,7 @@ async function matches(mode, n) {
               701 + t,
               group.map((_, j) => group[(i + j) % 4]),
               [0, 1, 2, 3].map((j) => (race + j * offset) % raceCount),
+              { map },
             ]);
         }
     }
@@ -128,7 +130,7 @@ function roundStats(values) {
     median: rounds.length % 2 ? rounds[mid] : (rounds[mid - 1] + rounds[mid]) / 2,
   };
 }
-async function solo(n) {
+async function solo(n, map) {
   const jobs = [],
     groups = [];
   for (const style of strategies.slice(0, 5)) {
@@ -139,7 +141,7 @@ async function solo(n) {
       noCities: { upgrades: false },
     })) {
       groups.push({ style, variant });
-      for (let t = 0; t < n; t++) jobs.push([41 + t, [style], [t % raceCount], options]);
+      for (let t = 0; t < n; t++) jobs.push([41 + t, [style], [t % raceCount], { ...options, map }]);
     }
   }
   await compare(groups, jobs, n);
@@ -168,13 +170,13 @@ function replaceField(g, seed, type) {
   if (id == null) throw new Error(`Seed ${seed} hat kein eigenes Produktionsfeld am zweiten Dorf.`);
   Object.assign(g.cells[id], { type, roll: 8 });
 }
-async function biome(n) {
+async function biome(n, map) {
   const jobs = [],
     groups = [];
   for (const style of ['build', 'magic', 'ruins']) {
     for (const type of [...Object.keys(W.goods), 'mana']) {
       groups.push({ style, type });
-      for (let t = 0; t < n; t++) jobs.push([1001 + t, [style], [t % raceCount], { field: type }]);
+      for (let t = 0; t < n; t++) jobs.push([1001 + t, [style], [t % raceCount], { field: type, map }]);
     }
   }
   await compare(groups, jobs, n);
@@ -182,14 +184,16 @@ async function biome(n) {
 if (!isMainThread) {
   serve((job) => run(...job));
 } else if (require.main === module) {
-  const mode = process.argv[2] || 'duel',
-    n = Number(process.argv[3] || 5);
+  const args = process.argv.slice(2),
+    map = mapOption(args);
+  const mode = args[0] || 'duel',
+    n = Number(args[1] || 5);
   if (!Number.isSafeInteger(n) || n < 1) throw Error('Expected a positive number of seeds');
   console.log(
-    `Version ${W.version} · ${mode} · ${n} Seeds · Ziel ${W.target} Ruhm · Limit ${roundLimit} Runden`,
+    `Version ${W.version} · ${mode} · ${mapName(map)} · ${n} Seeds · Ziel ${W.target} Ruhm · Limit ${roundLimit} Runden`,
   );
-  if (mode === 'duel' || mode === 'four') matches(mode, n);
-  else if (mode === 'biome') biome(n);
-  else if (mode === 'solo') solo(n);
-  else throw Error('Usage: node scripts/balance.js [duel|four|solo|biome] [seeds]');
+  if (mode === 'duel' || mode === 'four') matches(mode, n, map);
+  else if (mode === 'biome') biome(n, map);
+  else if (mode === 'solo') solo(n, map);
+  else throw Error('Usage: node scripts/balance.js [duel|four|solo|biome] [seeds] [--map CODE]');
 }

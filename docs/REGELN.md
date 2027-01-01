@@ -2,7 +2,7 @@
 
 [Start und Spielmodi](../README.md)
 
-Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt fünf Grundrohstoffe, fünf Manafarben, 25 Zauber, vier Truppenarten, zwölf Gebäudetypen und neun Technologien.
+Auf der Standardkarte mit 91 Hexfeldern oder einer [selbst gewählten Karte](#karten) spielen fünf Völker mit jeweils einem festen Helden. Es gibt fünf Grundrohstoffe, fünf Manafarben, 25 Zauber, vier Truppenarten, zwölf Gebäudetypen und neun Technologien.
 
 ## Spielablauf und Sieg
 
@@ -13,6 +13,25 @@ Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt
 - **Ruhmessieg** — Der Sieg wird am Ende jeder Runde geprüft. Solo genügt es, das Ruhmziel zu erreichen (Standard 24). Im Mehrspielermodus muss dein Reich außerdem allein führen.
 - **Militärsieg** — Ruhm und Herrschaftspunkte zählen zusammen. Wer am Rundenende mehr als die Hälfte aller Hauptstädte kontrolliert, erhält Herrschaftspunkte. Zu zweit und zu dritt genügt dafür eine einzige Eroberung, deshalb gibt es dort nur 1 Punkt je Runde. Ab vier Spielern sind es 2. Bei Verlust der Mehrheit verfallen sie sofort. Erreicht die Summe das eingestellte Ziel, hat der Militärsieg Vorrang. Bei einem Ziel von 24 und 18 Ruhm brauchst du 6 Herrschaftspunkte. Das sind zu dritt sechs Runden, zu viert drei. Solo gibt es keine Herrschaftspunkte.
 - **Rangboni** — Die alleinige Führung in einer Kategorie bringt je 2 Ruhm. Dafür brauchst du mindestens 4 Abschnitte in deiner längsten durchgehenden Straße, 100 Truppenstärke ohne Helden und Boni oder 10 Helden-EP. Bei Gleichstand oder Unterschreiten der jeweiligen Schwelle verlierst du den Bonus. Am Abzweig zählt der längste Weg. Schleifen sind erlaubt, jede Kante zählt einmal. Eine fremde Siedlung unterbricht den Weg. Die Übersicht zeigt die Gesamtzahl der Straßen und die längste Strecke getrennt. Solo sind Rangboni nur aktiv, wenn du sie vor dem Start einschaltest.
+
+## Karten
+
+Vor dem Start lässt sich die Karte mit sieben Reglern verändern. Die Spielregeln bleiben auf jeder Karte gleich.
+
+| Regler | Bereich | Wirkung |
+| --- | --- | --- |
+| Gesamtgröße | 37 bis 169 Felder | Die Anzahl jeder Feldart wächst etwa im Verhältnis der Standardkarte mit. Einzelne Karten weichen um bis zu 2 Felder ab. |
+| Form | 0 bis 100 % | Von einem glatten Sechseck bis zu einer wilden Küste mit Buchten, Seen und Engstellen |
+| Teilbereiche | 1 bis 7 | Wasser trennt die Gebiete, schmale Landstücke verbinden sie. Kleine Karten haben Platz für weniger Gebiete. |
+| Breite der Durchgänge | 1 bis 4 Felder | Breitere Einstellungen ergänzen auch weitere Verbindungen. Wirkt ab 2 Teilbereichen. |
+| Versperrte Durchgänge | 0 bis 100 % | In so vielen Durchgängen stehen Ruinen, zuerst in den schmalsten. Wirkt ab 2 Teilbereichen. |
+| Bewachte Minen | 0 bis 100 % | So viele Goldminen liegen auf einer Landzunge hinter einer starken Ruine. Ihre Zahl ist 5, 6, 8 oder 9. Selten fehlt dafür an der Küste der Platz, dann sind es weniger. |
+| Landschaften | 0 bis 100 % | Von bunt verstreuten Feldern bis zu großen zusammenhängenden Gebieten. Bei 50 % entscheidet der Zufall. |
+
+- **Ruinen und Drache** — Auf veränderten Karten liegt der Drachenhort möglichst in der Mitte. Die stärksten Ruinen stehen vor den Minen, danach folgen die Durchgänge. Versperrte Durchgänge und bewachte Minen können die Zahl der Ruinen erhöhen. Andere Ruinen und der Drachenhort schneiden kein Gebiet ab.
+- **Versperrte Wege** — Dein Held kommt erst nach einem Sieg über die Ruine hindurch. Straßen und Dörfer dürfen wie überall auch an den Ecken eines besetzten Ruinenfeldes entstehen.
+- **Kartencode** — Jede Karte hat einen Code wie `HWR82Y-4192`. Die ersten sechs Zeichen stehen für die Regler, die Zahl von 1 bis 9999 für die genaue Verteilung. Gleicher Code und gleiche Spielversion ergeben dieselbe Karte, unabhängig von der Spielerzahl. Ohne Zahl stellt der Code nur die Regler ein.
+- **Karte beim Öffnen** — Die Startseite zeigt eine der acht Beispielkarten. Sie wechselt jede Viertelstunde und ist für alle gleich, die das Spiel in derselben Viertelstunde öffnen.
 
 ## Völker und Startvorräte
 
@@ -42,7 +61,7 @@ Andere Völker können einige dieser Sprüche als Nachbarschule wirken, erhalten
 
 ## Wirtschaft und Gebäude
 
-- **Karte und Dörfer** — Gemischt werden 15 Wälder, 13 Hügelländer, 15 Kornfelder, 11 Gebirge, 7 Goldminen, 15 Manaquellen, 14 Ruinen und 1 Drachenhort. Auf den anfänglich 76 Produktionsfeldern liegen je viermal die 2 und 12, die übrigen Zahlen von 3 bis 11 außer der 7 jeweils acht- oder neunmal. Ab Runde 2 fallen dreimal zwei Würfel. Bei jedem Treffer erhält jede angrenzende Siedlung ihren eigenen Ertrag. Das gilt auch für mehrere Siedlungen desselben Reichs und für wiederholte Treffer. Eine 7 löst ein Ereignis aus. Ab der vierten eigenen Siedlung kostet eine Gründung 1 Gold extra, ab der siebten zusätzlich 1 Erz.
+- **Karte und Dörfer** — Auf der Standardkarte werden 15 Wälder, 13 Hügelländer, 15 Kornfelder, 11 Gebirge, 7 Goldminen, 15 Manaquellen, 14 Ruinen und 1 Drachenhort gemischt. Auf den anfänglich 76 Produktionsfeldern liegen je viermal die 2 und 12, die übrigen Zahlen von 3 bis 11 außer der 7 jeweils acht- oder neunmal. Ab Runde 2 fallen dreimal zwei Würfel. Bei jedem Treffer erhält jede angrenzende Siedlung ihren eigenen Ertrag. Das gilt auch für mehrere Siedlungen desselben Reichs und für wiederholte Treffer. Eine 7 löst ein Ereignis aus. Ab der vierten eigenen Siedlung kostet eine Gründung 1 Gold extra, ab der siebten zusätzlich 1 Erz.
 - **Siedlungsabstand** — Dörfer, Städte, Metropolen und Hauptstädte aller Reiche müssen mindestens zwei Straßenlängen auseinanderliegen. Auch unbebaute Kanten zählen. Von den drei Eckpunkten rund um eine Y-Kreuzung dürfen höchstens zwei besiedelt sein. Beim Gründen markiert ein goldenes Plus freie Bauplätze am eigenen Netz und ein rotes Kreuz gesperrte Plätze. Die Regeln gelten auch für Computerspieler.
 - **Städte und Metropolen** — Der Ausbau richtet sich nach der Zahl deiner eigenen Siedlungen. Nach jedem Ausbau brauchst du von jeder kleineren Stufe noch mindestens genauso viele. Die ausgebaute Siedlung selbst zählt nicht mehr als kleinere Stufe. Der Abstand zu anderen Städten und die Orte der Mitspieler spielen dabei keine Rolle. Das Baumenü zeigt deinen Bestand und bei gesperrtem Ausbau, was noch fehlt. Dieselbe Regel gilt für Computerspieler.
 
@@ -216,7 +235,7 @@ Zieht dein Held auf ein freies Ressourcenfeld, erhältst du **2 Einheiten** des 
 
 Schon in der ersten Runde darf dein Held jedes erreichbare Ziel auch allein angreifen. Ein Angriff kostet 1 AP. Bei einem Sieg betrittst du das Abenteuerfeld, bei einer Niederlage bleibst du am Ausgangsort. Die überlebenden Wächter bleiben zurück. Greift eine Runde lang niemand dieselbe Ruine an, kehrt am Rundenende 1 gefallener Wächter zurück, zuerst die schwächsten. Bewegung, Angriff und Belagerung teilen sich eine Heldenaktion. Nach einem Sieg oder einer Niederlage kannst du erst in der nächsten Runde wieder ziehen oder angreifen.
 
-Die Karte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrigen Feldern. Erst danach verteilt sie die Ruinenstufen. Stufe I hat Vorrang bei der Auswahl weit auseinanderliegender Plätze. Für jede weitere Stufe gilt dasselbe Verfahren mit den übrigen Ruinen.
+Die Standardkarte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrigen Feldern. Erst danach verteilt sie die Ruinenstufen. Stufe I hat Vorrang bei der Auswahl weit auseinanderliegender Plätze. Für jede weitere Stufe gilt dasselbe Verfahren mit den übrigen Ruinen.
 
 | Ziel | Anzahl | Milizen | Bogenschützen | Ritter | Kampfmagier | Verteidigung vor Kontern | Ruhm | Trefferzahl nach Sieg |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -226,7 +245,7 @@ Die Karte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrig
 | Ruine IV | 2 | 2 | 2 | 5 | 1 | 418 | 3 | 6 oder 8 |
 | Drachenhort | 1 | – | – | – | – | 554 | 5 | – |
 
-Alle 14 Ruinen bringen zusammen 21 Ruhm, mit dem Drachen sind es 26. Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Er behält nach einem abgewehrten Angriff seine gesamte Stärke.
+Alle 14 Ruinen der Standardkarte bringen zusammen 21 Ruhm, mit dem Drachen sind es 26. Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Er behält nach einem abgewehrten Angriff seine gesamte Stärke.
 
 Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Orks erbeuten dabei sofort 2 Waren dieses Feldes. Solange der siegreiche Held dort steht, blockiert er die Feldtreffer für andere Reiche. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
 
@@ -273,9 +292,9 @@ Ein Held ohne Truppen lernt aus einer Niederlage nur beim Kampf um die eigene Ha
 
 ## Monster in Ruinen
 
-Jede Ruine trägt das Zeichen ihrer Fraktion. Ein Schädel steht für Untote, ein Goblinkopf für Goblins und eine rote Kapuze für Räuber. Zwei zufällige Fraktionen besetzen je fünf Ruinen, die dritte vier. Räumlich nahe Ruinen gehören häufig zur gleichen Fraktion.
+Jede Ruine trägt das Zeichen ihrer Fraktion. Ein Schädel steht für Untote, ein Goblinkopf für Goblins und eine rote Kapuze für Räuber. Auf der Standardkarte besetzen zwei zufällige Fraktionen je fünf Ruinen, die dritte vier. Räumlich nahe Ruinen gehören häufig zur gleichen Fraktion.
 
-Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier **+10 Stärke**. Mit zwei Kampfmagiern sind das insgesamt +30. Diese Boni gelten in allen 14 Ruinen. Im Drachenhort gelten die üblichen Kampfwerte ohne Monsterbonus. Grundstärke und Konter entsprechen der jeweiligen Truppenart in der ersten Spalte.
+Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier **+10 Stärke**. Mit zwei Kampfmagiern sind das insgesamt +30. Diese Boni gelten in allen Ruinen. Im Drachenhort gelten die üblichen Kampfwerte ohne Monsterbonus. Grundstärke und Konter entsprechen der jeweiligen Truppenart in der ersten Spalte.
 
 | Truppenart | Untote | Goblins | Räuber |
 | --- | --- | --- | --- |

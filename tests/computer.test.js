@@ -5,6 +5,7 @@ const Sites = require('../src/ai/evaluation.js');
 const Computer = require('../src/ai/computer.js');
 const ComputerTeam = require('../src/ai/team.js');
 const { candidates } = require('../src/ai/strategy.js');
+const Atlas = require('../src/game/atlas.js');
 const { rng } = require('../scripts/random.js');
 
 const player = { name: 'Anna', race: 0 };
@@ -85,6 +86,34 @@ test('the next human learns about a new round even if computers move first in it
   assert.equal(g.active, 0);
   assert.ok(computers.length);
   assert.deepEqual(handoff, { prev: 0, message, newRound: true, upkeepReports });
+});
+
+test('a hero marches home overland around the water', () => {
+  const g = W.create([player, player], Atlas.create('HWR82Y-7', 2).board, 24, false, () => 0);
+  while (g.setup) W.act(g, Sites.placement(g, () => 0), () => 0);
+  const p = g.players[g.active],
+    enemy = g.players[1 - g.active],
+    home = g.vertices[p.home];
+  p.computer = 'hard';
+  home.town.control = enemy.id;
+  const steps = new Map(home.cells.map((i) => [i, 0]));
+  for (const [i, n] of steps) for (const j of g.cells[i].near) if (!steps.has(j)) steps.set(j, n + 1);
+  let marches = 0;
+  for (const c of g.cells) {
+    if (W.guarded(c) || home.cells.includes(c.id) || c.id === enemy.pos) continue;
+    p.pos = c.id;
+    const nearest = Math.min(
+      ...W.reach(g, p)
+        .filter((i) => !W.guarded(g.cells[i]) && i !== enemy.pos)
+        .map((i) => steps.get(i)),
+    );
+    const march = candidates(g, p).plans.find(({ priority, cmd }) => cmd.type === 'move' && priority === 190);
+    assert.equal(!!march, nearest < steps.get(c.id), 'from ' + c.id);
+    if (!march) continue;
+    assert.equal(steps.get(march.cmd.index), nearest, 'from ' + c.id);
+    marches++;
+  }
+  assert.ok(marches > 40, marches);
 });
 
 test('from hard upwards computers barely vary their founding site', () => {

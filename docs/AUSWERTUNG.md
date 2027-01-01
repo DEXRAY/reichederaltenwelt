@@ -17,11 +17,32 @@ Die letzte Zahl legt die Anzahl der reproduzierbaren Ausgangssituationen pro Ver
 
 Beim Biomenvergleich bleibt der Startvorrat nach der Gründung unverändert. Damit misst der Versuch den Einfluss des Feldes im laufenden Spiel. Die Vergleiche ohne Straßenbau behalten beide kostenlosen Startstraßen.
 
+## Andere Karten
+
+Ohne Angabe spielen beide Skripte auf Varianten der Standardkarte. Darauf beziehen sich auch alle Messwerte in [BALANCE.md](BALANCE.md). Mit `--map` und einem [Kartencode](REGELN.md#karten) läuft dieselbe Auswertung auf einer anderen Karte. Die Ausgabe nennt ihren Namen und Code.
+
+```bash
+node scripts/levels.js expert:expert:1000 --map HWR82Y
+```
+
+```bash
+node scripts/balance.js four 5 --map HWR82Y
+```
+
+Ein Code ohne Zahl stellt nur die Regler ein, jede Ausgangssituation bekommt dann eine eigene Karte dieser Art. Ein Code mit Zahl wie `HWR82Y-4192` spielt immer genau diese Karte. Eigene Codes zeigt das Spiel unter **Karte ändern**. Die Beispiele haben diese Codes:
+
+| Karte | Code | Karte | Code |
+| --- | --- | --- | --- |
+| Standardkarte | `A77F95` | Versiegelte Täler | `DZN8ZB` |
+| Landenge | `AKH67P` | Inselreich | `HWR82Y` |
+| Drei Reiche | `ACY2VN` | Zerklüftet | `B9VCE3` |
+| Bewachte Minen | `AHKXV7` | Großer Krieg | `P1FK8W` |
+
 ## Spielweisen und Grenzen
 
 Die acht [Versuchsprofile](../scripts/strategies.js) setzen Schwerpunkte auf Ausbau (`build`), Forschung (`study`), Magie (`magic`), Ruinen (`ruins`), gemischtes Spiel (`mix`), schnellen Angriff (`rush`), vorbereitete Belagerung (`siege`) und Verteidigung (`guard`). Sie verwenden die Standortbewertung der Computerspieler und eigene Prioritäten für ihre Aktionen. Die Ergebnisse erlauben Aussagen über diese Profile. Sie messen weder die drei KI-Spielstärken noch das optimale Spiel eines Menschen.
 
-Für jede Partie prüft `World.act` die Aktionen. [random.js](../scripts/random.js) liefert reproduzierbare Zufallsfolgen. Karte, Gründung, Kämpfe und Produktion erhalten eigene Startwerte. Die Partien verteilen sich auf alle Prozessorkerne. Die Zahl der Kerne ändert nur die Dauer, nicht das Ergebnis.
+Für jede Partie prüft `World.act` die Aktionen. [random.js](../scripts/random.js) liefert reproduzierbare Zufallsfolgen. [maps.js](../scripts/maps.js) wählt die Karten. Karte, Gründung, Kämpfe und Produktion erhalten eigene Startwerte. Die Partien verteilen sich auf alle Prozessorkerne. Die Zahl der Kerne ändert nur die Dauer, nicht das Ergebnis.
 
 ## Spielstärken und Völker vergleichen
 

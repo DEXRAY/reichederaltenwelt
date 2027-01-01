@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser import ROOT, click, command, place
+from browser import ROOT, choose_map, click, command, place
 
 
 @contextmanager
@@ -146,8 +146,28 @@ def online(new_page):
     expect(host.locator(".room-seats")).to_contain_text("1 von 2 bereit")
     assert host.locator("[data-do=online-start]").is_disabled()
     assert guest.locator("[data-do=online-start]").count() == 0
+    # Everybody sees the map of the host. Another one has to be confirmed again.
+    shown = host.locator(".map-code").inner_text()
+    expect(guest.locator(".map-code")).to_have_text(shown)
+    assert guest.locator("[data-do=map]").count() == 0
     ready(host, "Alrik", 0)
+    expect(host.locator("[data-do=online-start]")).to_be_enabled()
+    click(host, "map")
+    host.locator("#map-next").click()
+    click(host, "apply-map")
+    expect(guest.locator(".map-code")).not_to_have_text(shown)
+    choose_map(host, "Landenge")
+    expect(guest.locator(".room-map figcaption")).to_contain_text("Landenge")
+    assert guest.locator(".map-code").inner_text() == host.locator(".map-code").inner_text()
+    expect(guest.locator(".room-seats")).to_contain_text("0 von 2 bereit")
+    expect(guest.locator("#online-name")).to_be_enabled()
+    assert guest.locator("#online-name").input_value() == "Johana"
+    assert host.locator("[data-do=online-start]").is_disabled()
+    click(guest, "online-ready")
+    ready(host, "Alrik", 0)
+    expect(host.locator("[data-do=online-start]")).to_be_enabled()
     found(host, guest)
+    assert len(host_game(host)["cells"]) == guest.locator(".map [data-do=cell]").count()
     expect(guest.locator(".identity")).to_contain_text("Orks")
     expect(host.locator(".identity")).to_contain_text("Menschen")
     assert host_game(host)["target"] == 29
@@ -386,7 +406,7 @@ def main():
         computer_game(new_page)
         offline_tabs(new_page)
         assert not errors, errors
-        print("WebRTC, lobby, versions, trade, automatic turn ending, waiting, rejoining, computer players and offline tabs passed.")
+        print("WebRTC, lobby, maps, versions, trade, automatic turn ending, waiting, rejoining, computer players and offline tabs passed.")
 
 
 if __name__ == "__main__":

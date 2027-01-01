@@ -98,9 +98,14 @@ const GameMap = (() => {
       const remaining = ruins.filter((c) => !c.rank);
       for (const tile of spread(remaining, expeditions[rank].count)) tile.rank = rank;
     }
-    // Start at an outer ruin and group its nearest neighbors, independently of rank.
+    spreadThemes(ruins, random);
+  }
+  // Start at an outer ruin and group its nearest neighbors, independently of rank.
+  function spreadThemes(tiles, random) {
+    const ruins = [...tiles];
     const themes = shuffle(Object.keys(monsterThemes), random);
     for (const [i, theme] of themes.entries()) {
+      if (!ruins.length) break;
       const count = Math.ceil(ruins.length / (themes.length - i));
       const total = (a) => sum(ruins.map((b) => distance(a, b)));
       const center = ruins.reduce((a, b) => (total(a) >= total(b) ? a : b));
@@ -109,9 +114,18 @@ const GameMap = (() => {
     }
   }
 
+  const hexes = (radius) => {
+    const tiles = [];
+    for (let r = -radius; r <= radius; r++)
+      for (let q = -radius; q <= radius; q++) {
+        if (Math.abs(r + q) <= radius) tiles.push({ x: 2 * q + r, y: 3 * r });
+      }
+    return tiles;
+  };
   // Coordinates use half a hex width horizontally and a quarter height vertically.
-  // Three adjoining tiles thus share exactly the same vertex with integer keys.
-  function map(count, random = Math.random) {
+  // Three adjoining tiles thus share exactly the same vertex with integer keys. Missing tiles are water.
+  function grid(tiles, count) {
+    check(Number.isInteger(count) && count >= 1 && count <= 6);
     const cells = [],
       vertices = {},
       roads = {};
@@ -123,52 +137,55 @@ const GameMap = (() => {
       [-1, 1],
       [-1, -1],
     ];
-    for (let r = -mapRadius; r <= mapRadius; r++)
-      for (let q = -mapRadius; q <= mapRadius; q++) {
-        if (Math.abs(r + q) > mapRadius) continue;
-        const x = 2 * q + r,
-          y = 3 * r,
-          id = cells.length;
-        const points = corners.map(([dx, dy]) => {
-          const key = [x + dx, y + dy].join(',');
-          vertices[key] ??= { x: x + dx, y: y + dy, cells: [], roads: [] };
-          vertices[key].cells.push(id);
-          return key;
-        });
-        points.forEach((a, i) => {
-          const b = points[(i + 1) % 6],
-            edge = [a, b].sort().join('/');
-          if (!roads[edge]) {
-            roads[edge] = { ends: [a, b] };
-            vertices[a].roads.push(edge);
-            vertices[b].roads.push(edge);
-          }
-        });
-        cells.push({ id, x, y, points, near: [] });
-      }
+    for (const { x, y } of tiles) {
+      const id = cells.length;
+      const points = corners.map(([dx, dy]) => {
+        const key = [x + dx, y + dy].join(',');
+        vertices[key] ??= { x: x + dx, y: y + dy, cells: [], roads: [] };
+        vertices[key].cells.push(id);
+        return key;
+      });
+      points.forEach((a, i) => {
+        const b = points[(i + 1) % 6],
+          edge = [a, b].sort().join('/');
+        if (!roads[edge]) {
+          roads[edge] = { ends: [a, b] };
+          vertices[a].roads.push(edge);
+          vertices[b].roads.push(edge);
+        }
+      });
+      cells.push({ id, x, y, points, near: [] });
+    }
     for (const c of cells) {
       c.near = [...new Set(c.points.flatMap((k) => vertices[k].cells))].filter((i) => i !== c.id);
     }
-    check(Number.isInteger(count) && count >= 1 && count <= 6);
+    return { cells, vertices, roads, homes: Array(count).fill(null) };
+  }
+
+  // The standard map, a full hexagon with everything shuffled. Balance is measured here.
+  function map(count, random = Math.random) {
+    const board = grid(hexes(mapRadius), count),
+      { cells } = board;
     // Fixed terrain deck. All sites, including the dragon, move when the map is shuffled.
     const pool = shuffle(
       Object.entries(terrainCounts).flatMap(([k, n]) => Array(n).fill(k)),
       random,
     );
-    const producing = [];
-    for (const cell of cells) {
-      cell.type = pool.pop();
-      if (cell.type in goods || cell.type === 'mana') producing.push(cell);
-    }
-    // Four copies of each extreme. Distribute the other rolls as evenly as possible.
-    const common = [3, 4, 5, 6, 8, 9, 10, 11];
-    const numbers = [2, 2, 2, 2, 12, 12, 12, 12];
-    while (numbers.length < producing.length)
-      numbers.push(...shuffle([...common], random).slice(0, producing.length - numbers.length));
-    shuffle(numbers, random);
+    for (const cell of cells) cell.type = pool.pop();
+    const producing = cells.filter((c) => !guarded(c)),
+      numbers = rolls(producing.length, random);
     for (const cell of producing) cell.roll = numbers.pop();
     rankRuins(cells, random);
-    return { cells, vertices, roads, homes: Array(count).fill(null) };
+    return board;
+  }
+  // On 76 tiles four copies of each extreme. Distribute the other rolls as evenly as possible.
+  function rolls(count, random) {
+    const common = [3, 4, 5, 6, 8, 9, 10, 11],
+      extreme = Math.round(count / 19);
+    const numbers = [...Array(extreme).fill(2), ...Array(extreme).fill(12)];
+    while (numbers.length < count)
+      numbers.push(...shuffle([...common], random).slice(0, count - numbers.length));
+    return shuffle(numbers, random);
   }
 
   // The network never changes after the map is built, only towns and road owners do. Resolve all
@@ -374,12 +391,20 @@ const GameMap = (() => {
   }
 
   function retreat(g, other) {
-    // Retreat to the nearest free tile to the hero's own capital.
+    // Retreat to the nearest free tile to the hero's own capital, overland and never across the water.
     const v = g.vertices[other.home];
     const dist = (c) => (c.x - v.x) ** 2 * 3 + (c.y - v.y) ** 2;
-    other.pos = g.cells
-      .filter((c) => !guarded(c) && !g.players.some((o) => o.pos === c.id))
-      .sort((a, b) => dist(a) - dist(b))[0].id;
+    const free = (c) => !guarded(c) && !g.players.some((o) => o.pos === c.id);
+    const seen = new Set(v.cells);
+    let ring = [...seen];
+    while (!ring.some((i) => free(g.cells[i]))) {
+      ring = [...new Set(ring.flatMap((i) => g.cells[i].near))].filter((i) => !seen.has(i));
+      for (const i of ring) seen.add(i);
+    }
+    other.pos = ring
+      .map((i) => g.cells[i])
+      .filter(free)
+      .sort((a, b) => dist(a) - dist(b) || a.id - b.id)[0].id;
   }
 
   return {
@@ -404,6 +429,10 @@ const GameMap = (() => {
     guarded,
     reach,
     map,
+    grid,
+    hexes,
+    rolls,
+    spreadThemes,
     startProblem,
     startRoads,
     startTypes,

@@ -1,11 +1,17 @@
 // The host is the sole writer. Neither the seat number nor dice come from a command.
-const Room = ((W, AI) => {
+const Room = ((W, AI, Maps) => {
   'use strict';
   function requireValid(condition, message = 'Ungültige Anfrage.') {
     if (!condition) throw new Error(message);
   }
   function checkVersion(version) {
     requireValid(version === W.version, 'Andere Spielversion. Bitte alle das Spiel neu laden.');
+  }
+  // Everyone draws the map from its code, so it has to name one particular map.
+  function checkMap(map) {
+    requireValid(typeof map === 'string');
+    const { options, number } = Maps.parse(map);
+    requireValid(map === Maps.label(options, number), 'Ungültige Karte.');
   }
   const connectedSeat = (m, links) => m.token === null || !!m.computer || links.has(m.token);
   const humanSeat = (room, token) => room.members.findIndex((m) => !m.computer && m.token === token);
@@ -35,15 +41,17 @@ const Room = ((W, AI) => {
       receipt: { seq: 0 },
     };
   }
-  function create(code, session, target) {
+  function create(code, session, target, map) {
     requireValid(
       typeof code === 'string' && /^\d{4}$/.test(code) && Number.isSafeInteger(target) && target > 0,
     );
+    checkMap(map);
     return {
       version: W.version,
       code,
       session,
       target,
+      map,
       members: [seat(null, 0)],
       game: null,
       offers: [],
@@ -69,12 +77,13 @@ const Room = ((W, AI) => {
   function snapshot(room, token, connected) {
     const id = humanSeat(room, token);
     requireValid(id >= 0);
-    const { version, session, code, target, game, revision } = room;
+    const { version, session, code, target, map, game, revision } = room;
     return {
       version,
       session,
       code,
       target,
+      map,
       game,
       revision,
       id,
@@ -101,8 +110,18 @@ const Room = ((W, AI) => {
           'Bitte einen Namen mit höchstens 18 Zeichen ohne spitze Klammern oder Anführungszeichen wählen.',
         );
         requireValid(Number.isInteger(race) && W.races[race] && typeof ready === 'boolean');
+        // Nobody gets ready for a map that the host has just replaced.
+        requireValid(!ready || request.map === room.map, 'Der Host hat gerade die Karte geändert.');
         appearance(room, me, request);
         Object.assign(me, { name: name.trim(), race, ready });
+        break;
+      }
+      case 'map': {
+        requireValid(id === 0, 'Nur der Host kann die Karte ändern.');
+        checkMap(request.map);
+        if (request.map === room.map) break;
+        room.map = request.map;
+        for (const m of room.members) m.ready = !!m.computer;
         break;
       }
       case 'computer': {
@@ -151,7 +170,8 @@ const Room = ((W, AI) => {
           room.members.length >= 2 && room.members.every((m) => m.ready && connectedSeat(m, connected)),
           'Mindestens zwei Spieler müssen verbunden und alle bereit sein.',
         );
-        const g = W.create(room.members, W.map(room.members.length, random), room.target, false, random);
+        const { board } = Maps.create(room.map, room.members.length);
+        const g = W.create(room.members, board, room.target, false, random);
         g.online = true;
         room.game = g;
         break;
@@ -308,9 +328,21 @@ const Room = ((W, AI) => {
     room.revision++;
     return true;
   }
-  return { create, join, dispatch, snapshot, checkVersion, intent, nextComputer, computerView, playComputer };
+  return {
+    create,
+    join,
+    dispatch,
+    snapshot,
+    checkVersion,
+    checkMap,
+    intent,
+    nextComputer,
+    computerView,
+    playComputer,
+  };
 })(
   typeof module === 'undefined' ? World : require('../game/game.js'),
   typeof module === 'undefined' ? Computer : require('../ai/computer.js'),
+  typeof module === 'undefined' ? Atlas : require('../game/atlas.js'),
 );
 if (typeof module !== 'undefined') module.exports = Room;

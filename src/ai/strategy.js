@@ -2,7 +2,7 @@
 const ComputerStrategy = (() => {
   'use strict';
   const W = typeof module === 'undefined' ? World : require('../game/game.js');
-  const { extension, dist, maxBy, preferred, blockadeValues, skilled } =
+  const { extension, maxBy, preferred, blockadeValues, skilled } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
 
   // Compare whole orders. Only the best affordable formation competes with the
@@ -208,7 +208,11 @@ const ComputerStrategy = (() => {
     const free = reach.filter((i) => !W.guarded(g.cells[i]) && !opponents.some((o) => o.pos === i));
     const move = (score, index) => plan(score, { type: 'move', index });
     const march = (priority, targets) => {
-      const distance = (i) => Math.min(...targets.map((t) => dist(g.cells[i], g.cells[t])));
+      // Count the steps overland. The straight line may lead across the water.
+      const steps = new Map(targets.map((t) => [t, 0]));
+      for (const [i, n] of steps)
+        for (const next of g.cells[i].near) if (!steps.has(next)) steps.set(next, n + 1);
+      const distance = (i) => steps.get(i);
       const best = maxBy(free, (i) => -distance(i) + (bag[g.cells[i].type] < 3 ? 0.25 : 0));
       if (best != null && distance(best) < distance(p.pos)) move(priority, best);
     };

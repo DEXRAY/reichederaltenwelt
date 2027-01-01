@@ -94,7 +94,7 @@ const Online = (() => {
         if (e.message.includes('Spielversion')) return { outdated: true };
       }
     }
-    constructor({ resume, join, target }, onState, onStatus) {
+    constructor({ resume, join, target, map }, onState, onStatus) {
       this.data = resume || {
         version: World.version,
         code: join || code(),
@@ -102,7 +102,7 @@ const Online = (() => {
         view: {},
       };
       this.host = !this.data.token;
-      if (this.host && !resume) this.data.room = Room.create(this.data.code, secret(), target);
+      if (this.host && !resume) this.data.room = Room.create(this.data.code, secret(), target, map);
       this.fresh = !resume;
       this.tabs = typeof BroadcastChannel === 'function' && location.origin !== 'null';
       this.links = new Map();
@@ -435,6 +435,7 @@ const Online = (() => {
       )
         throw new Error('Falscher Spielraum.');
       Room.checkVersion(state.version);
+      Room.checkMap(state.map);
       if (state.game) World.restore(state.game);
       if (this.state && state.revision < this.state.revision) {
         if (!conn.authenticated) this.fail('Der Host hat einen älteren Spielstand geladen.');

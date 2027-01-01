@@ -13,12 +13,13 @@
     count: 2,
     targetInput: String(World.target),
     soloBonuses: false,
-    board: World.map(2),
+    map: Atlas.daily(),
     game: null,
     saved: null,
     oldSave: false,
     net: null,
     roomDraft: null,
+    roomMap: null,
     onlineMenu: false,
     mode: '',
     draftSite: null,
@@ -53,9 +54,10 @@
     item,
     resourceName,
   } = ui;
-  const lobby = createLobby(view, ui);
+  const workshop = createWorkshop(ui);
+  const lobby = createLobby(view, ui, workshop);
   const { setup, setGoal, heraldry, bindHeraldry, readHeraldry } = lobby;
-  const online = createOnlineLobby(view, ui, lobby, (keepDialog) => render(keepDialog));
+  const online = createOnlineLobby(view, ui, lobby, workshop, (keepDialog) => render(keepDialog));
   const { openRoom, onlineClick, roomScreen, sendOnline } = online;
   const panels = createDashboard(view, ui, save);
   const { updateView, configure, defaultColumns, overview, standings, dispatchDetails } = panels;
@@ -106,11 +108,10 @@
       view.seats
         .slice(0, view.count)
         .map((s, i) => ({ ...s, name: s.name.trim() || defaultName(i, s.computer) })),
-      view.board,
+      Atlas.create(view.map, view.count).board,
       Number(view.targetInput),
       view.soloBonuses,
     );
-    view.board = W.map(view.count);
     computerTurns(render);
   }
   const thinking = document.querySelector('#thinking');
@@ -235,7 +236,6 @@
       case 'count':
         if (view.count !== +key) {
           view.count = +key;
-          view.board = W.map(view.count);
           setup();
         }
         break;
@@ -243,8 +243,19 @@
         setGoal(key);
         break;
       case 'shuffle':
-        view.board = W.map(view.count);
-        document.querySelector('.world .map').outerHTML = Art.board(view.board);
+        view.map = Atlas.label(Atlas.parse(view.map).options, Atlas.randomNumber());
+        app.querySelector('.world-map').outerHTML = workshop.picture(view.map);
+        break;
+      case 'map':
+        workshop.open(view.net ? view.net.state.map : view.map);
+        break;
+      case 'apply-map':
+        dialog.close();
+        if (view.net) sendOnline({ kind: 'map', map: workshop.chosen() });
+        else {
+          view.map = workshop.chosen();
+          setup();
+        }
         break;
       case 'start':
         if (!document.querySelector('#target').reportValidity()) break;

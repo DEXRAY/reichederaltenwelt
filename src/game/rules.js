@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.48';
+  const version = '1.51';
   const difficulties = {
     easy: 'Leicht',
     medium: 'Mittel',
@@ -151,6 +151,17 @@ const GameRules = (() => {
     maxAp: 2,
   });
 
+  // The same seed always gives the same numbers. Maps with a number and all evaluations rely on it.
+  function rng(seed) {
+    let x = seed | 0;
+    return () => {
+      x = (x + 0x6d2b79f5) | 0;
+      let y = Math.imul(x ^ (x >>> 15), 1 | x);
+      y ^= y + Math.imul(y ^ (y >>> 7), 61 | y);
+      return ((y ^ (y >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   const price = (p, branch) => ({ gold: 2 + p.tech[branch], ore: p.tech[branch] });
 
   // The turn log keeps the whole game in order of execution.
@@ -177,6 +188,7 @@ const GameRules = (() => {
   }
 
   return {
+    rng,
     shuffle,
     sum,
     check,
