@@ -45,7 +45,7 @@ const GameRules = (() => {
       mana: 'green',
       power: 0,
       bonus:
-        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 5 und 6 erschlossenen Feldarten.',
+        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen.',
     },
     {
       name: 'Zwerge',

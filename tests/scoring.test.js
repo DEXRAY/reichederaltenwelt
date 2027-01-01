@@ -154,7 +154,7 @@ test('each people earns extra points for its own path', () => {
   g.vertices[human.home].town.level = 2;
   for (const level of [3, 2, 2, 3]) settlement(g, human, level);
   const elfCells = new Set();
-  for (const [key, v] of Object.entries(g.vertices)) {
+  for (const v of Object.values(g.vertices)) {
     if (
       v.town ||
       v.cells.length < 3 ||
@@ -163,12 +163,16 @@ test('each people earns extra points for its own path', () => {
       continue;
     v.town = { owner: elf.id, level: 1, build: [] };
     for (const i of v.cells) elfCells.add(i);
-    if (elfCells.size === 6) break;
+    if (elfCells.size === 9) break;
   }
-  assert.equal(elfCells.size, 6);
-  [...elfCells].forEach((i, j) =>
-    Object.assign(g.cells[i], { roll: 6, type: ['wood', 'stone', 'food', 'ore', 'gold', 'mana'][j] }),
-  );
+  assert.equal(elfCells.size, 9);
+  for (const i of W.productiveFields(g, elf).keys()) g.cells[i].type = 'stone';
+  // Forests and mana springs count together, the fourth, sixth and eighth earn a point.
+  const glory = [...elfCells].map((i, j) => {
+    Object.assign(g.cells[i], { roll: 6, type: j % 3 ? 'wood' : 'mana' });
+    return W.racialGlory(g, elf);
+  });
+  assert.deepEqual(glory, [0, 0, 0, 1, 1, 2, 2, 3, 3]);
   dwarf.tech = { war: 3, economy: 3, magic: 3 };
   // Every ruin counts, whatever its rank. The dragon is no ruin.
   orc.honors = { 'Ruine I': 1, 'Ruine III': 2, Drachenhort: 5 };
@@ -176,8 +180,7 @@ test('each people earns extra points for its own path', () => {
   orc.honors['Ruine I'] = 2;
   Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 3 });
   const scores = W.scores(g);
-  for (const p of g.players)
-    assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], p === elf ? 2 : 3);
+  for (const p of g.players) assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], 3);
   assert.equal(scores[2].total, 10);
   assert.equal(scores[4].total, 10);
   orc.honors['Ruine IV'] = 3;

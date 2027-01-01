@@ -76,12 +76,17 @@ const MapEvaluation = (() => {
     const v = g.vertices,
       own = W.towns(g, p);
     const known = new Set(own.flatMap((k) => v[k].cells));
+    // Elves earn glory for new forests and mana springs.
+    const groves = p.race === 1 && p.computer === 'expert' ? { wood: 2, mana: 2 } : {};
     const score = (k) => {
       let fields = 0;
       for (const i of v[k].cells) {
         const c = g.cells[i];
         if (!c.roll) continue;
-        fields += (weights[c.type] || 0) * (known.has(i) ? 0.8 : 1) * (1 + (6 - Math.abs(7 - c.roll)) / 10);
+        const weight = known.has(i)
+          ? 0.8 * (weights[c.type] || 0)
+          : (weights[c.type] || 0) + (groves[c.type] || 0);
+        fields += weight * (1 + (6 - Math.abs(7 - c.roll)) / 10);
       }
       return W.pioneer(g, p, k, known).fresh.length * 2 + fields;
     };

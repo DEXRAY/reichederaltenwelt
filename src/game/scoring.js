@@ -1,7 +1,7 @@
 // Victory conditions, longest roads, faction rewards and ranks.
 const GameScoring = (() => {
   'use strict';
-  const { network, towns, fieldTypes, ruinRanks, expeditions } =
+  const { network, towns, productiveFields, ruinRanks, expeditions } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
   const { maxTower } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { troopPower } = typeof module === 'undefined' ? GameArmy : require('./army.js');
@@ -69,12 +69,16 @@ const GameScoring = (() => {
     return best;
   }
   const rankMinimum = { roads: 4, power: 100, xp: 10 };
+  const groves = ['wood', 'mana'];
   function racialGlory(g, p) {
     switch (p.race) {
       case 0:
         return Math.min(3, Math.max(0, towns(g, p).filter((k) => g.vertices[k].town.level >= 2).length - 1));
-      case 1:
-        return Math.max(0, fieldTypes(g, p).size - 4);
+      case 1: {
+        // One point each for 4, 6 and 8 forests and mana springs.
+        const fields = [...productiveFields(g, p).keys()].filter((id) => groves.includes(g.cells[id].type));
+        return Math.min(3, Math.max(0, Math.floor(fields.length / 2) - 1));
+      }
       case 2:
         return Object.values(p.tech).filter((n) => n === 3).length;
       case 3:
