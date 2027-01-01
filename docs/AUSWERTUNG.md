@@ -23,6 +23,16 @@ Die acht [Versuchsprofile](../scripts/strategies.js) setzen Schwerpunkte auf Aus
 
 Für jede Partie prüft `World.act` die Aktionen. [random.js](../scripts/random.js) liefert reproduzierbare Zufallsfolgen. Karte, Gründung, Kämpfe und Produktion erhalten eigene Startwerte. Die Partien verteilen sich auf alle Prozessorkerne. Die Zahl der Kerne ändert nur die Dauer, nicht das Ergebnis.
 
+## Spielstärken und Völker vergleichen
+
+[scripts/levels.js](../scripts/levels.js) lässt die Computerspieler selbst gegeneinander antreten. Jede Angabe besteht aus der geprüften Stufe, der Stufe der Gegner und der Zahl der Partien. Sitzt auf allen Plätzen dieselbe Stufe, zählen alle Plätze, sonst nur der erste.
+
+```bash
+node scripts/levels.js expert:hard:1000 extreme:extreme:100 --players 4 --target 24
+```
+
+Jede Karte kommt einmal je Volk vor. `--threads` begrenzt die Prozessorkerne. `--policy`, `--playouts`, `--depth` und `--caution` ändern für Versuche die Vorausschau von Extrem. Ein fairer Anteil von 1 heißt, dass das Volk so oft gewinnt wie bei gleichen Chancen. Eine Partie mit Extrem dauert etwa tausendmal so lange wie eine andere. Die Restzeit steht während des Laufs in der Konsole, Strg+C zeigt den Zwischenstand.
+
 ## Ergebnisse lesen
 
 - Halte für jeden Vergleich Spielversion, Ruhmziel, Modus und Anzahl der Ausgangssituationen fest. Das Skript gibt sie zu Beginn aus.

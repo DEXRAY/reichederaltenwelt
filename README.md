@@ -27,7 +27,7 @@ Das [Zauberbuch](docs/REGELN.md#magie) erklärt Kosten, Varianten und Dauer. Gr�
 
 **Online** · Der Host wählt im Raum **+ Computer hinzufügen**, legt Volk und Spielstärke fest und bestätigt mit **Computer hinzufügen**. Über **Ändern** kann er den Platz bis zum Start bearbeiten oder entfernen. Computer sind sofort bereit. Auch ein Host allein kann gegen Computer spielen. Insgesamt stehen sechs Plätze für Menschen und Computer zur Verfügung.
 
-Zur Wahl stehen **Leicht**, **Mittel** und **Schwer**. Alle Stufen haben dieselben Startbedingungen für ihr Volk, Kosten, Aktionspunkte und Würfelchancen. Wie sie sich unterscheiden und wann sie einen Handel annehmen, steht unter [Computerspieler](docs/COMPUTER.md). Ihre Spielstärke siehst du in der Spielerübersicht, ihre Aktionen in der Chronik.
+Zur Wahl stehen **Leicht**, **Mittel**, **Schwer**, **Sehr schwer** und **Extrem**. Extrem rechnet vor jeder Aktion voraus und braucht dafür je nach Gerät einige Sekunden pro Runde. Alle Stufen haben dieselben Startbedingungen für ihr Volk, Kosten, Aktionspunkte und Würfelchancen. Wie sie sich unterscheiden und wann sie einen Handel annehmen, steht unter [Computerspieler](docs/COMPUTER.md). Ihre Spielstärke siehst du in der Spielerübersicht, ihre Aktionen in der Chronik.
 
 Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den aktuellen Stand. Sind alle Menschen fertig, ziehen die übrigen Computer schneller. Beim Wiedereinstieg bleiben ihre Spielstärken und die bereits verbrauchten Aktionen erhalten.
 

@@ -126,7 +126,7 @@
     };
     const proceed = () => {
       while (!turns.next().done) {
-        if (player().computer !== 'extreme') continue;
+        if (view.game.setup || player().computer !== 'extreme') continue;
         think(player());
         return setTimeout(proceed, 30);
       }

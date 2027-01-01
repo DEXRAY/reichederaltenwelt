@@ -434,3 +434,61 @@ test('the computer plans an affordable repeat and can recover when the follow-up
   W.act(g, fallback);
   assert.ok(!p.effects.rune);
 });
+
+test('a very hard computer builds up first and arms a small realm once its capital is in danger', () => {
+  const value = (g, item) =>
+    candidates(g, g.players[1]).plans.find(({ cmd }) => cmd.item === item || cmd.type === item)?.priority;
+  const g = local(bot('hard', 0));
+  const [enemy, cpu] = g.players;
+  for (const key of Object.keys(W.goods)) cpu.bag[key] = 9;
+  enemy.army = [0, 0, 0, 0];
+  cpu.army = [4, 2, 0, 0];
+  const before = { tavern: value(g, 'tavern'), barracks: value(g, 'barracks'), recruit: value(g, 'recruit') };
+  cpu.computer = 'expert';
+  assert.ok(value(g, 'tavern') > before.tavern);
+  assert.ok(value(g, 'barracks') < before.barracks);
+  assert.ok(value(g, 'recruit') < before.recruit);
+  const calm = value(g, 'barracks');
+  enemy.army = [4, 4, 3, 3];
+  assert.ok(value(g, 'barracks') > calm);
+});
+
+test('an extreme computer leaves the game untouched, draws only its own dice and takes a certain win', () => {
+  const g = local(bot('extreme', 2));
+  const [enemy, cpu] = g.players;
+  g.active = cpu.id;
+  const before = structuredClone(g);
+  let draws = 0;
+  const seed = () => (draws++, 0.25);
+  const cmd = Computer.choose(g, seed);
+  assert.equal(draws, 1);
+  assert.deepEqual(g, before);
+  assert.deepEqual(
+    Computer.choose(g, () => 0.25),
+    cmd,
+  );
+  W.act(structuredClone(g), cmd);
+
+  // One research step completes the target. Everything else leaves the win to chance.
+  enemy.done = true;
+  enemy.ap = 0;
+  cpu.ap = 1;
+  cpu.tech = { economy: 2, war: 0, magic: 0 };
+  Object.assign(cpu.bag, W.price(cpu, 'economy'));
+  for (const key of Object.keys(W.goods)) cpu.bag[key] += 2;
+  g.target = W.totals(g)[cpu.id] + 2;
+  const next = Computer.choose(g, () => 0.5);
+  W.act(g, next, () => 0);
+  assert.equal(g.win?.id, cpu.id);
+});
+
+test('pausing between computer actions gives the same result as playing them at once', () => {
+  const g = local(bot('hard', 1), bot('expert', 4));
+  W.act(g, { type: 'pass' });
+  const copy = structuredClone(g);
+  Computer.localTurns(g, rng(3));
+  let pauses = 0;
+  for (const _ of Computer.turns(copy, rng(3))) pauses++;
+  assert.deepEqual(copy, g);
+  assert.equal(pauses, g.handoff.computers.length);
+});

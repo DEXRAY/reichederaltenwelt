@@ -24,12 +24,26 @@ Die Doppelrune kommt nur bei einer bezahlbaren Wiederholung infrage. Nach dem Wi
 | Leicht | Zieht dreimal zufällig eine bezahlbare Aktion und wählt die mit der höchsten Priorität. Eine erreichbare Ruine kommt auch mit bis zu 30 Punkten Nachteil infrage. |
 | Mittel | Addiert zu jeder Priorität einen Zufallswert von 0 bis unter 36. Greift eine erreichbare Ruine ab Gleichstand der Kampfwerte an. Prüft vor der Rekrutierung, ob die Nahrung ausreicht. |
 | Schwer | Gewichtet die Prioritäten ohne zusätzlichen Zufallswert bei der Aktionswahl. Wertet Ausgaben ab, die zu Hunger oder fehlendem Sold führen. Prüft Markttausch, Märsche zu angreifbaren Hauptstädten und Zauber gegen einen Eindringling oder das führende Reich. Gründet weiter Dörfer, baut früh eine Taverne und geht dann über Schmiede und Stall auf Ritter. Baut bevorzugt die Siedlung mit dem Magierturm aus, damit der Turm mitwachsen kann. Rekrutiert ab 6 Einheiten zunehmend seltener. Stellt eine Eroberung zurück, wenn sie noch keine Mehrheit der Hauptstädte bringt. |
+| Sehr schwer | Handelt wie Schwer, setzt aber andere Prioritäten. Taverne, Forschung und der Ausbau zu Städten und Metropolen kommen früher, Kaserne, Markt und Rekrutierung später. Tauscht am Markt nur, wenn der Handel den geplanten Kauf abschließt. Bei zwei oder drei Spielern gelten eigene Gewichte: Je näher der stärkste Gegner an der Eroberung der Hauptstadt ist, desto wichtiger werden Kaserne, Schießplatz, Mauer und Truppen. |
+| Extrem | Spielt mögliche Aktionen vor jeder Entscheidung mehrfach durch und wählt danach. Siehe [Vorausschau](#vorausschau). |
 
-Die Zufallskomponente bei der Gründung ist auf Leicht am größten und auf Schwer am kleinsten. Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
+Die Zufallskomponente bei der Gründung ist auf Leicht am größten und ab Schwer am kleinsten. Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
+
+## Vorausschau
+
+Extrem prüft auch Aktionen, die den festen Prioritäten entgehen: jeden bezahlbaren Zauber, riskantere Angriffe, weitere Bauplätze, einzelne Truppenarten und das Passen.
+
+1. **Auswählen.** Der Zug, den Sehr schwer machen würde, und die aussichtsreichsten Alternativen kommen in die engere Wahl.
+2. **Weiterspielen.** Auf einer Kopie der Partie folgt auf jede Aktion ein kurzer Ausblick. Darin spielen alle Reiche wie Sehr schwer. Jede Aktion trifft auf dieselben Würfelfolgen, damit der Vergleich fair bleibt.
+3. **Bewerten.** Am Ende des Ausblicks schätzt eine Bewertung die Siegchance aus Ruhm, Erträgen, Siedlungen, Forschung, Türmen und weiteren öffentlichen Werten. Ihre Gewichte stammen aus Partien zwischen Computern.
+4. **Halbieren.** Nach jedem Durchgang fällt die schwächere Hälfte weg. Die übrigen Aktionen erhalten mehr Ausblicke. Dieses Verfahren heißt Sequential Halving.
+5. **Entscheiden.** Extrem weicht nur vom Zug von Sehr schwer ab, wenn die Alternative in den Ausblicken deutlich besser abschneidet.
+
+Die Ausblicke würfeln mit eigenen Zufallszahlen. Extrem kennt also weder die nächste Produktion noch das Ergebnis eines Kampfes. Im Hotseat zeigt das Spiel währenddessen an, welcher Computer überlegt.
 
 ## Handel
 
-Auf **Schwer** handeln Computer selbstständig am Markt. Computer unterbreiten anderen Reichen keine Angebote. Für eingehende Angebote gilt auf allen Stufen:
+Ab **Schwer** handeln Computer selbstständig am Markt. Computer unterbreiten anderen Reichen keine Angebote. Für eingehende Angebote gilt auf allen Stufen:
 
 - Sie nehmen einen Tausch nur an, wenn sie mehr einlagern können, als sie abgeben.
 - Sie bieten nur Waren über dem Durchschnitt ihrer fünf Grundvorräte und nehmen nur Waren unter diesem Durchschnitt an.
@@ -42,7 +56,7 @@ Ein Held kann beim nächsten Produktionswurf die Erträge gegnerischer Siedlunge
 
 - **Leicht** achtet bei der Rohstoffsuche auf den eigenen Bedarf. Eine Blockade ergibt sich dabei zufällig.
 - **Mittel** vergleicht den erwarteten Würfelertrag auf den erreichbaren freien Feldern. Es zählt der gesamte Ertrag aller angrenzenden gegnerischen Siedlungen. Vorräte und alternative Bezugsquellen der Gegner spielen dabei keine Rolle.
-- **Schwer** gewichtet den entgangenen Ertrag für jedes betroffene Reich einzeln. Eine Blockade lohnt sich besonders, wenn der Vorrat nach dem Unterhalt klein ist, andere Felder wenig liefern oder das Reich kurz vor dem Sieg steht. Sichere Einnahmen aus Gebäuden in der nächsten Runde mildern einen Engpass. Bei Mana zählen die drei nutzbaren Farben mit ihrer jeweiligen Wahrscheinlichkeit.
+- **Schwer** und höhere Stufen gewichten den entgangenen Ertrag für jedes betroffene Reich einzeln. Eine Blockade lohnt sich besonders, wenn der Vorrat nach dem Unterhalt klein ist, andere Felder wenig liefern oder das Reich kurz vor dem Sieg steht. Sichere Einnahmen aus Gebäuden in der nächsten Runde mildern einen Engpass. Bei Mana zählen die drei nutzbaren Farben mit ihrer jeweiligen Wahrscheinlichkeit.
 
 Eine Stadt an einer 6 erhält im Schnitt 0,83 Rohstoffe pro Runde. Bei drei Würfen gibt es je fünf passende Würfelpaare von 36, und jeder Treffer liefert zwei Rohstoffe. Zwei Dörfer an einer 5 kommen zusammen auf 0,67. Mittel bevorzugt bei der Blockade die Stadt. Hat ihr Besitzer bereits reichlich Holz, während die beiden Dörfer die einzige Getreidequelle für ein großes Heer sind, kann Schwer stattdessen das Kornfeld wählen.
 
@@ -58,5 +72,6 @@ Unter den bezahlbaren Aufträgen bevorzugt er den größten Zuwachs an Kampfkraf
 
 - [evaluation.js](../src/ai/evaluation.js) bewertet Bauplätze, Erweiterungen des Straßennetzes und Feldblockaden.
 - [strategy.js](../src/ai/strategy.js) vergleicht Rekrutierungsaufträge und stellt mögliche Aktionen mit Priorität, Kosten und Unterhalt zusammen.
+- [search.js](../src/ai/search.js) spielt mögliche Aktionen für Extrem voraus und bewertet das Ergebnis.
 - [computer.js](../src/ai/computer.js) wählt die nächste Aktion und verarbeitet die Zugfolge im Hotseat.
 - [trade.js](../src/game/trade.js) prüft Handelsangebote. [room.js](../src/multiplayer/room.js) koordiniert Computerzüge beim Online-Host.

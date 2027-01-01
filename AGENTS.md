@@ -24,7 +24,7 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 | Handel | `src/game/trade.js` | `trade`, `economy` |
 | Heldenstufen, Kampf-EP, Tavernen und Runden-EP | `army.js`, `combat.js`, `buildings.js`, `economy.js` in `src/game/` | `experience` |
 | Ruhm, Rangboni, Sieg | `src/game/scoring.js` | `scoring`, `expansion` |
-| Computerspieler (`evaluation.js` bewertet Standorte, `strategy.js` plant, `computer.js` wählt) | `src/ai/` | `computer` |
+| Computerspieler (`evaluation.js` bewertet Standorte, `strategy.js` plant, `search.js` rechnet für Extrem voraus, `computer.js` wählt) | `src/ai/` | `computer` |
 | Onlinespiel (`room.js` Host-Regeln, `network.js` Verbindung) | `src/multiplayer/` | `room`, `online.py` |
 | Botenbericht: `dispatch` in `rules.js` speichert Ereignisse, `src/ui/dispatch.js` zeigt sie | `src/game/`, `src/ui/` | `dispatch`, `browser.py` |
 | Chronik: `log` in `rules.js` speichert alle Züge in Reihenfolge, `src/ui/chronicle.js` zeigt und kopiert sie | `src/game/`, `src/ui/` | `game`, `browser.py` |

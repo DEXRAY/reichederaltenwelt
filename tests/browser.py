@@ -4,7 +4,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1268,6 +1268,28 @@ def computer_players(page):
     click(page, "close")
 
 
+def thinking_computer(page):
+    # An extreme computer looks ahead. The page stays alive, blocks input and keeps the human's action.
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.select_option('[data-computer="1"]', "extreme")
+    begin(page, [None,None])
+    click(page, "pass")
+    command(page, "pass")
+    expect(page.locator("#thinking")).to_have_text("Computer 2 überlegt …")
+    assert page.evaluate("document.querySelector('#app').inert")
+    saved = state(page)
+    assert saved["active"] == 1 and saved["players"][0]["done"]
+    page.reload()
+    click(page, "resume")
+    expect(page.locator(".curtain h2")).to_have_text("Spieler 1", timeout=30000)
+    expect(page.locator("#thinking")).to_be_hidden()
+    assert not page.evaluate("document.querySelector('#app').inert")
+    assert state(page)["round"] == 2
+    page.locator(".computer-reports summary").click()
+    assert "Computer 2" in page.locator(".computer-reports").inner_text()
+
+
 def incompatible_saves(page):
     # A previous release never reaches the game. Keep both records intact until replacement.
     for count in (1, 2):
@@ -1327,6 +1349,7 @@ def main():
         overview(page)
         dashboard(page)
         computer_players(page)
+        thinking_computer(page)
         incompatible_saves(page)
         assert not errors, errors
         print("Markets, turns, settlements, magic, supply, combat, victory, solo play, computer turns, player overview and turn log passed.")
