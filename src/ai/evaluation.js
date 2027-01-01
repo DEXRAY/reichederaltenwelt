@@ -17,8 +17,9 @@ const MapEvaluation = (() => {
     return top;
   };
   const dist = W.distance;
-  // Every level from hard upwards builds on the same decisions, with other priorities on top.
-  const skilled = (p) => ['hard', 'expert', 'extreme'].includes(p.computer);
+  // All levels share the same rules and priorities. A lower one overlooks each option with this chance.
+  const blindness = { easy: 0.8, medium: 0.6, hard: 0.3, expert: 0, extreme: 0 };
+  const overlooks = (p, random) => blindness[p.computer] > 0 && random() < blindness[p.computer];
 
   // Production rolls three independent pairs of dice. A field can pay on every hit.
   const expectedYield = (roll, quantity) => (3 * (6 - Math.abs(7 - roll)) * quantity) / 36;
@@ -53,7 +54,7 @@ const MapEvaluation = (() => {
   // Include the current field so walking away has an opportunity cost.
   function blockadeValues(g, p, free, totals) {
     const values = new Map();
-    if (p.computer === 'easy' || !free.length) return values;
+    if (!free.length) return values;
     const targets = new Set([p.pos, ...free]);
     for (const rival of g.players) {
       if (rival.id === p.id) continue;
@@ -63,112 +64,101 @@ const MapEvaluation = (() => {
         if (blocker && blocker.id !== p.id) continue;
         fields.set(id, amount);
       }
-      const hard = skilled(p);
-      const weight = hard && shortageWeight(g, rival, fields);
-      const threat = hard ? 1 + Math.min(1, (totals[rival.id] + rival.dominion) / g.target) * 0.5 : 1;
+      const weight = shortageWeight(g, rival, fields);
+      const threat = 1 + Math.min(1, (totals[rival.id] + rival.dominion) / g.target) * 0.5;
       for (const [id, loss] of fields) {
         if (!targets.has(id)) continue;
-        const value = hard ? loss * weight(id, loss) * threat : loss;
-        values.set(id, (values.get(id) || 0) + value);
+        values.set(id, (values.get(id) || 0) + loss * weight(id, loss) * threat);
       }
     }
     return values;
   }
 
-  // Extend from any built settlement, favoring a legal site two edges away.
+  // Found a village where that is possible now. Otherwise build towards the best site, however far away.
   function extension(g, p, weights) {
     const build = !W.actionUsed(p, 'build');
     if (weights !== preferred) return extend(g, p, weights, build);
-    return (build ? nextSite : nextRoad)(g, p, p.computer);
+    return (build ? nextSite : nextRoad)(g, p);
   }
   const nextSite = W.byLayout('extension', (g, p) => extend(g, p, preferred, true));
   const nextRoad = W.byLayout('road', (g, p) => extend(g, p, preferred, false));
+  // What another road costs compared with the quality of the sites.
+  const roadEffort = 30;
   function extend(g, p, weights, build) {
     const v = g.vertices,
       own = W.towns(g, p);
     const known = new Set(own.flatMap((k) => v[k].cells));
     // Elves earn glory for new forests and mana springs.
-    const groves = p.race === 1 && p.computer === 'expert' ? { wood: 2, mana: 2 } : {};
+    const groves = p.race === 1 ? { wood: 2, mana: 2 } : {};
     const score = (k) => {
       let fields = 0;
       for (const i of v[k].cells) {
         const c = g.cells[i];
         if (!c.roll) continue;
         const weight = known.has(i)
-          ? 0.8 * (weights[c.type] || 0)
-          : (weights[c.type] || 0) + (groves[c.type] || 0);
-        fields += weight * (1 + (6 - Math.abs(7 - c.roll)) / 10);
+          ? 0.85 * (weights[c.type] || 0)
+          : 3.5 + (weights[c.type] || 0) + (groves[c.type] || 0);
+        fields += weight * (1 + (6 - Math.abs(7 - c.roll)) / 7);
       }
-      return W.pioneer(g, p, k, known).fresh.length * 2 + fields;
-    };
-    // Several roads can lead to the same site, so rate each one once. Blocked sites have no rating.
-    const ratings = new Map();
-    const rating = (k) => {
-      if (!ratings.has(k)) ratings.set(k, W.villageProblem(g, k, p, false) ? null : score(k));
-      return ratings.get(k);
+      return fields;
     };
     const ready = build && maxBy(W.sites(g, p), score);
     if (ready) return { type: 'village', key: ready };
+    // Walk along free edges from the own network. Every corner remembers the first road towards it.
     const roads = W.roads(g, p);
-    const choices = [];
-    for (const e of roads) {
-      for (const mid of g.roads[e].ends) {
-        if (v[mid].town || v[mid].roads.some((t) => g.roads[t].owner === p.id)) continue;
-        // Evaluate both the immediate site and the continuation with the same spacing rule as a build.
-        const immediate = rating(mid);
-        if (immediate !== null) {
-          choices.push([e, 30 + immediate]);
-          continue;
-        }
-        for (const f of v[mid].roads) {
-          if (f === e) continue;
-          const [a, b] = g.roads[f].ends;
-          const later = rating(a === mid ? b : a);
-          if (later !== null && W.roadClear(g, f, p)) choices.push([e, later]);
+    const connected = (k) => v[k].town || v[k].roads.some((e) => g.roads[e].owner === p.id);
+    const paths = new Map();
+    for (const edge of roads)
+      for (const end of g.roads[edge].ends)
+        if (!connected(end) && !paths.has(end)) paths.set(end, { edge, length: 1 });
+    let pick,
+      best = -Infinity;
+    for (const [k, { edge, length }] of paths) {
+      if (!W.villageProblem(g, k, p, false)) {
+        const value = score(k) - length * roadEffort;
+        if (value > best) {
+          best = value;
+          pick = edge;
         }
       }
+      if (length === 6) continue;
+      for (const next of v[k].roads) {
+        const end = g.roads[next].ends.find((x) => x !== k);
+        if (!paths.has(end) && !connected(end) && W.roadClear(g, next, p))
+          paths.set(end, { edge, length: length + 1 });
+      }
     }
-    const pick = maxBy(choices, (x) => x[1]);
-    const e = pick?.[0] || roads[0];
+    const e = pick || roads[0];
     return e ? { type: 'road', edges: [e] } : null;
   }
   const preferred = {
-    wood: 3,
-    stone: 3,
-    food: 1.6,
-    gold: 4,
-    ore: 3.5,
-    mana: 1.7,
+    wood: 3.5,
+    stone: 2.6,
+    food: 1.9,
+    gold: 3.8,
+    ore: 3.2,
+    mana: 1.2,
   };
 
+  // Two founding villages want many different goods. Mana pays off too late to matter here.
+  const founding = { wood: 3.5, stone: 3.5, food: 2.7, gold: 3.4, ore: 2, mana: 0 };
   function placement(g, random = Math.random) {
     const p = g.players[g.active],
       sites = W.startSites(g);
     const types = W.fieldTypes(g, p);
-    const easy = p.computer === 'easy',
-      hard = skilled(p);
-    // Mana pays off later than goods, so the two strongest levels settle alike with every people.
-    const eager = p.race === 4 && !['expert', 'extreme'].includes(p.computer);
     const value = (k) =>
       sum(
         g.vertices[k].cells.map((id) => {
           const c = g.cells[id];
           if (!c.roll) return 0;
-          const weight = {
-            wood: 3,
-            food: 3,
-            stone: 2.5,
-            gold: 2.6,
-            ore: 2.3,
-            mana: eager ? 2.5 : 1.6,
-          }[c.type];
-          return weight * (1 + (6 - Math.abs(7 - c.roll)) / 5) * (types.has(c.type) ? 0.55 : 1);
+          return founding[c.type] * (1 + (6 - Math.abs(7 - c.roll)) / 8) * (types.has(c.type) ? 0.3 : 1);
         }),
       );
-    const key = maxBy(sites, (k) => {
+    const seen = sites.filter(() => !overlooks(p, random));
+    const key = maxBy(seen.length ? seen : sites, (k) => {
       const diversity = new Set(W.startTypes(g, k)).size;
       const space = p.home ? Math.min(5, dist(g.vertices[p.home], g.vertices[k])) : 0;
-      return value(k) + diversity * (p.home ? 2 : 1) + space + random() * (easy ? 12 : hard ? 0.25 : 4);
+      return value(k) + diversity * 5 + space + 0.25 * random();
     });
     const edge = maxBy(W.startRoads(g, key), (e) => {
       const mid = g.roads[e].ends.find((x) => x !== key);
@@ -186,6 +176,16 @@ const MapEvaluation = (() => {
     return { type: 'place', key, edge };
   }
 
-  return { placement, extension, dist, maxBy, preferred, blockadeValues, expectedYield, skilled };
+  return {
+    placement,
+    extension,
+    dist,
+    maxBy,
+    preferred,
+    blockadeValues,
+    expectedYield,
+    blindness,
+    overlooks,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = MapEvaluation;

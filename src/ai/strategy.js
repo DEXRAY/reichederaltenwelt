@@ -2,21 +2,85 @@
 const ComputerStrategy = (() => {
   'use strict';
   const W = typeof module === 'undefined' ? World : require('../game/game.js');
-  const { extension, maxBy, preferred, blockadeValues, skilled } =
+  const { extension, maxBy, preferred, blockadeValues } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
 
+  // How much every level wants an action, on every map and with any number of rivals. The numbers come
+  // from tens of thousands of games between computers on all kinds of maps, each with slightly different
+  // priorities. Entries with a dot only apply in the situation they name.
+  const priorities = {
+    village: 235,
+    road: 130,
+    'road.few': 75,
+    upgrade2: 185,
+    upgrade3: 180,
+    'upgrade.tower': 12,
+    tower: 150,
+    'tower.raise': 185,
+    'tower.more': 30,
+    tavern: 175,
+    quarry: 125,
+    mint: 115,
+    mill: 70,
+    farm: 75,
+    'farm.hungry': 130,
+    range: 80,
+    forge: 75,
+    'forge.city': 120,
+    stable: 130,
+    market: 55,
+    wall: 30,
+    'wall.invaded': 145,
+    'wall.danger': 0,
+    barracks: 20,
+    'barracks.danger': 0,
+    'range.danger': 0,
+    'barracks.invaded': 55,
+    economy: 185,
+    magic: 130,
+    'magic.tower': 165,
+    war: 80,
+    'war.invaded': 130,
+    'research.last': 35,
+    'research.dwarves': 14,
+    militia: 0,
+    troops: 40,
+    'troops.archers': 28,
+    'recruit.invaded': 64,
+    'recruit.danger': 0,
+    'recruit.early': -70,
+    'recruit.size': -3,
+    ruin: 210,
+    'ruin.fame': 16,
+    'ruin.march': 140,
+    duel: 55,
+    'duel.invader': 185,
+    siege: 200,
+    'siege.step': 100,
+    'siege.march': 70,
+    'siege.decisive': 0,
+    'home.march': 190,
+    fetch: 155,
+    stroll: 40,
+    blockade: 20,
+    glory: 78,
+  };
+  // Fights below these margins wait for a better moment, and a longer way has to be worth it.
+  const margins = { ruin: -15, march: 5, duel: 10, siege: 0 };
+
   // Compare whole orders. Only the best affordable formation competes with the
-  // other actions, so unlocking more combinations doesn't bias the random choice.
-  function planRecruitment(g, p, invader, plan) {
-    const hard = skilled(p);
+  // other actions, so unlocking more combinations doesn't bias the choice.
+  function planRecruitment(g, p, invader, danger, plan, w) {
     const limits = W.recruitment(g, p);
     const counts = W.units.map(() => 0);
-    const priorities = [38, 97, 102, 102].map(
-      (base, i) =>
-        base + (invader ? 64 : 0) + (p.race === 3 ? 10 : 0) + (hard && i >= 1 && p.army[1] < 3 ? 28 : 0),
-    );
-    // Upkeep and the shared action make every further order of a large army less urgent.
-    const fatigue = hard ? 5 * Math.max(0, W.size(p) - 5) : 0;
+    const basis =
+      (invader ? w['recruit.invaded'] : 0) +
+      danger * w['recruit.danger'] +
+      (p.race === 3 ? 10 : 0) +
+      w['recruit.early'] * Math.max(0, 1 - g.round / 20) +
+      w['recruit.size'] * Math.max(0, W.size(p) - 5);
+    const value = (i) =>
+      basis + (i ? w.troops + 5 * Math.min(i, 2) + (p.army[1] < 3 ? w['troops.archers'] : 0) : w.militia);
     let best;
 
     // Visit each order once, strongest types first. Adding another unit cannot
@@ -24,18 +88,18 @@ const ComputerStrategy = (() => {
     function extend(start, priority) {
       for (let j = start; j < W.strongestFirst.length; j++) {
         const i = W.strongestFirst[j];
-        const score = Math.max(priority, priorities[i]);
+        const score = Math.max(priority, value(i));
         for (counts[i] = 1; counts[i] <= limits[i].limit; counts[i]++) {
           const { cost, army, total } = W.recruitPlan(p, counts);
           const after = { ...p, army };
           const due = W.upkeep(after);
-          if (p.computer !== 'easy' && p.bag.food < due.food) break;
+          if (p.bag.food < due.food) break;
           if (!W.enough(p, cost)) {
             // A missing component can still guide market trades and resource moves.
-            if (total === 1) plan(score - fatigue, { type: 'recruit', counts: [...counts] }, cost, due);
+            if (total === 1) plan(score, { type: 'recruit', counts: [...counts] }, cost, due);
             break;
           }
-          if (hard && p.bag.gold - cost.gold < due.gold) break;
+          if (p.bag.gold - cost.gold < due.gold) break;
           const power = W.strength(after) + (invader ? W.archerDefense * counts[1] : 0);
           if (!best || power > best.power || (power === best.power && cost.gold < best.cost.gold)) {
             best = { power, cost, due, counts: [...counts], score: score + Math.min(20, 5 * (total - 1)) };
@@ -45,87 +109,23 @@ const ComputerStrategy = (() => {
         counts[i] = 0;
       }
     }
-    extend(0, 0);
-    if (best) plan(best.score - fatigue, { type: 'recruit', counts: best.counts }, best.cost, best.due);
+    extend(0, -Infinity);
+    if (best) plan(best.score, { type: 'recruit', counts: best.counts }, best.cost, best.due);
   }
 
-  // What a very hard computer adds to the priorities of a hard one. Found by self-play: the strongest
-  // look-ahead showed the direction, many quick games against hard computers the size.
-  // Small realms fall to conquest, so "guard" counts on top while the capital is in danger.
-  const learned = {
-    few: {
-      plans: {
-        village: 10,
-        upgrade2: 50,
-        upgrade3: 25,
-        tower: 40,
-        tavern: 60,
-        mill: 10,
-        quarry: 20,
-        mint: 20,
-        farm: -10,
-        market: -25,
-        barracks: -30,
-        range: -15,
-        economy: 70,
-        magic: 20,
-        war: -10,
-        recruit: -45,
-        spell: -20,
-      },
-      guard: { recruit: 25, barracks: 55, range: 65, wall: 15, war: 20 },
-      earlyRecruit: -50,
-    },
-    many: {
-      plans: {
-        village: 20,
-        road: 40,
-        upgrade2: 65,
-        upgrade3: 45,
-        tower: 75,
-        tavern: 45,
-        mill: 15,
-        quarry: 35,
-        mint: 15,
-        market: -30,
-        barracks: -70,
-        range: -40,
-        wall: -5,
-        economy: 60,
-        magic: 45,
-        war: -10,
-        recruit: -60,
-        spell: -15,
-      },
-      guard: {},
-      earlyRecruit: -70,
-    },
-  };
-  function adjustment(g, { type, key, item }, danger) {
-    const { plans, guard, earlyRecruit } = g.players.length <= 3 ? learned.few : learned.many;
-    const tier = type === 'upgrade' ? g.vertices[key].town.level + 1 : '';
-    const name = item || (type === 'research' ? key : type + tier);
-    const early = type === 'recruit' ? earlyRecruit * Math.max(0, 1 - g.round / 20) : 0;
-    return (plans[name] || 0) + early + danger * (guard[name] || 0);
-  }
   // How close the strongest rival is to taking the capital. 0 is safe, 1 an even fight.
-  function threat(g, p) {
+  function threat(g, p, opponents) {
+    if (!opponents.length) return 0;
     if (g.vertices[p.home].town.control !== p.id) return 1.5;
-    const margins = g.players
-      .filter((o) => o !== p)
-      .map((o) => {
-        const { attack, defense } = W.matchup(g, o, p, p.home);
-        return attack.total - defense.total;
-      });
+    const margins = opponents.map((o) => {
+      const { attack, defense } = W.matchup(g, o, p, p.home);
+      return attack.total - defense.total;
+    });
     return Math.min(1.5, Math.max(0, 1 + Math.max(...margins) / 40));
   }
 
-  // What one more point of glory adds to the priority of a spell or an attack.
-  const gloryValue = 45;
   function candidates(g, p) {
-    const easy = p.computer === 'easy',
-      hard = skilled(p),
-      expert = p.computer === 'expert';
+    const w = priorities;
     const used = (type) => W.actionUsed(p, type);
     const { bag, tech, race } = p;
     const upkeep = W.upkeep(p);
@@ -136,38 +136,33 @@ const ComputerStrategy = (() => {
       occupied = capital.town.control !== p.id;
     const opponents = g.players.filter((o) => o !== p);
     const invader = opponents.find((o) => capital.cells.includes(o.pos) || o.id === capital.town.control);
-    const danger = expert && opponents.length && opponents.length < 3 ? threat(g, p) : 0;
+    const danger = threat(g, p, opponents);
     const plans = [];
     function plan(priority, cmd, cost = {}, due = upkeep) {
-      if (used(W.actionType(g, cmd))) return;
-      if (expert) priority += adjustment(g, cmd, danger);
-      if (priority > 0) plans.push({ priority, cmd, cost, due });
+      if (priority > 0 && !used(W.actionType(g, cmd))) plans.push({ priority, cmd, cost, due });
     }
 
     // Expand to productive new fields, then upgrade and train troops.
     const canBuild = !used('build'),
       canCast = !used('spell');
     const expansion = canBuild || !used('road') ? extension(g, p, preferred) : null;
-    if (expansion?.type === 'village')
-      plan(hard || owned.length < 4 ? 160 : 111, expansion, W.villageCost(g, p));
-    if (expansion?.type === 'road') {
-      const urgency = owned.length < 3 ? 136 : 79;
-      plan(urgency + (hard && owned.length < 5 ? 20 : 0), expansion, W.roadCost);
-    }
+    if (expansion?.type === 'village') plan(w.village, expansion, W.villageCost(g, p));
+    if (expansion?.type === 'road')
+      plan(w.road + (owned.length < 3 ? w['road.few'] : owned.length < 5 ? 20 : 0), expansion, W.roadCost);
     for (const key of canBuild ? owned : []) {
       const town = g.vertices[key].town;
       if (town.level < 3 && !W.upgradeProblem(g, p, town.level + 1)) {
-        const value = town.level === 1 ? (key === p.home ? 120 : 103) : hard ? 118 : 69;
         // The tower can only grow along with its settlement.
-        const bonus = (race === 0 && town.level === 1 ? 9 : 0) + (town.build.includes('tower') ? 12 : 0);
-        plan(value + (hard ? bonus : 0), { type: 'upgrade', key }, W.costs[town.level + 1]);
+        const bonus =
+          (town.build.includes('tower') ? w['upgrade.tower'] : 0) +
+          (key === p.home && town.level === 1 ? 15 : 0);
+        plan(w['upgrade' + (town.level + 1)] + bonus, { type: 'upgrade', key }, W.costs[town.level + 1]);
       }
       const next = W.towerPlan(g, p, key);
-      if (next && !next.missing.length)
-        plan(race === 4 || next.level === 3 ? 126 : hard ? 116 : 83, { type: 'tower', key }, next.cost);
+      if (next && !next.missing.length) plan(w['tower.raise'], { type: 'tower', key }, next.cost);
     }
     function build(item, priority) {
-      if (!canBuild || (counts[item] && !(hard && item === 'market' && counts.market < 3))) return;
+      if (!canBuild || counts[item]) return;
       const legal = owned.filter((k) => {
         const t = g.vertices[k].town;
         return t.build.length < W.buildingSlots[t.level] && !W.buildingProblem(g, k, item);
@@ -175,34 +170,39 @@ const ComputerStrategy = (() => {
       const key = maxBy(legal, (k) => g.vertices[k].town.level);
       if (key) plan(priority, { type: 'building', key, item }, W.buildings[item].cost);
     }
-    build('barracks', invader ? 148 : hard && owned.length >= 2 ? 116 : 94);
-    if (counts.barracks) build('range', hard ? 119 : 100);
+    build(
+      'barracks',
+      w.barracks +
+        (invader ? w['barracks.invaded'] : 0) +
+        (owned.length >= 2 ? 25 : 0) +
+        danger * w['barracks.danger'],
+    );
+    if (counts.barracks) build('range', w.range + danger * w['range.danger']);
     if (counts.range && owned.length >= 2) {
       // Knights are the shortest way to the strong ruins as soon as a city can train them.
-      const city = owned.some((key) => g.vertices[key].town.level >= 2);
-      build('forge', hard && city ? 122 : 75);
-      if (counts.forge) build('stable', hard ? 132 : 74);
+      build('forge', owned.some((key) => g.vertices[key].town.level >= 2) ? w['forge.city'] : w.forge);
+      if (counts.forge) build('stable', w.stable);
     }
-    build('tower', race === 4 ? 115 : hard && owned.length >= 3 ? 105 : 80);
-    build('market', hard ? (counts.market ? 60 : 86) : 62);
-    build('wall', invader && !occupied ? 164 : 49);
-    build('farm', bag.food <= upkeep.food + 1 ? 128 : 73);
-    build('quarry', 80);
-    build('mill', 81);
-    build('mint', hard ? 100 : 84);
+    build('tower', w.tower + (race === 4 || owned.length >= 3 ? w['tower.more'] : 0));
+    build('market', w.market);
+    build('wall', invader && !occupied ? w['wall.invaded'] : w.wall + danger * w['wall.danger']);
+    build('farm', bag.food <= upkeep.food + 1 ? w['farm.hungry'] : w.farm);
+    build('quarry', w.quarry);
+    build('mill', w.mill);
+    build('mint', w.mint);
     // The daily experience pays off most when it starts early.
-    build('tavern', hard ? 118 : 56);
+    build('tavern', w.tavern);
     const research = {
-      economy: 96,
-      magic: hard && tower >= 2 ? 100 : 65,
-      war: invader ? 172 : hard ? 124 : 108,
+      economy: w.economy,
+      magic: tower >= 2 ? w['magic.tower'] : w.magic,
+      war: invader ? w['war.invaded'] : w.war,
     };
     for (const key of used('research') ? [] : Object.keys(tech)) {
       if (tech[key] === 3) continue;
-      const priority = tech[key] === 2 ? 130 : research[key];
-      plan(priority + (hard && race === 2 ? 14 : 0), { type: 'research', key }, W.price(p, key));
+      const bonus = (tech[key] === 2 ? w['research.last'] : 0) + (race === 2 ? w['research.dwarves'] : 0);
+      plan(research[key] + bonus, { type: 'research', key }, W.price(p, key));
     }
-    if (!used('recruit')) planRecruitment(g, p, invader, plan);
+    if (!used('recruit')) planRecruitment(g, p, invader, danger, plan, w);
 
     const reach = W.reach(g, p);
     const free = reach.filter((i) => !W.guarded(g.cells[i]) && !opponents.some((o) => o.pos === i));
@@ -226,20 +226,20 @@ const ComputerStrategy = (() => {
       if (variant) cmd.variant = variant;
       if (enemy) cmd.enemy = enemy.id;
       const option = W.spellPlan(g, p, cmd);
-      if (option.problem || (!easy && option.due?.food > bag.food)) return;
-      if (hard && option.due?.gold > bag.gold) priority -= 50;
+      if (option.problem || option.due?.food > bag.food) return;
+      if (option.due?.gold > bag.gold) priority -= 50;
       // Königsfrieden already has its glory in the priority.
-      if (expert && option.gloryLeft && option.id !== 'peace') priority += gloryValue;
+      if (option.gloryLeft && option.id !== 'peace') priority += w.glory;
       plan(priority, cmd, option.cost, option.due);
     }
     // Orcs earn glory for the first victory with each war spell, so they also prepare fights they would win.
     function ignite(priority, other, key) {
-      if (!expert || race !== 3 || p.ap < 2 || p.effects.ready) return;
+      if (race !== 3 || p.ap < 2 || p.effects.ready) return;
       const light = other.army[0] + other.army[1];
       for (const index of [4, 3, 2]) {
         if (index === 3 && key) continue;
         if (index === 2 && !(light && (!other.rank || W.size(other) > 1))) continue;
-        if (W.firstVictory(p, W.spells.red[index][0])) spell(priority + gloryValue + index, 'red', index);
+        if (W.firstVictory(p, W.spells.red[index][0])) spell(priority + w.glory + index, 'red', index);
       }
     }
     // A preparation is only useful if it can change a reachable battle.
@@ -254,52 +254,50 @@ const ComputerStrategy = (() => {
       spell(priority + 2, 'dark', 3);
       spell(priority - 8, 'red', 0, margin(other, key) < -20 ? 'risk' : 'safe');
     }
-    spell(182, 'white', 4);
-    spell(169, 'green', 4);
-    spell(179, 'blue', 4);
-    spell(126, 'blue', 2);
-    spell(141, 'green', 3);
-    if (bag.food <= upkeep.food) spell(180, 'green', 0, 'food');
-    if (bag.wood < 2) spell(71, 'green', 0, 'wood');
-    if (bag.ore < 2 || bag.stone < 2) spell(93, 'red', 1);
-    if (bag.gold <= upkeep.gold + 1) spell(119, 'blue', 0);
-    if (bag.gold < 5) spell(125, 'dark', 2, 'loot');
-    // These spells earn glory once, so the first cast does not wait for the best moment.
-    if (expert && race === 4) {
-      spell(60, 'dark', 2, 'loot');
-      spell(60, 'dark', 3);
-    }
-    if (W.level(p) < W.levelXp.length) {
-      spell(63, 'white', 0);
-      if (p.army[0] && (W.size(p) >= 4 || bag.food < upkeep.food)) spell(87, 'dark', 0);
-    }
-    spell(132, 'white', 1, 'heal');
-    if (invader || W.size(p) >= 4) spell(90, 'white', 1, 'protect');
+    spell(130, 'white', 4);
+    spell(140, 'green', 4);
+    spell(145, 'blue', 4);
+    spell(55, 'blue', 2);
+    spell(80, 'green', 3);
+    if (bag.food <= upkeep.food) spell(120, 'green', 0, 'food');
+    if (bag.wood < 2) spell(10, 'green', 0, 'wood');
+    if (bag.ore < 2 || bag.stone < 2) spell(70, 'red', 1);
+    if (bag.gold <= upkeep.gold + 1) spell(90, 'blue', 0);
+    // The once-only glory of these spells does not wait for the best moment.
+    spell(bag.gold < 5 ? 80 : 10, 'dark', 2, 'loot');
+    if (race === 4) spell(10, 'dark', 3);
+    if (W.level(p) < W.levelXp.length && p.army[0] && (W.size(p) >= 4 || bag.food < upkeep.food))
+      spell(45, 'dark', 0);
+    spell(75, 'white', 1, 'heal');
+    if (invader || W.size(p) >= 4) spell(35, 'white', 1, 'protect');
     if (W.size(p) < 9) {
-      spell(93, 'green', 1);
-      spell(108, 'white', 3, p.army[0] ? 'promote' : 'summon');
-      spell(115, 'dark', 4, p.army[0] >= 2 ? 'offer' : 'summon');
-      spell(p.lastBattle?.ours.some(Boolean) ? 127 : 83, 'dark', 1);
-      spell(114, 'blue', 3);
+      spell(70, 'green', 1);
+      spell(140, 'white', 3, p.army[0] ? 'promote' : 'summon');
+      spell(95, 'dark', 4, p.army[0] >= 2 ? 'offer' : 'summon');
+      spell(p.lastBattle?.ours.some(Boolean) ? 40 : 5, 'dark', 1);
+      spell(85, 'blue', 3);
     }
     if (!used('attack')) {
-      if (occupied && !capital.cells.includes(p.pos)) march(190, capital.cells);
+      // One more capital brings the majority.
+      const decisive = W.control(g, p).length + 1 > g.players.length / 2;
+      if (occupied && !capital.cells.includes(p.pos)) march(w['home.march'], capital.cells);
       for (const key of W.sieges(g, p)) {
         const enemy = g.players[g.vertices[key].town.control];
-        if (margin(enemy, key) >= 0 || key === p.home) {
+        if (margin(enemy, key) >= margins.siege || key === p.home) {
           // A conquest without a majority earns nothing yet, so it can wait for better moves.
-          const held = W.control(g, p).length + 1;
-          const step = hard && key !== p.home && held <= g.players.length / 2;
-          plan(step ? 100 : 200, { type: 'siege', key });
-        } else prepare(188, enemy, key);
+          const step = key !== p.home && !decisive;
+          plan(step ? w['siege.step'] : w.siege, { type: 'siege', key });
+        } else prepare(140, enemy, key);
       }
       for (const o of opponents) {
         if (!reach.includes(o.pos)) continue;
-        if (margin(o) >= (hard ? 15 : 0)) {
-          const glory = expert && W.matchup(g, p, o).attack.glory ? gloryValue : 0;
-          move(o === invader ? 184 : 104 + glory, o.pos);
-          ignite(150, o);
-        } else prepare(145, o);
+        if (margin(o) >= margins.duel) {
+          move(
+            o === invader ? w['duel.invader'] : w.duel + (W.matchup(g, p, o).attack.glory ? w.glory : 0),
+            o.pos,
+          );
+          ignite(100, o);
+        } else prepare(95, o);
       }
       const targets = [];
       // Untouched garrisons of the same rank fight alike, whatever their theme.
@@ -309,42 +307,42 @@ const ComputerStrategy = (() => {
         if (!site || opponents.some((o) => o.pos === c.id)) continue;
         const advantage = c.guards ? margin(site) : (known[site.rank] ??= margin(site));
         if (reach.includes(c.id)) {
-          if (advantage >= (easy ? -30 : 0)) {
-            move(144 + site.fame * 6, c.id);
-            ignite(146 + site.fame * 6, site);
-          } else prepare(153, site);
-        } else if (advantage >= 15) targets.push(c.id);
+          if (advantage >= margins.ruin) {
+            move(w.ruin + site.fame * w['ruin.fame'], c.id);
+            ignite(w.ruin + site.fame * w['ruin.fame'], site);
+          } else prepare(105, site);
+        } else if (advantage >= margins.march) targets.push(c.id);
       }
       if (targets.length) {
-        march(race === 3 ? 127 : 88, targets);
+        march(w['ruin.march'] + (race === 3 ? 40 : 0), targets);
         if (p.ap > 1) {
-          spell(132, 'red', 3);
-          spell(129, 'green', 2, 'march');
+          spell(80, 'red', 3);
+          spell(85, 'green', 2, 'march');
         }
       }
-      if (hard && !occupied) {
+      if (!occupied) {
         const goals = g.homes.filter((k) => {
           const defender = g.vertices[k].town.control;
           return defender !== p.id && margin(g.players[defender], k) >= 15;
         });
         if (goals.length)
           march(
-            bag.food >= upkeep.food ? 145 : 65,
+            w['siege.march'] + (decisive ? w['siege.decisive'] : 0),
             goals.flatMap((k) => g.vertices[k].cells),
           );
       }
     }
     // Rating every realm is expensive and only matters for blockades and hostile spells.
     const hostile = canCast && (invader || bag.gold < 4);
-    const totals = hard && opponents.length && (free.length || hostile) ? W.totals(g) : null;
+    const totals = opponents.length && (free.length || hostile) ? W.totals(g) : null;
     if (totals) {
       const rival = invader || maxBy(opponents, (o) => totals[o.id] + o.dominion);
-      if (bag.gold < 4) spell(89, 'dark', 2, 'steal', rival);
-      if (invader) spell(117, 'green', 2, 'thicket', rival);
+      if (bag.gold < 4) spell(40, 'dark', 2, 'steal', rival);
+      if (invader) spell(70, 'green', 2, 'thicket', rival);
     }
     const blockades = blockadeValues(g, p, free, totals);
-    return { plans, free, move, upkeep, markets: counts.market, blockades };
+    return { plans, free, move, upkeep, markets: counts.market, blockades, w };
   }
-  return { candidates };
+  return { candidates, priorities };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerStrategy;

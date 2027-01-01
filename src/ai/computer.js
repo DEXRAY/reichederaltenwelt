@@ -2,7 +2,7 @@
 const Computer = (() => {
   'use strict';
   const W = typeof module === 'undefined' ? World : require('../game/game.js');
-  const { placement, maxBy, preferred, skilled } =
+  const { placement, maxBy, preferred, overlooks } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
   const { candidates } = typeof module === 'undefined' ? ComputerStrategy : require('./strategy.js');
   const { search, solve, settings } = typeof module === 'undefined' ? ComputerSearch : require('./search.js');
@@ -35,18 +35,11 @@ const Computer = (() => {
       return { type: 'trade', partner: 'market', exchanges: [{ give, take }] };
   }
 
-  // Easy samples three options, medium adds variation and hard accounts for upkeep.
-  function select(choices, p, random) {
+  // Take the most urgent option. Avoid desertion first, then unpaid wages.
+  function select(options, p, random) {
     const { bag } = p;
-    const easy = p.computer === 'easy',
-      hard = skilled(p);
+    const choices = options.filter(() => !overlooks(p, random));
     if (!choices.length) return { type: 'pass' };
-    if (easy) {
-      const sample = () => choices[Math.floor(random() * choices.length)];
-      return maxBy([sample(), sample(), sample()], (x) => x.priority).cmd;
-    }
-    if (!hard) return maxBy(choices, (x) => x.priority + random() * 36).cmd;
-    // A hard opponent avoids desertion first, then unpaid wages.
     return maxBy(
       choices,
       ({ priority, cost, due }) =>
@@ -61,10 +54,8 @@ const Computer = (() => {
     if (!p.computer || p.done || g.win) return null;
     if (g.setup) return placement(g, random);
     if (p.computer === 'extreme') return solve(foresee(g, p, random), choose);
-    const { plans, free, move, upkeep, markets, blockades } = candidates(g, p);
+    const { plans, free, move, upkeep, markets, blockades, w } = candidates(g, p);
     const { bag } = p;
-    const hard = skilled(p),
-      expert = p.computer === 'expert';
     if (p.effects.rune) {
       const repeats = plans.filter((x) => W.repeatable(p, x.cmd.type) && W.enough(p, x.cost));
       if (repeats.length) return select(repeats, p, random);
@@ -78,26 +69,25 @@ const Computer = (() => {
     const deficit = (k) => Math.max(0, (goal[k] || 0) + (due[k] || 0) - (bag[k] || 0));
     const need = (k) =>
       deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k === 'mana' ? W.races[p.race].mana : k] || 0));
-    if (hard && !W.actionUsed(p, 'trade')) {
+    if (!W.actionUsed(p, 'trade')) {
       const offer = marketTrade(bag, markets, goal, due, deficit);
-      // A very hard opponent keeps its stock unless the deal completes the purchase.
+      // Keep the stock unless the deal completes the purchase.
       const open = Object.keys(W.goods).reduce((n, k) => n + deficit(k), 0);
-      if (offer && !(expert && open > offer.exchanges.length)) return offer;
+      if (offer && open <= offer.exchanges.length && !overlooks(p, random)) return offer;
     }
     if (free.length) {
-      // One expected resource denied is worth 80 priority points. Compare
-      // destinations before capping the action below a favorable ruin attack.
+      // Compare destinations before capping the action below a favorable ruin attack.
       const current = blockades.get(p.pos) || 0;
       const priority = (i) => {
         const key = g.cells[i].type;
-        const gain = (blockades.get(i) || 0) - current;
-        if (hard && bag[key] < upkeep[key]) return 148 + Math.max(0, gain) * 80;
-        return (hard && deficit(key) > 0 ? 91 : 40) + gain * 80;
+        const gain = ((blockades.get(i) || 0) - current) * w.blockade;
+        if (bag[key] < upkeep[key]) return w.fetch + 40 + Math.max(0, gain);
+        return (deficit(key) > 0 ? w.fetch : w.stroll) + gain;
       };
       // Break ties with the realm's own needs. A valuable blockade may be
       // worth keeping instead of walking to a low-value resource.
       const dest = maxBy(free, (i) => priority(i) + need(g.cells[i].type) / 100);
-      move(Math.min(148, priority(dest)), dest);
+      move(Math.min(w.fetch + 40, priority(dest)), dest);
     }
     const choices = plans.filter((x) => W.enough(p, x.cost));
     return select(choices, p, random);
