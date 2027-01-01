@@ -39,7 +39,17 @@ Anteil an den Siegen, 1 ist ausgeglichen. Alle Plätze spielen dieselbe Stufe bi
 | 6 | alle | 1,30 | 1,53 | 1,41 | 0,41 | 0,35 | 0,16 |
 | alle | alle | 1,04 | 1,28 | 1,34 | 0,78 | 0,56 | 0,07 |
 
-Maßgeblich ist Extrem. Dafür fehlt die Messung über alle Modi noch.
+Maßgeblich ist Extrem, hier über 9 Modi mit Version 1.46 und je 25 Partien (`node scripts/levels.js extreme:extreme:25 --players 2,4,6 --target 24,36,48`):
+
+| Spieler | Ruhm | Menschen | Elfen | Zwerge | Orks | Schattenelfen | ± |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| alle | 24 | 0,80 | 1,20 | 1,33 | 0,80 | 0,87 | 0,42 |
+| alle | 36 | 1,40 | 0,93 | 1,13 | 0,80 | 0,73 | 0,42 |
+| alle | 48 | 2,13 | 0,60 | 0,93 | 0,47 | 0,87 | 0,42 |
+| 2 | alle | 0,93 | 1,27 | 1,00 | 0,87 | 0,93 | 0,36 |
+| 4 | alle | 1,33 | 0,73 | 0,93 | 1,00 | 1,00 | 0,44 |
+| 6 | alle | 2,07 | 0,73 | 1,47 | 0,20 | 0,53 | 0,46 |
+| alle | alle | 1,44 | 0,91 | 1,13 | 0,69 | 0,82 | 0,24 |
 
 Mit Extrem schwanken die Werte bei 300 Partien um etwa ± 0,2, bei 75 Partien zu viert um ± 0,45. Nach 1.42 bekamen Menschen ihren Volksruhm schon ab der ersten Stadt und Schattenelfen erst ab Turm II. Seit 1.44 haben sich weder Völker noch Entscheidungen der Computer geändert, die Werte aus 1.46 gelten also auch für 1.44.
 
@@ -56,8 +66,9 @@ Alle Versuche liefen mit „Sehr schwer“.
 
 ## Offen
 
-- Zu viert liegen mit Extrem seit 1.44 alle Völker innerhalb der Schwankung um 1. Ob Schattenelfen (0,80) wirklich zurückliegen, zeigen erst mehr Partien ab Karte 15: `node scripts/levels.js extreme:extreme:150 --from 15 --threads 14`. Fallen sie deutlich unter 1, anders ausgleichen als mit Ruhm zum Start.
-- Mit Extrem gibt es noch keine Messung über alle Modi: `node scripts/levels.js extreme:extreme:25 --all --threads 14`. Mit „Sehr schwer“ werden Elfen mit Ruhmziel und Spielerzahl stärker, Orks und Schattenelfen mit der Spielerzahl schwächer.
-- Orks sind mit „Sehr schwer“ zu viert eher schwach und zu zweit eher stark. Mit Extrem liegen sie zu viert bei 1.
+- **Menschen und Königsfrieden.** Mit Extrem werden Menschen mit Ruhmziel und Spielerzahl viel zu stark, zu sechst bis 48 Ruhm gewinnen sie das 3,4-Fache ihres Anteils. Der Zauber bringt für 9 Mana 2 Ruhm und lässt sich beliebig oft wiederholen, kein anderes Volk hat eine solche Quelle. In 15 Partien zu sechst bis 48 Ruhm (`--quick`) kamen daraus im Schnitt 6,0 von 43,6 Ruhm, die anderen Völker lagen bei 36,5 bis 38,9. Ohne diese Quelle lägen Menschen also gleichauf.
+- **Orks** sind mit Extrem zu sechst sehr schwach (0,20), zu zweit und zu viert nicht. Erst nach einer Änderung am Königsfrieden erneut beurteilen, denn zu starke Menschen drücken alle anderen.
+- Schattenelfen liegen mit Extrem bei 0,82, also innerhalb der Schwankung. Mit „Schwer“ und „Sehr schwer“ sind sie klar zu schwach, das liegt zum Teil am Spiel dieser Stufen. Fallen sie mit Extrem deutlich unter 1, anders ausgleichen als mit Ruhm zum Start.
+- Ob `--quick` dieselbe Balance zeigt wie die volle Vorausschau, ist noch zu vergleichen: `node scripts/levels.js extreme:extreme:75 --players 2,4,6 --target 24,36,48 --quick --threads 14`.
 - Mit „Sehr schwer“ enden zu dritt bis 48 Ruhm etwa 80 % der Partien mit einem Militärsieg, zu zweit etwa 70 %.
 - Ab 4 Spielern lohnen sich große Heere für die Computer wenig, Militärsiege kommen kaum vor.
