@@ -34,6 +34,7 @@ function createDialogs(view, ui, submit) {
     manaNote,
     esc,
     item,
+    duelBox,
   } = ui;
 
   function profile(p) {
@@ -42,6 +43,7 @@ function createDialogs(view, ui, submit) {
       name(p),
       `
       <h3>${r.hero} · ${r.role}${computerLabel(p)}</h3>
+      ${p === player() || view.game.win ? '' : duelBox(p)}
       <p>Stufe ${W.level(p)} · ${heroXp(p)} · ${W.speed(p)} Bewegung</p>
       ${muted(r.name + ' · ' + symbols(r.bonus))}<p class="race-start">Startbonus ${bonusLine(r)}</p>
       ${stack(

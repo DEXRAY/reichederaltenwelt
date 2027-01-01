@@ -17,9 +17,9 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 | Befehle: `World.act` prüft und verarbeitet jeden Zug | `src/game/game.js` | `game` |
 | Karte, Straßen, Bewegung, Ruinen- und Monsterwerte | `src/game/map.js` | `expansion`, `ruins` |
 | Veränderte Karten, Kartencode, Karte der Viertelstunde | `src/game/atlas.js` (Auswahl und Vorschau in `src/ui/workshop.js`) | `atlas`, `browser.py` |
-| Siedlungen, Gebäude | `src/game/buildings.js` | `buildings`, `expansion` |
+| Siedlungen, Gebäude, Ortsnamen, fehlende Vorräte je Aktion (`shortfall` in `game.js`) | `src/game/buildings.js` | `buildings`, `expansion` |
 | Truppen, Unterhalt, Moral, Rückkehr der Ruinenwächter | `src/game/army.js` | `army`, `ruins` |
-| Kampf, Vorschau, Belagerung | `src/game/combat.js` | `combat`, `ruins` |
+| Kampf, Vorschau, Belagerung, Duellwert (`duel`) und Bedrohungen (`threats`), angezeigt von `src/ui/duel.js` | `src/game/combat.js` | `combat`, `ruins`, `browser.py` |
 | Würfelerträge, Blockaden, Lager | `src/game/economy.js` | `production`, `economy` |
 | Zauber, Türme | `src/game/magic.js` | `magic` |
 | Handel | `src/game/trade.js` | `trade`, `economy` |
@@ -30,6 +30,7 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 | Botenbericht: `dispatch` in `rules.js` speichert Ereignisse, `src/ui/dispatch.js` zeigt sie | `src/game/`, `src/ui/` | `dispatch`, `browser.py` |
 | Chronik: `log` in `rules.js` speichert alle Züge in Reihenfolge, `src/ui/chronicle.js` zeigt und kopiert sie | `src/game/`, `src/ui/` | `game`, `browser.py` |
 | Ansichten, Zustand in `view`, Partie in `view.game` | `src/ui/app.js`, gemeinsame Elemente in `components.js`, Layout in `styles/` | `browser.py` |
+| Zoom und Verschieben der Karte mit Fingern, Maus und Tasten | `src/ui/camera.js`, `styles/camera.css` | `browser.py` |
 | Karte, Bau, Heldenziele, Dialoge, Spielerübersicht | `board.js`, `construction.js`, `hero.js`, `dialogs.js`, `dashboard.js` in `src/ui/` | `browser.py` |
 | Ladereihenfolge, Versionsangaben, Offline-Export | `index.html`, `scripts/release.js`, `scripts/export.js` | `release` |
 

@@ -338,3 +338,50 @@ test('a hero without troops wears down the occupier of the own capital and learn
   play(other, { type: 'siege', key: foe.home }, high);
   assert.deepEqual([foe.army[2], hero.xp], [2, 0]);
 });
+
+test('a duel compares both directions and sees what the plain strength hides', () => {
+  const g = game(),
+    [p, o] = g.players;
+  p.army = [4, 0, 0, 0];
+  o.army = [0, 3, 0, 0];
+  const duel = W.duel(g, p, o);
+  assert.equal(duel.attack, W.forecast(g, p, o).chance);
+  assert.equal(duel.defense, W.forecast(g, o, p).chance);
+  assert.equal(W.duel(g, o, p).rating, { strong: 'weak', weak: 'strong', even: 'even' }[duel.rating]);
+  o.army = [0, 0, 9, 0];
+  assert.equal(W.duel(g, p, o).rating, 'weak');
+  assert.equal(W.duel(g, o, p).rating, 'strong');
+  Object.assign(o, { race: p.race, army: [...p.army], xp: p.xp });
+  for (const { pos } of [p, o]) g.cells[pos].type = 'wood';
+  assert.equal(W.duel(g, p, o).rating, 'even');
+});
+
+test('threats tell apart reach, siege and march, also after the rival has acted', () => {
+  const g = game(),
+    [p, o] = g.players;
+  for (const c of g.cells) Object.assign(c, { type: 'wood', roll: 5, rank: undefined });
+  const gate = g.vertices[p.home].cells;
+  p.pos = gate[0];
+  o.army = [0, 0, 5, 0];
+  const before = structuredClone(g);
+  const [far] = W.threats(g, p);
+  assert.deepEqual(far, { from: 1, hero: 0, siege: 0, march: 0 });
+  assert.deepEqual(g, before);
+
+  o.pos = gate[1];
+  o.used = ['move'];
+  const [near] = W.threats(g, p);
+  assert.equal(near.hero, W.forecast(g, o, p).chance);
+  assert.equal(near.siege, W.forecast(g, o, p, p.home).chance);
+  assert.equal(near.march, 0);
+
+  // One step outside the three fields only the march to the capital is possible.
+  o.pos = g.cells[gate[1]].near.find((i) => !gate.includes(i));
+  const [close] = W.threats(g, p);
+  assert.equal(close.siege, 0);
+  assert.equal(close.march, near.siege);
+  g.vertices[p.home].town.control = o.id;
+  assert.equal(W.threats(g, p)[0].march, 0);
+  const solo = game(1);
+  assert.deepEqual(W.threats(solo, solo.players[0]), []);
+});

@@ -144,3 +144,76 @@ dialog:has(.forecast) .row {
     gap: 0.5em;
   }
 }
+/* Duel odds against a rival hero. Shape and color both tell the rating. */
+.rating {
+  display: inline-block;
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.22em;
+}
+.duel {
+  display: grid;
+  gap: 0.35em;
+  padding: 0.7em 0.9em;
+  background: #051923;
+  border: 1px solid #587180;
+  border-left-width: 4px;
+  border-radius: 7px;
+}
+.duel.strong {
+  border-color: #7fe0a4;
+}
+.duel.even {
+  border-color: #ffd978;
+}
+.duel.weak {
+  border-color: #ff8d74;
+}
+.duel > strong {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.duel > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 3.2em;
+  align-items: center;
+  gap: 0.6em;
+}
+.duel > div span {
+  overflow-wrap: anywhere;
+}
+.duel > div b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.duel meter {
+  width: 100%;
+  height: 0.8em;
+}
+.duel meter::-webkit-meter-bar {
+  background: #334653;
+  border: none;
+}
+.duel div:nth-of-type(1) meter::-webkit-meter-optimum-value {
+  background: #83cda5;
+}
+.duel div:nth-of-type(2) meter::-webkit-meter-optimum-value {
+  background: #ff8d74;
+}
+.duel div:nth-of-type(1) meter::-moz-meter-bar {
+  background: #83cda5;
+}
+.duel div:nth-of-type(2) meter::-moz-meter-bar {
+  background: #ff8d74;
+}
+.duel .muted {
+  font-size: 0.88em;
+}
+.duel-cell {
+  white-space: nowrap;
+}
+.duel-cell .rating {
+  margin-right: 0.3em;
+}

@@ -14,6 +14,7 @@ function createConstruction(view, ui, setMode, battle) {
     muted,
     resourceName,
     townTitle,
+    locate,
     slots,
     balance,
     stack,
@@ -82,9 +83,11 @@ function createConstruction(view, ui, setMode, battle) {
     const v = view.game.vertices[key],
       t = v.town;
     return `<section class="row build-entry">
-      <div class="build-heading"><strong>${townTitle(t)}</strong>${slots(t)}</div>
-      <small>${townFields(v)}</small>
-      ${t.build.length ? `<small>${buildingNames(t)}</small>` : ''}
+      <div class="build-place">${locate(key)}<div>
+        <div class="build-heading"><strong>${townTitle(key)}</strong>${slots(t)}</div>
+        <small>${townFields(v)}</small>
+        ${t.build.length ? `<br><small>${buildingNames(t)}</small>` : ''}
+      </div></div>
       ${construction(key)}
     </section>`;
   }
@@ -161,9 +164,9 @@ function createConstruction(view, ui, setMode, battle) {
       t = v.town;
     const mine = t.owner === p.id;
     modal(
-      townTitle(t),
+      townTitle(key),
       `
-      <p>${name(view.game.players[t.owner])}${t.capital && t.control !== t.owner ? ' · Besetzt von ' + name(view.game.players[t.control]) : ''}</p>
+      <div class="build-place">${locate(key)}<p>${name(view.game.players[t.owner])}${t.capital && t.control !== t.owner ? ' · Besetzt von ' + name(view.game.players[t.control]) : ''}</p></div>
       ${muted(townFields(v))}
       ${slots(t)}
       ${muted('Gebäude · ' + (buildingNames(t) || 'Keine'))}
@@ -228,7 +231,7 @@ function createConstruction(view, ui, setMode, battle) {
         ? btn('build', icon('back') + 'Bauübersicht', key)
         : btn('town', icon('back') + 'Zur Siedlung', key)) +
         balance(W.goods) +
-        `<div class="build-heading"><strong>${townTitle(town)}</strong>${slots(town)}</div>` +
+        `<div class="build-heading"><strong>${townTitle(key)}</strong>${slots(town)}</div>` +
         muted(townFields(view.game.vertices[key])) +
         muted('Je ein Gebäude pro Rohstoff und ein Magierturm je Siedlung.') +
         (list || tower ? stack(tower + list) : muted('Hier ist derzeit kein Bau möglich.')) +

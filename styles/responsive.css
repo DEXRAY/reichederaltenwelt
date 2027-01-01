@@ -138,9 +138,6 @@
     gap: 0.3em;
     min-height: 3.85em;
   }
-  .pass {
-    margin-top: 0.75em;
-  }
   .atlas {
     width: 100%;
   }
@@ -221,8 +218,8 @@
     gap: 5px;
   }
   .toolbar .tool:has(.icon:only-child) {
-    min-height: 34px;
-    width: 34px;
+    min-height: 42px;
+    width: 42px;
   }
   .season {
     gap: 0.5em;

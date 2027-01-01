@@ -36,6 +36,12 @@ function createHelp(view, ui) {
         <p>Haben alle gepasst oder keine AP mehr, folgen Unterhalt und Siegprüfung. Die Reihenfolge bleibt gleich. Die neue Runde beginnt mit der Produktion. Der Spielstand wird nach jeder Aktion lokal gespeichert, sofern der Browser es erlaubt.</p>`,
       )}
       ${chapter(
+        'Karte und Gegner lesen',
+        `<p>Mausrad oder zwei Finger vergrößern die Karte, Ziehen verschiebt sie. Tasten · + und − für die Größe, 0 für die ganze Karte, Pfeile zum Verschieben.</p>
+         <p>Das Zeichen an einem gegnerischen Helden vergleicht ihn mit deinem. Grüner Kreis · du bist überlegen. Gelbes Quadrat · ausgeglichen. Rote Raute · gefährlich. Unter „Duell“ steht zuerst deine Siegchance als Angreifer, dann die des Gegners. Ein Klick auf den Helden zeigt auf Wunsch seine Reichweite.</p>
+         <p>Ein gestrichelter Aktionsknopf nennt, was für die günstigste Möglichkeit noch fehlt.</p>`,
+      )}
+      ${chapter(
         'Computerspieler',
         `<p>Im Hotseat wählst du ab dem zweiten Platz unter „Spielertyp“ zwischen Mensch und Computer. Online fügt der Host Computer im Raum hinzu. Volk und Spielstärke können vor dem Start für jeden Computer einzeln festgelegt werden.</p>
          <p>Alle Spielstärken können mehrere Truppen unterschiedlicher Art in einer Aktion anwerben. Für sie gelten dieselben Kosten, Aktionspunkte und Würfelchancen wie für dich.</p>

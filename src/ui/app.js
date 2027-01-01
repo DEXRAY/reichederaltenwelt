@@ -23,12 +23,14 @@
     onlineMenu: false,
     mode: '',
     draftSite: null,
-    enlarged: false,
+    rangeOf: null,
     refreshDialog: null,
     storageWarning: false,
     noticeTimer: null,
   };
   const ui = createComponents(view);
+  Object.assign(ui, createDuel(view, ui));
+  const camera = createCamera(ui.app);
   const {
     player,
     notice,
@@ -60,7 +62,7 @@
   const online = createOnlineLobby(view, ui, lobby, workshop, (keepDialog) => render(keepDialog));
   const { openRoom, onlineClick, roomScreen, sendOnline } = online;
   const panels = createDashboard(view, ui, save);
-  const { updateView, configure, defaultColumns, overview, standings, dispatchDetails } = panels;
+  const { updateView, folded, configure, defaultColumns, overview, standings, dispatchDetails } = panels;
   const { stock, profile, research, recruit, spell, aim, trade, storageWarningText } = createDialogs(
     view,
     ui,
@@ -76,6 +78,7 @@
     online,
     panels,
     heroPanel,
+    camera,
   );
 
   const saveKey = 'reiche-der-alten-welt-1';
@@ -103,6 +106,7 @@
   }
 
   function start() {
+    camera.reset();
     view.oldSave = false;
     view.game = W.create(
       view.seats
@@ -186,7 +190,21 @@
       e.preventDefault();
       e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }
+    mapKeys(e);
   });
+  // Plus, minus and zero zoom, the arrows move an enlarged map. Scrollable panels keep their arrows.
+  function mapKeys(e) {
+    if (dialog.open || app.inert || !app.querySelector('.atlas') || e.ctrlKey || e.metaKey || e.altKey)
+      return;
+    if (e.target.matches('input, select, textarea')) return;
+    const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (e.key === '+') camera.zoom(1);
+    else if (e.key === '-') camera.zoom(-1);
+    else if (e.key === '0') camera.reset();
+    else if (arrow && camera.zoomed() && !e.target.closest('.dock, .side')) camera.pan(...arrow);
+    else return;
+    e.preventDefault();
+  }
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-do]');
     if (!el || el.disabled) return;
@@ -366,7 +384,7 @@
     const p = player();
     switch (act) {
       case 'fold':
-        updateView(p, { [key]: !p.view?.[key] });
+        updateView(p, { [key]: !folded(p, key) });
         app.querySelector(`[data-do=fold][data-key="${key}"]`).focus({ preventScroll: true });
         break;
       case 'columns':
@@ -393,6 +411,7 @@
         render();
         break;
       case 'lobby':
+        camera.reset();
         view.mode = '';
         dialog.close();
         setup();
@@ -483,10 +502,25 @@
       case 'cancel':
         setMode('');
         break;
-      case 'zoom':
-        view.enlarged = !view.enlarged;
-        app.querySelector('.atlas').classList.toggle('enlarged', view.enlarged);
-        app.querySelector('[data-do=zoom]').textContent = view.enlarged ? 'Ganze Karte' : 'Karte vergrößern';
+      case 'range':
+        dialog.close();
+        view.rangeOf = +key;
+        setMode('range');
+        break;
+      case 'zoom-in':
+      case 'zoom-out':
+        camera.zoom(act === 'zoom-in' ? 1 : -1);
+        break;
+      case 'zoom-all':
+        camera.reset();
+        break;
+      case 'zoom-hero':
+        camera.show(Art.spot(view.game.cells[p.pos]));
+        break;
+      case 'locate':
+        dialog.close();
+        if (innerWidth <= 850) app.querySelector('.atlas').scrollIntoView({ block: 'nearest' });
+        camera.show(Art.spot(view.game.vertices[key]));
         break;
       case 'reselect':
         selectStart(null);

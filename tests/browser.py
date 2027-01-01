@@ -52,6 +52,11 @@ def begin(page, keys):
     # Pin only the first seat so later action scenarios are reproducible.
     page.locator("#app").evaluate("el => { const w=el.ownerDocument.defaultView; const original=w.Math.random; w.Math.random=()=>{w.Math.random=original;return 0} }")
     click(page,"start")
+    # The overview is open during the founding, when no hero stands on the map yet.
+    click(page, "menu")
+    page.locator("dialog [data-do=overview]").click()
+    expect(page.locator("dialog .realms tbody tr")).not_to_have_count(0)
+    click(page, "close")
     for key in keys:
         place(page,key)
 
@@ -131,7 +136,9 @@ def attack_target_order(page):
     click(page, "move")
     assert rows.count() == 4
     assert "Außer Reichweite" in rows.last.inner_text()
-    assert rows.last.locator("button").is_disabled()
+    # A distant rival shows both odds and the reach instead of a dead attack button.
+    assert "Siegchance" in rows.last.inner_text() and "Gegenangriff" in rows.last.inner_text()
+    assert rows.last.locator("button").get_attribute("data-do") == "range"
     # Scrolling the target list must not move the ornamental corners of the frame.
     corners = page.locator(".side > .corner")
     placed = [corners.nth(i).bounding_box() for i in range(4)]
@@ -139,6 +146,166 @@ def attack_target_order(page):
     assert body.evaluate("el => { el.scrollTop = el.scrollHeight; return el.scrollTop }") > 0
     assert [corners.nth(i).bounding_box() for i in range(4)] == placed
     load_state(page, original)
+
+
+def rival_odds(page):
+    original = state(page)
+    g = state(page)
+    hero, rival = g["players"]
+    for cell in g["cells"]:
+        cell.update(type="wood", roll=5, rank=None, theme=None)
+    home = g["vertices"][hero["home"]]["cells"]
+    hero.update(pos=home[0], army=[1, 0, 0, 0])
+    rival.update(name="Boran <I>", pos=home[1], army=[0, 0, 6, 0])
+    load_state(page, g)
+    # The same rating appears on the map, in the table and in the report.
+    assert page.locator('.map use[href="#rating-weak"]').count() == 1
+    assert "5 / 95\xa0%" in page.locator("#comparison-body .col-duel .duel-cell").inner_text()
+    lines = [text.replace("\xa0", " ") for text in page.locator("#dispatch-body .conditions .bad").all_inner_texts()]
+    assert any("Boran <I> erreicht deinen Helden · Siegchance 95 %" in text for text in lines), lines
+    assert any("kann deine Hauptstadt belagern" in text for text in lines), lines
+    assert "Gefahr" in page.locator("[data-do=fold][data-key=dispatch]").inner_text()
+    # Far away the tile leads with the hero, and the reach can be drawn on the map.
+    far = max(g["cells"], key=lambda c: abs(c["x"] - g["cells"][home[0]]["x"]) + abs(c["y"] - g["cells"][home[0]]["y"]))
+    rival["pos"] = far["id"]
+    load_state(page, g)
+    assert "Gefahr" not in page.locator("[data-do=fold][data-key=dispatch]").inner_text()
+    page.locator(f'.map [data-do=cell][data-key="{far["id"]}"]').click()
+    dialog = page.locator("dialog")
+    assert dialog.locator("h2").inner_text().lower() == "held von boran <i>"
+    assert "Gefährlicher Gegner" in dialog.locator(".duel").inner_text()
+    dialog.locator("[data-do=range]").click()
+    expect(dialog).not_to_be_visible()
+    reach = page.evaluate("g => World.reach(g, {...g.players[1], used: []}).length", g)
+    assert page.locator(".map .danger-zone").count() == reach > 3
+    page.keyboard.press("Escape")
+    assert not page.locator(".map .danger-zone").count()
+    # Buttons tell what is missing but still open their dialogs.
+    hero["bag"].update(wood=0, stone=1, food=0, gold=0, ore=0)
+    load_state(page, g)
+    road = page.locator(".main-actions [data-do=road]")
+    assert road.locator('.lack .amount').get_attribute("aria-label") == "1 Holz"
+    assert road.is_enabled() and not page.locator(".main-actions [data-do=move] .lack").count()
+    hero["bag"].update(wood=1)
+    load_state(page, g)
+    assert not road.locator(".lack").count()
+    load_state(page, original)
+
+
+def map_camera(page):
+    page.set_viewport_size({"width": 1280, "height": 720})
+    atlas, board = page.locator(".atlas"), page.locator(".map")
+    frame = atlas.bounding_box()
+    x, y = frame["x"] + frame["width"] / 2, frame["y"] + frame["height"] / 2
+    settled = "() => !document.querySelector('.map').style.willChange"
+    whole = board.bounding_box()
+    # A plain drag over the whole map moves nothing, the wheel zooms to the pointer.
+    under = "([x, y]) => document.elementFromPoint(x, y).closest('[data-do]')?.dataset.key"
+    tile = page.evaluate(under, [x + 90, y])
+    page.mouse.move(x + 90, y)
+    for _ in range(3):
+        page.mouse.wheel(0, -300)
+    page.wait_for_timeout(50)
+    page.wait_for_function(settled)
+    enlarged = board.bounding_box()
+    assert enlarged["width"] > whole["width"] * 2.5
+    assert page.evaluate(under, [x + 90, y]) == tile
+    # Dragging moves the map without opening the tile below, a click still does.
+    page.mouse.down()
+    page.mouse.move(x + 40, y - 30, steps=4)
+    page.wait_for_timeout(80)
+    page.mouse.up()
+    page.wait_for_function(settled)
+    moved = board.bounding_box()
+    assert abs(moved["x"] - enlarged["x"] + 50) < 2, (moved, enlarged)
+    assert not page.locator("dialog").is_visible()
+    page.wait_for_timeout(60)
+    page.mouse.click(x, y)
+    expect(page.locator("dialog")).to_be_visible()
+    click(page, "close")
+    # Another view of the same turn keeps the section, far drags never lose the map.
+    click(page, "move")
+    assert abs(board.bounding_box()["x"] - moved["x"]) < 1
+    page.keyboard.press("Escape")
+    for _ in range(8):
+        page.keyboard.press("ArrowLeft")
+    page.wait_for_function(settled)
+    assert 0 <= board.bounding_box()["x"] - frame["x"] <= 21
+    page.keyboard.press("0")
+    page.wait_for_function(settled)
+    assert board.bounding_box() == whole
+    page.keyboard.press("+")
+    expect(atlas).to_have_class("atlas zoomed")
+    page.keyboard.press("0")
+    # The small map of a settlement leads to its place.
+    click(page, "build")
+    town = page.locator("dialog [data-do=locate]").first
+    key = town.get_attribute("data-key")
+    town.click()
+    expect(page.locator(".map .pulse")).to_have_count(1)
+    page.wait_for_function(settled)
+    expect(page.locator(f'.map [data-do=town][data-key="{key}"]')).to_be_in_viewport()
+    click(page, "zoom-all")
+    page.wait_for_function(settled)
+
+
+def touch_map(browser, html, game):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.route(URL, lambda route: route.fulfill(body=html, content_type="text/html"))
+    page.goto(URL)
+    load_state(page, game)
+    atlas, board, field = page.locator(".atlas"), page.locator(".map"), page.locator(".field")
+    # The map comes first, the panels below wait folded, and every button is big enough for a finger.
+    assert page.locator("#comparison-body").is_hidden() and page.locator("#dispatch-body").is_hidden()
+    whole, side = board.bounding_box(), page.locator(".side").bounding_box()
+    assert whole["y"] + whole["height"] <= side["y"] + 1
+    expect(page.locator(".main-actions [data-do=research]")).to_be_in_viewport(ratio=1)
+    for button in page.locator(".actions button, .dock-head button:visible, .map-controls button:visible, nav button:visible").all():
+        box = button.bounding_box()
+        assert min(box["width"], box["height"]) >= 41.9, (button.get_attribute("data-do"), box)
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    touch = page.context.new_cdp_session(page)
+
+    def fingers(kind, *points):
+        touch.send("Input.dispatchTouchEvent", dict(type=kind, touchPoints=[dict(x=x, y=y, id=i) for i, (x, y) in enumerate(points)]))
+        page.wait_for_timeout(20)
+
+    settled = "() => !document.querySelector('.map').style.willChange"
+    fingers("touchStart", (170, 280), (210, 280))
+    for spread in (30, 40, 50, 60):
+        fingers("touchMove", (190 - spread, 280), (190 + spread, 280))
+    fingers("touchEnd")
+    page.wait_for_function(settled)
+    pinched = board.bounding_box()
+    assert 2.8 < pinched["width"] / whole["width"] < 3.2, pinched
+    assert field.evaluate("el => el.scrollTop") == 0 and page.evaluate("visualViewport.scale") == 1
+    # Then one finger moves the enlarged map instead of scrolling the page, and a tap opens a tile.
+    fingers("touchStart", (190, 280))
+    for y in (260, 240, 220):
+        fingers("touchMove", (190, y))
+    page.wait_for_timeout(80)
+    fingers("touchEnd")
+    page.wait_for_function(settled)
+    assert abs(pinched["y"] - board.bounding_box()["y"] - 60) < 3
+    assert field.evaluate("el => el.scrollTop") == 0
+    assert not page.locator("dialog").is_visible()
+    page.wait_for_timeout(60)
+    page.touchscreen.tap(190, 300)
+    expect(page.locator("dialog")).to_be_visible()
+    click(page, "close")
+    click(page, "zoom-all")
+    page.wait_for_function(settled)
+    # With the whole map in view a finger scrolls down to the rest of the actions.
+    fingers("touchStart", (190, 320))
+    for y in (290, 250, 200, 150):
+        fingers("touchMove", (190, y))
+    fingers("touchEnd")
+    page.wait_for_timeout(300)
+    assert field.evaluate("el => el.scrollTop") > 20
+    assert not errors, errors
+    page.close()
 
 
 def field_blockade(page):
@@ -604,7 +771,7 @@ def settlements(page):
         assert page.locator('.map use[href="#capital-flag"]').count() == len(sample["homes"])
         for town in page.locator(".map [data-do=town]").all():
             capital = town.get_attribute("data-key") in sample["homes"]
-            assert town.get_attribute("aria-label") == tier + (" · Hauptstadt" if capital else "")
+            assert town.get_attribute("aria-label").startswith(tier + (" · Hauptstadt · " if capital else " · "))
             assert town.locator('use[href="#capital-flag"]').count() == int(capital)
             assert town.locator(f'use[href="#{sprite}"]').count() == 1
             assert town.locator("text").text_content() == str(level)
@@ -636,7 +803,7 @@ def settlements(page):
     town = page.locator(f'.map [data-do=town][data-key="{key}"]')
     tile = page.locator(f'.map [data-do=cell][data-key="{cell["id"]}"]')
     for tier in ("Dorf", "Stadt"):
-        assert town.get_attribute("aria-label") == tier
+        assert town.get_attribute("aria-label").startswith(tier + " · ")
         assert tile.locator("text").text_content() == "12"
         roll = tile.locator("circle").bounding_box()
         assert roll["y"] + roll["height"] < town.bounding_box()["y"]
@@ -818,12 +985,10 @@ def solo(page):
     page.reload()
     click(page, "resume")
     assert "Zweites Dorf" in page.locator(".side").inner_text()
-    click(page, "zoom")
-    assert page.locator(".atlas").evaluate("""el => {
-        const map = el.querySelector('.map').getBoundingClientRect()
-        return el.scrollWidth > el.clientWidth && map.left >= el.getBoundingClientRect().left - 1
-    }""")
-    click(page, "zoom")
+    click(page, "zoom-in")
+    expect(page.locator(".atlas")).to_have_class("atlas zoomed")
+    click(page, "zoom-all")
+    expect(page.locator(".atlas")).to_have_class("atlas")
     click(page, "pick")
     click(page, "reselect")
     assert state(page)["setup"]["step"] == 1
@@ -1427,6 +1592,9 @@ def main():
         market(page)
         assert not stamp.is_visible()
         attack_target_order(page)
+        rival_odds(page)
+        map_camera(page)
+        touch_map(browser, html, state(page))
         field_blockade(page)
         turns(page)
         economy(page)

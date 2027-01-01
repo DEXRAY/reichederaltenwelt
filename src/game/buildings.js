@@ -152,8 +152,24 @@ const GameBuildings = (() => {
     return `Die ${goal}. ${tier[level]} braucht außer diesem Ort mindestens ${list(() => goal)}. Derzeit ${list((n) => counts[n])}.`;
   });
 
+  // Every crossing has its own fixed name, so a place keeps it through upgrades and conquests.
+  const nameStarts =
+    'Falken Raben Eichen Silber Sturm Winter Sonnen Mond Wolfs Bären Hirsch Adler Drachen Königs Eisen Gold Nebel Linden Ulmen Kupfer Grün Rosen Schwanen Fuchs'.split(
+      ' ',
+    );
+  const nameEnds =
+    'au berg feld hain stein furt tal bruck heim wacht burg hof bach moor see grund horst brunn mark fels'.split(
+      ' ',
+    );
+  function townName(g, key) {
+    // 211 shares no factor with the number of names, so neighbours differ and no name repeats.
+    const n = (Object.keys(g.vertices).indexOf(key) * 211) % (nameStarts.length * nameEnds.length);
+    return nameStarts[n % nameStarts.length] + nameEnds[Math.floor(n / nameStarts.length)];
+  }
+
   return {
     buildingCounts,
+    townName,
     tavernBonus,
     tavernLimit,
     buildings,

@@ -23,6 +23,8 @@ function createHeroPanel(view, ui) {
     used,
     townRow,
     modal,
+    duelBox,
+    defenseLine,
   } = ui;
 
   const decimal = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
@@ -30,7 +32,7 @@ function createHeroPanel(view, ui) {
   const expected = (outcome, side) => outcome?.[side] ?? '–';
   function targetInfo(other, { chance, victory, defeat, attack, defense }) {
     const enemyHero = other.effects ? ' gegen ' + W.signed(defense.hero) : '';
-    return `${odds(chance)}<br>Kampfkraft ${attack.total} gegen ${defense.total} · <span class="hero-power">Held ${W.signed(attack.hero)}${enemyHero}</span><br>Ø eigene Verluste · bei&nbsp;Sieg&nbsp;${expected(victory, 'ours')} · bei&nbsp;Niederlage&nbsp;${expected(defeat, 'ours')}`;
+    return `${odds(chance)}<br>Kampfkraft ${attack.total} gegen ${defense.total} · <span class="hero-power">Held ${W.signed(attack.hero)}${enemyHero}</span><br>Ø eigene Verluste · bei&nbsp;Sieg&nbsp;${expected(victory, 'ours')} · bei&nbsp;Niederlage&nbsp;${expected(defeat, 'ours')}${other.effects ? '<br>' + defenseLine(other) : ''}`;
   }
   function heroPanel() {
     const p = player();
@@ -48,7 +50,9 @@ function createHeroPanel(view, ui) {
     const target = event.target.closest('.hero-panel .row');
     if (!target) return;
     const button = target.querySelector('button');
-    const marker = app.querySelector(`.map [data-target="${button.dataset.do}-${button.dataset.key}"]`);
+    const { do: act, key } = button.dataset;
+    const place = act === 'range' ? 'cell-' + view.game.players[key].pos : act + '-' + key;
+    const marker = app.querySelector(`.map [data-target="${place}"]`);
     marker?.classList.toggle('highlight', event.type === 'mouseover' || event.type === 'focusin');
   }
   for (const event of ['mouseover', 'mouseout', 'focusin', 'focusout'])
@@ -87,7 +91,16 @@ function createHeroPanel(view, ui) {
       const reachable = range.includes(o.pos);
       const button = btn('cell', 'Angreifen', o.pos, '', !reachable);
       if (reachable) addTarget(title, o, button);
-      else distant.push(row(title, powerSplit(o) + '<br>Außer Reichweite', button));
+      else {
+        const { attack } = W.duel(view.game, p, o);
+        distant.push(
+          row(
+            title,
+            `${odds(attack)}<br>${powerSplit(o)}<br>${defenseLine(o)}<br>Außer Reichweite`,
+            btn('range', 'Reichweite zeigen', o.id),
+          ),
+        );
+      }
     }
     targets.sort((a, b) => b.chance - a.chance);
     const rows = targets.map((target) => target.html).concat(distant);
@@ -216,7 +229,7 @@ function createHeroPanel(view, ui) {
         ? `<p class="stat">${item(c.type)} ${resourceName(c.type)} · Produktion bei ${c.roll}</p>${fieldInfo}${c.type === 'mana' ? muted(manaNote(p)) : ''}`
         : muted('Abenteuer bereits abgeschlossen.');
     let body;
-    if (other && other !== p && can) body = battle(p, other);
+    if (other && other !== p && can) body = battle(p, other) + muted(defenseLine(other));
     else if (can && site) body = battle(p, site, null, id);
     else if (other)
       body =
@@ -225,6 +238,7 @@ function createHeroPanel(view, ui) {
           W.races[other.race].hero + ' · Stärke ' + W.strength(other) + '<br>' + powerSplit(other),
           btn('profile', 'Details', other.id),
         ) +
+        (other === p ? '' : duelBox(other)) +
         (other === p
           ? btn('move', 'Held ziehen', '', 'primary', used('move'))
           : muted(used('attack') ? 'Heldenaktion bereits genutzt.' : 'Außer Reichweite.'));
@@ -244,9 +258,14 @@ function createHeroPanel(view, ui) {
       .filter((k) => view.game.vertices[k].town)
       .map(townRow)
       .join('');
-    const title = site?.theme ? Art.monster(site.theme) + site.title : site?.title || W.terrain[c.type];
+    const place = site?.theme ? Art.monster(site.theme) + site.title : site?.title || W.terrain[c.type];
     const guards = site && !can ? row(site.kind, roster(site)) : '';
-    modal(title, details + guards + body + (sites ? stack(sites) : ''), !!site || !!other);
+    // A hero on the tile matters more than its harvest, so they come first.
+    modal(
+      other ? (other === p ? 'Dein Held' : 'Held von ' + name(other)) : place,
+      (other ? body + `<h3>${place}</h3>` + details : details + guards + body) + (sites ? stack(sites) : ''),
+      !!site || !!other,
+    );
   }
 
   return { battle, heroPanel, cell };

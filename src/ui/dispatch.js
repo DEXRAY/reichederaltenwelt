@@ -2,7 +2,8 @@
 'use strict';
 
 function createDispatch(view, ui) {
-  const { W, amount, btn, name, icon, item, terms, upkeepAmounts, resourceName, modal, esc, muted } = ui;
+  const { W, amount, btn, name, icon, item, terms, upkeepAmounts, resourceName, modal, esc, muted, threats } =
+    ui;
   const units = (n) => n + (n === 1 ? ' Einheit' : ' Einheiten');
   const line = (tone, symbol, text, extra = '') =>
     `<li class="${tone}">${symbol}<span>${text}${extra}</span></li>`;
@@ -63,6 +64,7 @@ function createDispatch(view, ui) {
         ),
       );
     }
+    for (const { alarm, text } of threats(p)) lines.push(line(alarm ? 'bad' : '', icon('swords'), text));
     for (const spell of W.spellEffects(p)) {
       const caster = spell.caster === p.id ? '' : ' · von ' + name(g.players[spell.caster]);
       lines.push(
@@ -203,7 +205,8 @@ function createDispatch(view, ui) {
 
   const title = (p) => {
     const fresh = events(p).filter((entry) => isNew(p, entry)).length;
-    return `${icon('log')}Botenbericht · Runde ${view.game.round}<span>${name(p)}</span>${fresh ? `<b class="new">${fresh} neu</b>` : ''}`;
+    const alarm = threats(p).some((threat) => threat.alarm);
+    return `${icon('log')}Botenbericht<span class="round"> · Runde ${view.game.round}</span><span>${name(p)}</span>${alarm ? '<b class="new alarm">Gefahr</b>' : ''}${fresh ? `<b class="new">${fresh} neu</b>` : ''}`;
   };
   const summary = (p) => `${incomeTotal(p)}
     <div class="conditions"><strong>Lage</strong>${conditions(p)}</div>

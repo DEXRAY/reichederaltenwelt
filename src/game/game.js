@@ -125,6 +125,7 @@ const World = (() => {
     maxTower,
     product,
     tierCounts,
+    townName,
   } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const {
     cast,
@@ -142,7 +143,7 @@ const World = (() => {
     spellTower,
     spellCost,
   } = typeof module === 'undefined' ? GameMagic : require('./magic.js');
-  const { move, fight, moveYield, plunder, battleXp, matchup, forecast } =
+  const { move, fight, moveYield, plunder, battleXp, matchup, forecast, duel, threats } =
     typeof module === 'undefined' ? GameCombat : require('./combat.js');
 
   const startingArmy = [2, 0, 0, 0];
@@ -461,6 +462,59 @@ const World = (() => {
     );
   }
 
+  // Prices of everything the map, the buildings and the research allow for an action, whatever is in stock.
+  function openPrices(g, p, action) {
+    switch (action) {
+      case 'road':
+        return roads(g, p).length ? [roadCost] : [];
+      case 'research':
+        return Object.keys(p.tech)
+          .filter((k) => p.tech[k] < tech[k].length)
+          .map((k) => price(p, k));
+      case 'recruit':
+        return recruitment(g, p).flatMap(({ limit }, i) => (limit ? [recruitCost(p, i)] : []));
+      case 'spell':
+        return affinities(p).flatMap((key) =>
+          spells[key].flatMap((_, index) => {
+            const cost = spellCost(p, key, index);
+            if (spellTower(p, key, index) > maxTower(g, p)) return [];
+            const ready = spellOptions(g, p, key, index).some((choice) =>
+              (choice.targets || [choice]).some((plan) => !plan.problem),
+            );
+            return ready || !enough(p, cost) ? [cost] : [];
+          }),
+        );
+      case 'build':
+        return towns(g, p).reduce(
+          (list, key) => {
+            const { level, build } = g.vertices[key].town;
+            const tower = towerPlan(g, p, key);
+            if (costs[level + 1] && !upgradeProblem(g, p, level + 1)) list.push(costs[level + 1]);
+            if (tower && !tower.missing.length) list.push(tower.cost);
+            if (build.length < buildingSlots[level])
+              for (const id in buildings) if (!buildingProblem(g, key, id)) list.push(buildings[id].cost);
+            return list;
+          },
+          sites(g, p).length ? [villageCost(g, p)] : [],
+        );
+    }
+  }
+  // Null if some option is affordable, otherwise what the closest one still lacks. Empty if there is no option.
+  function shortfall(g, p, action) {
+    let closest = {},
+      least = Infinity;
+    for (const cost of openPrices(g, p, action)) {
+      const missing = Object.entries(cost).filter(([k, n]) => n > p.bag[k]);
+      const total = missing.reduce((n, [k, needed]) => n + needed - p.bag[k], 0);
+      if (!total) return null;
+      if (total < least) {
+        least = total;
+        closest = Object.fromEntries(missing.map(([k, n]) => [k, n - p.bag[k]]));
+      }
+    }
+    return closest;
+  }
+
   return {
     goods,
     schools,
@@ -580,6 +634,10 @@ const World = (() => {
     guarded,
     matchup,
     forecast,
+    duel,
+    threats,
+    townName,
+    shortfall,
     armyText,
     memory,
     remember,

@@ -48,20 +48,6 @@
   r: 12px;
   fill: #fff6bb;
 }
-.founding .atlas.enlarged {
-  display: block;
-  justify-items: start;
-  align-content: start;
-  overflow: auto;
-  overscroll-behavior: contain;
-  width: 100%;
-  height: 100%;
-}
-.founding .atlas.enlarged .map {
-  width: max(1340px, 145%);
-  max-width: none;
-  display: block;
-}
 @media (max-width: 850px) {
   .founding .toolbar {
     display: flex;
@@ -76,8 +62,5 @@
   }
   .founding .side p {
     margin: 0.4em 0;
-  }
-  .founding .atlas.enlarged {
-    height: 60dvh;
   }
 }

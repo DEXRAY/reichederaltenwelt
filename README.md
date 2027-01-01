@@ -15,7 +15,7 @@ Klickt vor dem Start auf den Schild neben dem Spielernamen. Wählt eine der sech
 1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** die Länge der Partie fest. Zur Auswahl stehen **Aufstieg** (24, Standard), **Blütezeit** (36) und **Legende** (48). Ihr könnt auch jede andere ganze Zahl ab 1 eintragen. Tragt eure Namen ein und wählt jeweils ein Volk. Die Startseite zeigt allen, die das Spiel in derselben Viertelstunde öffnen, dieselbe Karte. **Karte mischen** verteilt sie neu. Mit **Karte ändern** wählt ihr ein Beispiel, stellt die sieben [Regler](docs/REGELN.md#karten) ein oder gebt einen Kartencode ein.
 2. Wählt **Partie starten**. Setzt in der ausgelosten Reihenfolge jeweils einen goldenen Eckpunkt und daran eine freie Straße. Bestätigt beides gemeinsam. Auch im Solospiel setzt du zweimal.
 3. Jeder hat pro Runde normalerweise zwei unterschiedliche Aktionen und kann zusätzlich einmal kostenlos handeln. Fehlt Holz oder Stein für eine Straße, kannst du über „Straße bauen“ den Rohstoff ertauschen, wenn dein Handel frei ist. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen.
-4. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Am Ende jeder Runde wird der Sieg geprüft.
+4. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Passen** den Rechner weiter. Am Ende jeder Runde wird der Sieg geprüft.
 
 Solo kannst du unter **Rangboni aktivieren** dieselben Boni wie im Mehrspielermodus nutzen. Die Option ist standardmäßig aus.
 
@@ -38,20 +38,34 @@ Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den 
 3. Alle anderen menschlichen Spieler geben den Raumcode unter **Mit Code beitreten** ein. Jeder wählt selbst einen Spitznamen und sein Volk und bestätigt mit **Bereit**. Über **Auswahl ändern** lässt sich die Wahl wieder öffnen.
 4. Der Host kann über **+ Computer hinzufügen** weitere Plätze besetzen. Er startet, sobald alle 2 bis 6 Spieler verbunden und bereit sind. Vor dem Start kann er verwaiste Plätze entfernen. Danach bleiben die Plätze für den Wiedereinstieg reserviert.
 5. Der Host lost den Startspieler aus. Während der Gründung setzt jeweils nur das angezeigte Reich sein Dorf mit Straße. Nach beiden Durchgängen ziehen alle gleichzeitig. Der Host würfelt die Ergebnisse aus und prüft jede Aktion in der Reihenfolge, in der sie bei ihm eintrifft. Wenn zwei Reiche dieselbe Straße planen, erhält der zweite Spieler eine Nachricht und behält Holz, Stein und Aktionspunkt. Über **Handel** in der oberen Leiste könnt ihr Angebote annehmen, ablehnen oder zurückziehen.
-6. Mit dem letzten Aktionspunkt endet dein Zug automatisch. Über **Runde beenden** kannst du früher passen. Oben siehst du, wie viele fertig sind und wer noch zieht. Über den Raumcode öffnest du die vollständige Liste. Karte, Chronik und Übersichten bleiben zugänglich, während du wartest. Erst wenn alle fertig sind, folgen Versorgung, Siegprüfung und gegebenenfalls die nächste Runde.
+6. Mit dem letzten Aktionspunkt endet dein Zug automatisch. Über **Beenden** kannst du früher passen. Oben siehst du, wie viele fertig sind und wer noch zieht. Über den Raumcode öffnest du die vollständige Liste. Karte, Chronik und Übersichten bleiben zugänglich, während du wartest. Erst wenn alle fertig sind, folgen Versorgung, Siegprüfung und gegebenenfalls die nächste Runde.
 
 **Bei einer Unterbrechung** versucht das Spiel automatisch, die Verbindung wiederherzustellen. Nach dem Schließen öffnest du das Spiel im selben Browserprofil unter derselben Adresse und wählst **Wieder einsteigen**. Der Host speichert die Partie lokal und muss zum Weiterspielen ebenfalls zurückkehren. Die Gäste speichern ihren persönlichen Zugang. Bei einer ausstehenden Bestätigung gleicht der Host die Nummer der letzten Anfrage ab, damit ein erneuter Versand keine zweite Aktion auslöst. Wer seine Browserdaten löscht, verliert seinen Zugang, beim Host auch den Spielstand.
 
 **Verbindung und Datenschutz.** Für verschiedene Geräte vermittelt der öffentliche PeerServer von PeerJS die Verbindung. WebRTC nutzt die in PeerJS hinterlegten STUN- und TURN-Dienste von Google und PeerJS. Je nach Netzwerk fließen die verschlüsselten Spieldaten direkt oder über einen TURN-Server. Wie bei anderen Direktverbindungen können IP-Adressen für Teilnehmer und Verbindungsdienste sichtbar sein. Nutzt Spitznamen und teilt den kurzen Code nur mit vertrauten Mitspielern. Er kann erraten werden. Im selben Browserprofil können weitere Tabs der Spielseite auch ohne Vermittlungsdienst beitreten. Ein solcher Gastplatz bleibt an diesen Tab gebunden.
 
+### Karte bewegen und vergrößern
+
+- **Maus** — Das Mausrad vergrößert die Karte an der Stelle des Zeigers. Mit gedrückter Taste ziehst du sie.
+- **Finger** — Zwei Finger vergrößern, verkleinern und verschieben die Karte. Auf der vergrößerten Karte genügt zum Verschieben einer.
+- **Tasten** — `+` und `-` ändern die Größe, `0` zeigt die ganze Karte, die Pfeiltasten verschieben sie.
+
+Über die Knöpfe am Kartenrand springst du zu deinem Helden oder zurück zur ganzen Karte. Der gewählte Ausschnitt bleibt beim Ziehen und Bauen erhalten. Jeder Ort hat einen festen Namen. In der Bauübersicht und in der Siedlungsverwaltung zeigt eine kleine Karte, wo er liegt. Ein Klick darauf führt dich hin.
+
+### Gegner einschätzen
+
+Die Kampfkraft allein täuscht, weil Konter, Zauber und Boni in der Verteidigung fehlen. Deshalb rechnet das Spiel für jeden gegnerischen Helden ein Duell in beide Richtungen aus. Ein Zeichen am Helden auf der Karte fasst es zusammen: ein grüner Kreis mit Pfeil heißt überlegen, ein gelbes Quadrat ausgeglichen, eine rote Raute gefährlich. In der Spielerübersicht steht unter **Duell** zuerst deine Siegchance als Angreifer, dann die des Gegners. Ein Klick auf den Helden zeigt beides genauer und auf Wunsch seine **Reichweite** auf der Karte.
+
+Ein gestrichelter Aktionsknopf nennt, was dir für die günstigste Möglichkeit noch fehlt. Er lässt sich trotzdem öffnen.
+
 ### Spielerübersicht und Botenbericht
 
-Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder den **Botenbericht** unabhängig ein und aus. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
+Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder den **Botenbericht** unabhängig ein und aus. Auf kleinen Bildschirmen sind beide anfangs eingeklappt, damit Karte und Aktionen Platz haben. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
 
 Der **Botenbericht** fasst zusammen, was dein Reich betrifft:
 
 - **Ertrag** zeigt die Zugänge der aktuellen Runde als Summe je Ressource, dazu entgangene Erträge. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin mit.
-- **Lage** zeigt, was gerade gilt: besetzte Hauptstädte, die Mehrheit der Hauptstädte, wirkende Zauber mit ihren Urhebern, die Moralstrafe, fehlenden Sold oder fehlende Nahrung sowie Heer und Unterhalt. Vorteile sind grün, Nachteile rot.
+- **Lage** zeigt, was gerade gilt: Gegner, die deinen Helden oder deine Hauptstadt mit Aussicht auf Erfolg erreichen, besetzte Hauptstädte, die Mehrheit der Hauptstädte, wirkende Zauber mit ihren Urhebern, die Moralstrafe, fehlenden Sold oder fehlende Nahrung sowie Heer und Unterhalt. Vorteile sind grün, Nachteile rot. Ab einer Siegchance von 50 % für den Angreifer meldet die Überschrift **Gefahr**.
 - **Diese Runde** und **Letzte Runde** listen getrennt deine Angriffe und Zauber, Angriffe und Zauber gegen dich, Verluste durch Hunger und jede eroberte Hauptstadt. **Neu** markiert, was andere seit dem Ende deines letzten Zuges getan haben.
 
 Über **Details** öffnest du die Ertragsquellen sowie Kampfwerte und Verluste beider Seiten. In Runde 1 siehst du dort Startvorrat, Volksmana und die Erträge des zweiten Startdorfs getrennt. Die **Chronik** ist das Protokoll aller Reiche. Sie enthält jede Runde in der Reihenfolge der Züge, das Neueste steht unten. **Chronik kopieren** legt sie mit Spielversion, Völkern und Ruhm als Text in die Zwischenablage, zum Beispiel für Fragen an eine KI.
