@@ -197,7 +197,7 @@ const ComputerSearch = (() => {
     }
     return best.cmd;
   }
-  const settings = { playouts: 48, depth: 4, width: 16, caution: 1, policy: 'expert' };
+  const settings = { playouts: 48, depth: 3, width: 16, caution: 1, policy: 'expert' };
   return { features, chances, search, settings };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerSearch;

@@ -34,7 +34,7 @@ Die Zufallskomponente bei der Gründung ist auf Leicht am größten und ab Schwe
 Extrem prüft auch Aktionen, die den festen Prioritäten entgehen: jeden bezahlbaren Zauber, riskantere Angriffe, weitere Bauplätze, einzelne Truppenarten und das Passen.
 
 1. **Auswählen.** Der Zug, den Sehr schwer machen würde, und die aussichtsreichsten Alternativen kommen in die engere Wahl.
-2. **Weiterspielen.** Auf einer Kopie der Partie folgt auf jede Aktion ein kurzer Ausblick. Darin spielen alle Reiche wie Sehr schwer. Jede Aktion trifft auf dieselben Würfelfolgen, damit der Vergleich fair bleibt.
+2. **Weiterspielen.** Auf einer Kopie der Partie folgt auf jede Aktion ein Ausblick über drei Runden. Darin spielen alle Reiche wie Sehr schwer. Jede Aktion trifft auf dieselben Würfelfolgen, damit der Vergleich fair bleibt.
 3. **Bewerten.** Am Ende des Ausblicks schätzt eine Bewertung die Siegchance aus Ruhm, Erträgen, Siedlungen, Forschung, Türmen und weiteren öffentlichen Werten. Ihre Gewichte stammen aus Partien zwischen Computern.
 4. **Halbieren.** Nach jedem Durchgang fällt die schwächere Hälfte weg. Die übrigen Aktionen erhalten mehr Ausblicke. Dieses Verfahren heißt Sequential Halving.
 5. **Entscheiden.** Extrem weicht nur vom Zug von Sehr schwer ab, wenn die Alternative in den Ausblicken deutlich besser abschneidet.
