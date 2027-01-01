@@ -23,7 +23,7 @@ Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksf
 | Menschen | 2 Licht, 1 Natur, 1 Arkan | +10 Kampfkraft | +1 für die zweite, dritte und vierte Stadt oder Metropole |
 | Elfen | 2 Natur, 1 Feuer, 1 Licht | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen. Jedes Feld an einer eigenen Siedlung zählt einmal |
 | Zwerge | 2 Arkan, 1 Licht, 1 Schatten | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
-| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung | +1 je besiegter Ruine (maximal 3) |
+| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung, je besiegter Ruine 2 Waren des Feldes, in das sie sich verwandelt | +1 je besiegter Ruine (maximal 3) |
 | Schattenelfen | 2 Schatten, 1 Arkan, 1 Feuer | Die Hauptstadt startet mit einem Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Magierturm II schon im Dorf, III schon in der Stadt | +1 je Stufe des höchsten Magierturms |
 
 ## Wirtschaft und Gebäude
@@ -214,7 +214,7 @@ Die Karte mischt die Positionen aller Ruinen und des Drachenhorts mit den übrig
 
 Alle 14 Ruinen bringen zusammen 21 Ruhm, mit dem Drachen sind es 26. Der Drache kämpft allein und fällt nur bei einem Sieg des Angreifers. Er behält nach einem abgewehrten Angriff seine gesamte Stärke.
 
-Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Solange der siegreiche Held dort steht, blockiert er die Feldtreffer für andere Reiche. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
+Nach dem Sieg verwandelt sich die Ruine in einen Wald, ein Hügelland, ein Kornfeld, ein Gebirge oder eine Goldmine. Der Zufall bestimmt den Feldtyp und eine der beiden Trefferzahlen. Orks erbeuten dabei sofort 2 Waren dieses Feldes. Solange der siegreiche Held dort steht, blockiert er die Feldtreffer für andere Reiche. Der Drachenhort bleibt nach dem Sieg leer und liefert keinen Ertrag.
 
 Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Mit zwei Startmilizen beträgt die Siegchance gegen Ruine I bei Elfen und Schattenelfen **58,3 %**, bei Menschen, Zwergen und Orks **72,2 %**. Im Mittel über alle fünf Völker sind es **66,7 %**. Gegen Ruine II hat ein menschlicher Held der Stufe 1 ohne weitere Boni mit acht Milizen **16,7 %**, mit zwei Rittern **95 %** Siegchance.
 

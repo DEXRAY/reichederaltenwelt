@@ -356,6 +356,8 @@ const GameCombat = (() => {
     return (key ? 'Hauptstadt erobert' : 'Sieg über ' + other.name + ', +2 Gold') + '. ' + report;
   }
   const moveYield = 2;
+  // Orcs also loot the good of the field a ruin turns into.
+  const plunder = (p, site) => (p.race === 3 && site.rolls ? moveYield : 0);
   function move(g, p, id, random) {
     const c = g.cells[id];
     const other = g.players.find((o) => o !== p && o.pos === id);
@@ -385,6 +387,8 @@ const GameCombat = (() => {
       }
       award(p, site.name, site.fame);
       credit(p, site.title, 'gold', site.gold);
+      const loot = plunder(p, site);
+      if (loot) credit(p, 'Orks · Beute', c.type, loot);
       return (
         site.title +
         ' besiegt! +' +
@@ -393,6 +397,7 @@ const GameCombat = (() => {
         site.gold +
         ' Gold. ' +
         (site.rolls ? `${terrain[c.type]} entsteht (Trefferzahl ${c.roll}). ` : '') +
+        (loot ? `Beute der Orks +${loot} ${resources[c.type]}. ` : '') +
         report
       );
     }
@@ -405,6 +410,6 @@ const GameCombat = (() => {
     return terrain[c.type] + ' erreicht.';
   }
 
-  return { move, fight, moveYield, battleXp, matchup, forecast };
+  return { move, fight, moveYield, plunder, battleXp, matchup, forecast };
 })();
 if (typeof module !== 'undefined') module.exports = GameCombat;

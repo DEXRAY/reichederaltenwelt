@@ -44,7 +44,7 @@ test('only monsters grant hero and mage bonuses, independently of troop counters
   }
 });
 
-test('monster previews agree with combat, survivors retain names and Orc glory uses the ruin tier', () => {
+test('monster previews agree with combat, survivors retain names and Orc glory counts the ruin', () => {
   const g = game(1),
     [p] = g.players;
   p.race = 3;
@@ -128,6 +128,34 @@ test('clearing every rank converts the tile in place and pays adjacent villages 
       const dice = [(Math.floor(roll / 2) - 0.5) / 6, (Math.ceil(roll / 2) - 0.5) / 6, 0, 0, 0, 0];
       play(restored, { type: 'pass' }, () => dice.shift());
       assert.equal(restored.players[0].bag.ore, p.bag.ore + 1);
+    }
+  }
+});
+
+test('orcs loot two goods of the field a ruin turns into, but nothing from the dragon', () => {
+  for (const race of [0, 3]) {
+    for (const type of ['ruin', 'dragon']) {
+      // Loaded dice reverse a sure victory over the dragon, and two kinds of fields cover the ruin.
+      for (const field of type === 'ruin' ? [0, 0.9] : [0.9]) {
+        const g = game(1),
+          [p] = g.players;
+        p.race = race;
+        p.army = [0, 0, 20, 0];
+        for (const key in p.bag) p.bag[key] = 0;
+        const index = g.cells[p.pos].near[0];
+        const c = g.cells[index];
+        Object.assign(c, { type, rank: type === 'ruin' ? 2 : undefined, theme: 'undead', roll: null });
+        const site = W.encounter(c);
+        const draws = [0.9, 0.9, 0.9, field];
+        play(g, { type: 'move', index }, () => draws.shift() ?? 0.9);
+        const expected = Object.fromEntries(Object.keys(p.bag).map((key) => [key, 0]));
+        expected.gold += site.gold;
+        const loot = race === 3 && type === 'ruin' ? 2 : 0;
+        if (loot) expected[c.type] += loot;
+        assert.deepEqual(p.bag, expected);
+        assert.equal(W.plunder(p, site), loot);
+        assert.equal(g.history.at(-1).text.includes('Beute der Orks'), loot > 0);
+      }
     }
   }
 });

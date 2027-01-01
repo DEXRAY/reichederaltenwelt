@@ -206,7 +206,10 @@ function createHeroPanel(view, ui) {
         muted(
           'Der Angriff verbraucht deine Heldenaktion. Bei Sieg betrittst du das Feld.' +
             (site.rolls
-              ? ' Die Ruine wird zum Rohstofffeld mit Trefferzahl ' + site.rolls.join(' oder ') + '.'
+              ? ' Die Ruine wird zum Rohstofffeld mit Trefferzahl ' +
+                site.rolls.join(' oder ') +
+                '.' +
+                (W.plunder(p, site) ? ' Orks erbeuten davon sofort ' + W.plunder(p, site) + ' Waren.' : '')
               : ' Der Drache verschwindet, der Hort bleibt leer.'),
         )
       : c.roll

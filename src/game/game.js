@@ -136,7 +136,7 @@ const World = (() => {
     spellTower,
     spellCost,
   } = typeof module === 'undefined' ? GameMagic : require('./magic.js');
-  const { move, fight, moveYield, battleXp, matchup, forecast } =
+  const { move, fight, moveYield, plunder, battleXp, matchup, forecast } =
     typeof module === 'undefined' ? GameCombat : require('./combat.js');
 
   const startingArmy = [2, 0, 0, 0];
@@ -515,6 +515,7 @@ const World = (() => {
     recruitCost,
     recruitPlan,
     moveYield,
+    plunder,
     battleXp,
     level,
     levelXp,

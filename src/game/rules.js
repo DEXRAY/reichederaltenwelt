@@ -64,7 +64,8 @@ const GameRules = (() => {
       role: 'Schamanin',
       mana: 'red',
       power: 10,
-      bonus: '+10 Kampfkraft und +1 Miliz je Rekrutierung. +1 Ruhm je besiegter Ruine (maximal 3).',
+      bonus:
+        '+10 Kampfkraft und +1 Miliz je Rekrutierung. Jede besiegte Ruine bringt 2 Waren ihres neuen Feldes und +1 Ruhm (maximal 3).',
     },
     {
       name: 'Schattenelfen',
