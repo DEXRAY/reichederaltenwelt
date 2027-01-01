@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.43';
+  const version = '1.44';
   const difficulties = {
     easy: 'Leicht',
     medium: 'Mittel',
@@ -45,7 +45,7 @@ const GameRules = (() => {
       mana: 'green',
       power: 0,
       bonus:
-        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. Ab 3 Siedlungen +1 Ruhm bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen.',
+        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen.',
     },
     {
       name: 'Zwerge',

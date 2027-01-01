@@ -174,13 +174,6 @@ test('each people earns extra points for its own path', () => {
     return W.racialGlory(g, elf);
   });
   assert.deepEqual(glory, [0, 0, 0, 1, 1, 2, 2, 3, 3]);
-  // Two villages are not enough, however many forests they touch.
-  const towns = W.towns(g, elf).map((key) => g.vertices[key]);
-  for (const v of towns.slice(2)) v.town.owner = dwarf.id;
-  for (const i of W.productiveFields(g, elf).keys()) g.cells[i].type = 'wood';
-  assert.ok(W.productiveFields(g, elf).size >= 4);
-  assert.equal(W.racialGlory(g, elf), 0);
-  for (const v of towns) v.town.owner = elf.id;
   dwarf.tech = { war: 3, economy: 3, magic: 3 };
   // Every ruin counts, whatever its rank. The dragon is no ruin.
   orc.honors = { 'Ruine I': 1, 'Ruine III': 2, Drachenhort: 5 };
