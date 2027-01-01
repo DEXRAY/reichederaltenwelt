@@ -22,6 +22,7 @@ function createDashboard(view, ui, save) {
     muted,
     app,
     stack,
+    duelCell,
   } = ui;
   const dispatch = createDispatch(view, ui);
 
@@ -72,6 +73,12 @@ function createDashboard(view, ui, save) {
     ['dominion', 'Herrschaftspunkte', 'Herrschaft', (p) => p.dominion],
     ['level', 'Heldenstufe', 'Stufe', W.level],
     ['power', 'Armeestärke', terms.Kampfkraft, W.strength],
+    [
+      'duel',
+      'Siegchance im Duell · wenn du angreifst / wenn dieses Reich dich angreift',
+      'Duell',
+      (p) => duelCell(p),
+    ],
     ['army', 'Truppen', 'Heer', W.size],
     ['upkeep', 'Unterhalt in Gold und Nahrung', 'Unterhalt', upkeepAmounts],
     ['roads', 'Straßen', 'Straßen', (p) => W.roadCount(view.game, p)],
@@ -93,6 +100,7 @@ function createDashboard(view, ui, save) {
     'dominion',
     'level',
     'power',
+    'duel',
     'army',
     'upkeep',
     'roads',
@@ -100,7 +108,8 @@ function createDashboard(view, ui, save) {
     'towns',
     'buildings',
   ];
-  const availableColumns = () => columns.filter(([id]) => id !== 'dominion' || view.game.players.length > 1);
+  const availableColumns = () =>
+    columns.filter(([id]) => !['dominion', 'duel'].includes(id) || view.game.players.length > 1);
   function realmTable(scores, compact = false) {
     const chosen = player().view?.columns ?? defaultColumns;
     const visible = availableColumns().filter(([id]) => !compact || id === 'score' || chosen.includes(id));
@@ -143,9 +152,11 @@ function createDashboard(view, ui, save) {
     );
   }
 
+  // Small screens start with the map. Both panels open on demand there and remember it.
+  const folded = (p, key) => p.view?.[key] ?? innerWidth <= 850;
   function dashboard(p, scores) {
     const panel = (key, title, body, extra = '') => {
-      const open = !p.view?.[key];
+      const open = !folded(p, key);
       return `<section class="dock-panel ${key}">
        <div class="dock-head"><button type="button" data-do="fold" data-key="${key}" aria-expanded="${open}" aria-controls="${key}-body">${icon('down')}${title}</button>${extra}</div>
        <div class="dock-body" id="${key}-body" tabindex="0" ${open ? '' : 'hidden'}>${body}</div>
@@ -196,6 +207,7 @@ function createDashboard(view, ui, save) {
     standings,
     ranking,
     updateView,
+    folded,
     configure,
     defaultColumns,
     overview,

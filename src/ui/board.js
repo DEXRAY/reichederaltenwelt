@@ -1,7 +1,7 @@
 // Founding, playing board, turn handoff and victory screen.
 'use strict';
 
-function createBoard(view, ui, online, panels, heroPanel) {
+function createBoard(view, ui, online, panels, heroPanel, camera) {
   const {
     tool,
     W,
@@ -28,6 +28,8 @@ function createBoard(view, ui, online, panels, heroPanel) {
     line,
     used,
     cost,
+    duelBox,
+    resourceName,
   } = ui;
   const { onlineBar, endPanel } = online;
   const { stockButton, dashboard, revealCurrentRow, standings, ranking } = panels;
@@ -51,6 +53,24 @@ function createBoard(view, ui, online, panels, heroPanel) {
     recruit: 'Rekrutieren',
   };
 
+  // Say on the button itself what an action still lacks. It stays clickable, as its dialog helps further.
+  const noOption = {
+    road: 'Keine freie Kante',
+    build: 'Kein Bauplatz',
+    research: 'Alles erforscht',
+    spell: 'Nichts zu wirken',
+  };
+  function lack(p, action) {
+    const missing = action !== 'move' && !used(action) && W.shortfall(view.game, p, action);
+    if (!missing) return '';
+    const goods = Object.entries(missing);
+    const spoken = goods.map(([k, n]) => n + ' ' + resourceName(k)).join(', ');
+    return `<small class="lack" title="${goods.length ? 'Es fehlt ' + spoken : ''}">${
+      goods.length ? 'fehlt ' + goods.map(([k, n]) => amount(k, n)).join(' ') : noOption[action]
+    }</small>`;
+  }
+  const mapControls = (hero) => `<div class="map-controls">
+    ${hero ? tool('zoom-hero', 'target', 'Zu meinem Helden') : ''}${tool('zoom-in', 'plus', 'Karte vergrößern')}${tool('zoom-out', 'minus', 'Karte verkleinern')}${tool('zoom-all', 'full', 'Ganze Karte')}</div>`;
   function status(p) {
     const race = W.races[p.race];
     const action = p.used
@@ -125,17 +145,13 @@ function createBoard(view, ui, online, panels, heroPanel) {
               : `<p>Wähle einen goldenen Eckpunkt. ${second ? 'Dein zweites Dorf darf unabhängig liegen. Jedes angrenzende Produktionsfeld bringt dir einmalig 1 Einheit.' : 'Hier startet dein Held. Du erhältst je 1 Grundrohstoff und 2 Volksmana und je 1 Mana der beiden Nachbarfarben. Beide Dörfer zusammen brauchen mindestens ein Produktionsfeld.'}</p>`
         }
         ${!view.draftSite ? muted('Jeder setzt zweimal ein Dorf mit Straße. Im zweiten Durchgang kehrt sich die Reihenfolge um. Beide Gründungen sind kostenlos.') : ''}
-        ${btn('zoom', view.enlarged ? 'Ganze Karte' : 'Karte vergrößern')}
       </div></aside>
-      <section class="atlas${view.enlarged ? ' enlarged' : ''}">${Art.board(view.game, selection, view.draftSite)}</section></div>`;
+      <section class="atlas">${Art.board(view.game, selection, view.draftSite)}${mapControls(false)}</section></div>`;
+    camera.attach(view.net ? view.net.state.id : p.id);
   }
   function selectStart(key) {
-    const area = app.querySelector('.atlas'),
-      left = area.scrollLeft,
-      top = area.scrollTop;
     view.draftSite = key;
     render();
-    app.querySelector('.atlas').scrollTo(left, top);
     if (innerWidth <= 850) app.querySelector('.atlas').scrollIntoView({ block: 'nearest' });
   }
   function render(keepDialog = false) {
@@ -172,34 +188,41 @@ function createBoard(view, ui, online, panels, heroPanel) {
           </div>
           ${view.mode === 'move' ? '' : status(p)}
           ${
-            view.net && !p.ap
+            view.net && !p.ap && view.mode !== 'range'
               ? endPanel()
               : view.mode
                 ? instructions()
                 : `
-            <h3>${line}Kostenlos${line}</h3>
-            <div class="actions">
-              ${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln'), '', '', used('trade'))}
-            </div>
-            <h3>${line}Aktionen${line}</h3>
             <div class="actions main-actions">
               ${actions
                 .map(([key, id, label]) => {
                   const done = used(key);
-                  return btn(key, icon(done ? 'check' : id) + label, '', '', done);
+                  const hint = lack(p, key);
+                  return btn(
+                    key,
+                    icon(done ? 'check' : id) + `<span>${label}${hint}</span>`,
+                    '',
+                    hint ? 'lacking' : '',
+                    done,
+                  );
                 })
                 .join('')}
             </div>
-            ${btn('pass', icon('pass') + (view.net ? 'Runde beenden' : 'Runde passen'), '', 'pass')}
+            <div class="actions turn-actions">
+              ${btn('trade', icon(used('trade') ? 'check' : 'trade') + (used('trade') ? 'Gehandelt' : 'Handeln · 0 AP'), '', '', used('trade'))}
+              ${btn('pass', icon('pass') + (view.net ? 'Beenden' : 'Passen'), '', 'pass')}
+            </div>
           `
           }
           </div>
         </aside>
         <section class="atlas">
-          ${Art.board(view.game, view.mode)}
+          ${Art.board(view.game, view.mode, view.mode === 'range' ? view.rangeOf : null)}
+          ${mapControls(true)}
         </section>
       </div>
       ${dashboard(p, scores)}`;
+    camera.attach(p.id);
     revealCurrentRow();
   }
   function curtain() {
@@ -241,13 +264,18 @@ function createBoard(view, ui, online, panels, heroPanel) {
 
   function instructions() {
     if (view.mode === 'move') return heroPanel();
+    if (view.mode === 'range') {
+      const other = view.game.players[view.rangeOf];
+      return `<div class="instructions"><h2>Reichweite von ${name(other)}</h2>
+        <p>Auf den roten Feldern kann dieser Held mit seiner nächsten Heldenaktion stehen oder angreifen.</p>
+        ${btn('cancel', 'Zurück', '', 'primary')}${duelBox(other)}</div>`;
+    }
     const data = {
       road: ['Straße bauen', `Wähle eine goldene Kante. Kosten · ${cost(W.roadCost)} und 1 AP.`],
       village: [
         'Dorf gründen',
         'Wähle ein goldenes Plus an deinem Straßennetz. Rote Kreuze markieren gesperrte Plätze. Halte mindestens zwei Straßen Abstand zu jeder Siedlung. Pro Kreuzung sind höchstens zwei Siedlungen erlaubt.',
       ],
-      siege: ['Belagern', 'Wähle eine markierte Hauptstadt.'],
     }[view.mode];
     return `<div class="instructions"><h2>${data[0]}</h2><p>${data[1]}</p>
       ${btn('cancel', 'Abbrechen')}</div>`;

@@ -27,6 +27,8 @@ const Art = (() => {
     road: 'M7 22Q-3 13 14 10q8-1 1-8M16 22Q4 16 18 13q10-2 0-11',
     town: 'M3 21V4h3v3h3V4h6v3h3V4h3v17H3M9 21v-6a3 3 0 0 1 6 0v6',
     home: 'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
+    plus: 'M12 4v16M4 12h16',
+    minus: 'M4 12h16',
     target: 'M12 4a8 8 0 1 1 0 16 8 8 0 1 1 0-16M12 1v6m0 10v6M1 12h6m10 0h6',
   };
   const icon = (key) =>
@@ -220,6 +222,12 @@ const Art = (() => {
         <path d="M-11 0q1-13 11-13T11 0L9 9 3 14 2 5 8 1 0 3-8 1-2 5-3 14-9 9Z" fill="#fff3cd" stroke="#372834" stroke-width="1.7" stroke-linejoin="round"/>
         <path d="M0-15V-2M-10-2H10" stroke="#513e37" stroke-width="2"/>
       </g>
+      <g id="rating-strong" stroke="#14251c" stroke-width="2"><circle r="10" fill="#7fe0a4"/>
+        <path d="M-5 3 0-3 5 3" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g id="rating-even" stroke="#2c2413" stroke-width="2"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#ffd978"/>
+        <path d="M-4.5-3h9M-4.5 3h9" stroke-width="3" stroke-linecap="round"/></g>
+      <g id="rating-weak" stroke="#3a0d0a" stroke-width="2"><path d="M0-11.5 11.5 0 0 11.5-11.5 0Z" fill="#ff8d74" stroke-linejoin="round"/>
+        <path d="M0-5.5V1M0 5v.1" stroke-width="3.2" stroke-linecap="round"/></g>
       <g id="house" stroke="#362421" stroke-width="2.2" stroke-linejoin="round">
         <ellipse cy="12" rx="21" ry="5" fill="#241926" opacity=".45" stroke="none"/>
         <path fill="#ffedbc" d="M-17 12V-4l11-12L6-4v16Z"/>
@@ -274,6 +282,8 @@ const Art = (() => {
     const fields = game && !g.setup && World.productiveFields(g, p);
     const moves = game && !g.setup ? World.reach(g, p) : [];
     const planning = mode === 'road' || mode === 'village';
+    // The reach of the rival given as draft, once their hero can act again.
+    const danger = mode === 'range' ? World.reach(g, { ...g.players[draft], used: [] }) : [];
     const targets =
       mode === 'startSite'
         ? World.startSites(g)
@@ -283,7 +293,7 @@ const Art = (() => {
             ? World.roads(g, p)
             : mode === 'village'
               ? World.sites(g, p)
-              : mode === 'siege'
+              : mode === 'move'
                 ? World.sieges(g, p)
                 : [];
     // Corner 3 is directly below the roll. Reserve space for its roof and for a hero on this tile.
@@ -322,6 +332,7 @@ const Art = (() => {
         ${site?.theme ? use('monster-' + site.theme, 8, -9, 1.2) : ''}
         ${c.rank ? `<rect x="-16" y="${labelY - 13}" width="32" height="25" rx="6" stroke="#ffe3a2" stroke-width="2" fill="#45304c"/><text y="${labelY + 6}" text-anchor="middle" fill="#fff1bc" font-weight="800" font-size="19">${c.rank === 4 ? 'IV' : 'I'.repeat(c.rank)}</text>` : ''}
         ${available ? '<use href="#hex" transform="scale(.93)" fill="none" stroke="#fff491" stroke-width="5"/>' : ''}
+        ${danger.includes(c.id) ? '<use href="#hex" class="danger-zone" transform="scale(.93)"/>' : ''}
         ${mode === 'move' && !available && p.pos !== c.id ? '<use href="#hex" fill="#0b182c" opacity=".55"/>' : ''}
         <use href="#hex" class="glow" fill="transparent" data-target="cell-${c.id}"/>`;
         const content =
@@ -393,19 +404,17 @@ const Art = (() => {
             <path d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#ffd9c6" stroke-width="3.5" stroke-linecap="round"/></g>`;
         }
         const body = settlement(town, x, y, colorOf(town.control ?? town.owner));
-        const label = World.tier[town.level] + (town.capital ? ' · Hauptstadt' : '');
-        if (mode === 'siege' && targets.includes(k))
+        const label =
+          World.tier[town.level] + (town.capital ? ' · Hauptstadt' : '') + ' · ' + World.townName(g, k);
+        // A hero in front of a hostile capital attacks it as directly as a tile.
+        if (mode === 'move' && targets.includes(k))
           return interactive(
-            'pick',
+            'siege',
             k,
-            'Hauptstadt angreifen · ' + World.tier[town.level],
-            `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ffe14644" stroke="#fff38d" stroke-width="3"/>` +
-              body,
-          );
-        if (mode === 'move' && g.homes.includes(k))
-          return (
-            body +
-            `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`
+            'Hauptstadt belagern · ' + World.townName(g, k),
+            `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ff742b80" stroke="#ff592f" stroke-width="4"/>` +
+              body +
+              `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`,
           );
         return !game || g.setup || mode ? body : interactive('town', k, label, body);
       })
@@ -418,7 +427,7 @@ const Art = (() => {
               const [x, y] = pos(cell);
               const raised = raisedLabel(cell);
               return `<g transform="translate(${x} ${y - (raised ? 18 : 10)}) scale(${raised ? 0.76 : 1})" style="color:${colorOf(o.id)}" pointer-events="none">
-        ${o === p ? '<circle r="25" stroke="#fff491" stroke-width="3" fill="#61371d" stroke-dasharray="8 3"/>' : ''}${use('hero')}</g>`;
+        ${o === p ? '<circle r="25" stroke="#fff491" stroke-width="3" fill="#61371d" stroke-dasharray="8 3"/>' : ''}${use('hero')}${o === p ? '' : use('rating-' + World.duel(g, p, o).rating, 18, -17)}</g>`;
             })
             .join('')
         : '';
@@ -443,6 +452,19 @@ const Art = (() => {
       ${mode === 'road' || mode === 'startRoad' ? `<g opacity="${mode === 'road' ? 0.58 : 1}">${villages}</g>${lines}` : lines + villages}
       ${heroes}</svg>`;
   }
+  // The whole map in small with one marked place, to recognize a settlement at a glance.
+  function minimap(g, key, owner) {
+    const tile = (c) => `M${c.x} ${c.y - 2}l1 1v2l-1 1-1-1v-2z`;
+    const [xs, ys] = ['x', 'y'].map((axis) => g.cells.map((c) => c[axis]));
+    const box = [Math.min(...xs) - 1, Math.min(...ys) - 2];
+    box.push(Math.max(...xs) + 1 - box[0], Math.max(...ys) + 2 - box[1]);
+    const { x, y } = g.vertices[key];
+    // Tile coordinates are half a width by a quarter height, so the picture is stretched by 1.732.
+    return `<svg class="minimap" viewBox="${box.join(' ')}" style="--ratio:${((box[2] * 1.732) / box[3]).toFixed(3)};color:${colors[owner.color]}" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${g.cells.map(tile).join('')}" fill="#5e8f7c" stroke="#12303d" stroke-width=".22"/>
+      <ellipse cx="${x}" cy="${y}" rx="1.7" ry="2.94" fill="currentColor" stroke="#fff3cd" stroke-width=".6"/></svg>`;
+  }
+  const spot = (place) => pos(place);
   const compass = `<svg viewBox="-100 -100 200 200" class="compass">
     <g fill="none" stroke="currentColor">
       <circle r="62"/><circle r="55"/><circle r="58" stroke-width="4" stroke-dasharray="1 4"/>
@@ -462,5 +484,5 @@ const Art = (() => {
       <path d="M27 42q-10 17-17 33l20 5zM92 37q12 11 19 34L88 81Q99 61 92 37M38 26q23 7 36-2 12 12 11 25-28 9-51 1 6-7 4-24M33 53q31 6 50 0 6 9 2 27-25 13-58 1 10-11 6-28" fill="#f7e4ba"/>
       <path d="M31 79q27 7 52-3M37 47q23 6 45-1" stroke="#b69669" fill="none"/>
     </g></svg>`;
-  return { board, colors, crest, item, icon, monster, definitions, ship, compass };
+  return { board, minimap, spot, colors, crest, item, icon, monster, definitions, ship, compass };
 })();

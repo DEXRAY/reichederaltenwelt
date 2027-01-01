@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const W = require('../src/game/game.js');
+const Atlas = require('../src/game/atlas.js');
 const { game, play, pass, settlement } = require('./helpers.js');
 
 test('building capacity is one, two or four by settlement tier and enforced before payment', () => {
@@ -234,4 +235,38 @@ test('a barracks trains one militia in even rounds for a small army', () => {
     return p.army[0];
   });
   assert.deepEqual(sizes, [3, 3, 4, 4]);
+});
+
+test('the shortfall names what the closest option lacks and agrees with the real command', () => {
+  const g = game(),
+    [p] = g.players;
+  const stock = (bag) => Object.assign(p.bag, { wood: 0, stone: 0, food: 0, ore: 0, gold: 0 }, bag);
+  stock({ stone: 1 });
+  assert.deepEqual(W.shortfall(g, p, 'road'), { wood: 1 });
+  assert.throws(() => W.act(g, { type: 'road', edges: [W.roads(g, p)[0]] }));
+  stock({ stone: 1, wood: 1 });
+  assert.equal(W.shortfall(g, p, 'road'), null);
+
+  // With every slot taken only upgrades and new villages are left.
+  settlement(g, p);
+  for (const k of W.towns(g, p)) g.vertices[k].town.build = ['tavern'];
+  const villages = W.sites(g, p).length ? [W.villageCost(g, p)] : [];
+  const prices = [W.costs[2], ...villages];
+  const least = Math.min(...prices.map((cost) => Object.values(cost).reduce((a, b) => a + b, 0)));
+  stock({});
+  assert.equal(
+    Object.values(W.shortfall(g, p, 'build')).reduce((a, b) => a + b, 0),
+    least,
+  );
+  stock(W.costs[2]);
+  assert.equal(W.shortfall(g, p, 'build'), null);
+
+  for (const k of Object.keys(p.tech)) p.tech[k] = 3;
+  assert.deepEqual(W.shortfall(g, p, 'research'), {});
+});
+
+test('every crossing of the largest map has its own name', () => {
+  const { board } = Atlas.create(Atlas.label({ ...Atlas.examples[0].options, size: 169 }, 1), 6);
+  const names = Object.keys(board.vertices).map((key) => W.townName(board, key));
+  assert.equal(new Set(names).size, names.length);
 });

@@ -218,12 +218,24 @@ function createComponents(view) {
   const powerSplit = (p) =>
     `<span class="hero-power">Held ${W.signed(W.heroPower(p))}</span> · Truppen ${W.signed(W.strength(p) - W.heroPower(p))}`;
 
-  const townTitle = (t) => terms[W.tier[t.level]] + (t.capital ? ' · Hauptstadt' : '');
+  const townTitle = (key) => {
+    const t = view.game.vertices[key].town;
+    return terms[W.tier[t.level]] + ' ' + W.townName(view.game, key) + (t.capital ? ' · Hauptstadt' : '');
+  };
+  const locate = (key) =>
+    btn(
+      'locate',
+      Art.minimap(view.game, key, view.game.players[view.game.vertices[key].town.owner]),
+      key,
+      'locate',
+      false,
+      W.townName(view.game, key) + ' auf der Karte zeigen',
+    );
   function townRow(k) {
     const t = view.game.vertices[k].town;
     const fields = view.game.vertices[k].cells.map((i) => W.terrain[view.game.cells[i].type]).join(' · ');
     return row(
-      townTitle(t) + (W.towerLevel(t) ? ' · ' + towerName(W.towerLevel(t)) : ''),
+      townTitle(k) + (W.towerLevel(t) ? ' · ' + towerName(W.towerLevel(t)) : ''),
       name(view.game.players[t.owner]) + ' · ' + slots(t) + '<br>' + fields,
       btn('town', t.owner === view.game.active ? 'Verwalten' : 'Details', k),
     );
@@ -279,6 +291,7 @@ function createComponents(view) {
     manaNote,
     townRow,
     townTitle,
+    locate,
     slots,
     foodWarning,
     effects,

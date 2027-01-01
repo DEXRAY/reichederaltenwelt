@@ -225,6 +225,12 @@ small {
 .actions button {
   padding: 0.75em 0.4em;
 }
+.turn-actions {
+  margin-top: 0.6em;
+}
+.side-body > .actions:not(.turn-actions) {
+  margin-top: 0.75em;
+}
 .main-actions button {
   flex-direction: column;
   gap: 0.5em;
@@ -233,9 +239,28 @@ small {
 .main-actions button .icon {
   font-size: 1.13em;
 }
+/* Nothing of this kind is affordable yet. The dialog still opens and explains. */
+.actions .lacking {
+  border-style: dashed;
+  color: #b9c8cd;
+}
+.actions .lacking .icon {
+  opacity: 0.6;
+}
+.lack {
+  display: block;
+  font-size: 0.82em;
+  color: #ff9786;
+  white-space: nowrap;
+}
+.lack .amount {
+  gap: 0.08em;
+}
+.lack .item {
+  width: 1.15em;
+  height: 1.15em;
+}
 .pass {
-  width: 100%;
-  margin-top: 1.3em;
   background: #071b28;
   border-color: #967746;
   color: #ffe1a3;

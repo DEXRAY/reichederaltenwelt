@@ -13,8 +13,8 @@
 }
 @media (max-width: 540px) {
   .toolbar [data-do='overview'] {
-    width: 34px;
-    min-height: 34px;
+    width: 42px;
+    min-height: 42px;
   }
   .toolbar nav [data-do='history'] {
     display: none;
@@ -292,6 +292,9 @@ dialog.overview {
 .before {
   opacity: 0.72;
 }
+.new.alarm {
+  background: #ff8d74;
+}
 .new {
   background: var(--gold);
   color: var(--ink);
@@ -355,14 +358,23 @@ dialog.overview {
   .play .pass {
     padding: 0.54em 0.28em;
   }
-  .play .pass {
-    margin-top: 0.65em;
-  }
   .play .profile {
     padding: 0.5em 0.7em;
   }
   .play .side .ap {
     margin: 0.53em 0;
+  }
+}
+@media (min-width: 851px) and (max-height: 830px) {
+  .play .side-body > .actions {
+    margin-top: 0.4em;
+  }
+  .play .actions .lacking {
+    padding-block: 0.15em;
+  }
+  .play .side .danger {
+    padding-block: 0.3em;
+    margin-top: 0.35em;
   }
 }
 @media (min-width: 851px) and (max-height: 780px) {
@@ -389,9 +401,6 @@ dialog.overview {
     min-height: 2.2em;
     padding: 0.35em 0.28em;
   }
-  .play .pass {
-    margin-top: 0.4em;
-  }
 }
 @media (max-width: 1100px) {
   .dock .realms :is(th, td) {
@@ -410,7 +419,32 @@ dialog.overview {
 }
 @media (max-width: 850px) {
   /* The seat's name already heads the side panel. */
-  .dispatch .dock-head span:has(+ .new) {
+  .dispatch .dock-head span {
+    display: none;
+  }
+  /* The map comes first, then the actions, then everything there is to look up. */
+  .play:not(.founding) .atlas {
+    order: -1;
+  }
+  .play:not(.founding) .side-body {
+    display: flex;
+    flex-direction: column;
+  }
+  .play .side-body > :is(.profile, .supply, .muted) {
+    order: 1;
+  }
+  .play .turn-actions {
+    margin-bottom: 0.6em;
+  }
+  /* The map already has its own margin of open sea. */
+  .play:not(.founding) .field {
+    padding-top: 0;
+  }
+  /* With both panels closed a single row is enough. */
+  .dock:not(:has(.dock-body:not([hidden]))) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dock:not(:has(.dock-body:not([hidden]))) .dock-head :is(button:not([data-do='fold']), .icon + .icon) {
     display: none;
   }
   .dock {
@@ -426,6 +460,7 @@ dialog.overview {
   }
   .dock-head button {
     padding: 0.2em 0.48em;
+    min-height: 44px;
   }
   .dock-head [data-do='fold'] {
     gap: 0.38em;
@@ -448,7 +483,10 @@ dialog.overview {
     padding: 0.4em 0.25em;
   }
   .play .main-actions button {
-    min-height: 3.35em;
+    min-height: 3.6em;
+  }
+  .play .turn-actions button {
+    min-height: 44px;
   }
   .play .atlas {
     grid-template-columns: minmax(0, 1fr);

@@ -17,7 +17,7 @@ const GameCombat = (() => {
   } = typeof module === 'undefined' ? GameArmy : require('./army.js');
   const { sum, tier, die, signed, check, goods, terrain, resources, dispatch } =
     typeof module === 'undefined' ? GameRules : require('./rules.js');
-  const { monsterBonus, retreat, control, encounter, reach, remapped } =
+  const { monsterBonus, retreat, control, encounter, guarded, reach, remapped } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
   const { buildingCounts, tavernBonus } =
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
@@ -422,6 +422,34 @@ const GameCombat = (() => {
     return terrain[c.type] + ' erreicht.';
   }
 
-  return { move, fight, moveYield, plunder, battleXp, matchup, forecast };
+  // Both directions of a fight between two heroes where they stand now, however far apart they are.
+  // The plain strength hides counters, prepared spells and defensive bonuses.
+  function duel(g, p, other) {
+    const attack = forecast(g, p, other).chance,
+      defense = forecast(g, other, p).chance;
+    const edge = attack - defense;
+    return { attack, defense, rating: edge > 0.25 ? 'strong' : edge < -0.25 ? 'weak' : 'even' };
+  }
+  // What each rival can do with a fresh hero action. The values are their chances of winning, 0 if out of reach.
+  // A march only brings them to the capital, the siege itself follows one round later.
+  function threats(g, p) {
+    const { town, cells } = g.vertices[p.home];
+    const open = cells.filter((i) => !guarded(g.cells[i]) && !g.players.some((o) => o.pos === i));
+    return g.players
+      .filter((o) => o !== p)
+      .map((o) => {
+        const range = reach(g, { ...o, used: [] });
+        const siege = town.control === p.id ? forecast(g, o, p, p.home).chance : 0;
+        const present = cells.includes(o.pos);
+        return {
+          from: o.id,
+          hero: range.includes(p.pos) ? forecast(g, o, p).chance : 0,
+          siege: present ? siege : 0,
+          march: !present && open.some((i) => range.includes(i)) ? siege : 0,
+        };
+      });
+  }
+
+  return { move, fight, moveYield, plunder, battleXp, matchup, forecast, duel, threats };
 })();
 if (typeof module !== 'undefined') module.exports = GameCombat;

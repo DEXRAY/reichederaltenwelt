@@ -41,7 +41,6 @@ function createLobby(view, ui, workshop) {
     view.roomDraft = null;
     view.game = null;
     view.draftSite = null;
-    view.enlarged = false;
     const recent = Online.latest();
     const onlineResume =
       recent && !recent.outdated
