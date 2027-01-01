@@ -84,8 +84,8 @@ const GameScoring = (() => {
       case 2:
         return Object.values(p.tech).filter((n) => n === 3).length;
       case 3:
-        // One point each for the first, third and fifth victory over a ruin or a realm.
-        return Math.min(3, Math.ceil(victories(p) / 2));
+        // One point each for the first, second and fourth victory over a ruin or a realm.
+        return [1, 2, 4].filter((n) => victories(p) >= n).length;
       case 4:
         // The other five points come from their spells.
         return Number(maxTower(g, p) === 3);

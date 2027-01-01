@@ -46,7 +46,7 @@ const GameRules = (() => {
       mana: 'green',
       power: 0,
       bonus:
-        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 5, 7 und 9 erschlossenen Wäldern und Manaquellen, für den ersten Ruf der Waldläufer und die ersten 2 Wilden Jagden.',
+        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 5, 7 und 9 erschlossenen Wäldern und Manaquellen, für den ersten Erntemond und die ersten 2 Wilden Jagden.',
     },
     {
       name: 'Zwerge',
@@ -66,7 +66,7 @@ const GameRules = (() => {
       mana: 'red',
       power: 10,
       bonus:
-        '+10 Kampfkraft und +1 Miliz je Rekrutierung. Jede besiegte Ruine bringt 2 Waren ihres neuen Feldes. +1 Ruhm für den 1., 3. und 5. Sieg über eine Ruine oder ein Reich sowie für den ersten Sieg mit Brandpfeilen, Flammensprung und Drachenbanner.',
+        '+10 Kampfkraft und +1 Miliz je Rekrutierung. Jede besiegte Ruine bringt 2 Waren ihres neuen Feldes. +1 Ruhm für den 1., 2. und 4. Sieg über eine Ruine oder ein Reich sowie für den ersten Sieg mit Brandpfeilen, Flammensprung und Drachenbanner.',
     },
     {
       name: 'Schattenelfen',
@@ -76,7 +76,7 @@ const GameRules = (() => {
       mana: 'dark',
       power: 0,
       bonus:
-        'Hauptstadt startet mit Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm für jeden Schattenzauber beim ersten Wirken und für den ersten Turm III.',
+        'Hauptstadt startet mit Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm für den ersten Knochenruf, Grabzehnt und Seelenraub, die ersten 2 Pakte der Nacht und den ersten Turm III.',
     },
   ];
   const startingStock = {

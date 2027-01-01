@@ -175,10 +175,10 @@ test('each people earns extra points for its own path', () => {
   });
   assert.deepEqual(glory, [0, 0, 0, 0, 1, 1, 2, 2, 3]);
   dwarf.tech = { war: 3, economy: 3, magic: 3 };
-  // The first, third and fifth victory count, over ruins of any rank or realms. The dragon is no ruin.
+  // The first, second and fourth victory count, over ruins of any rank or realms. The dragon is no ruin.
   orc.honors = { Drachenhort: 5 };
   const orcGlory = [0, 1, 2, 3, 4, 5, 6].map((raids) => W.racialGlory(g, Object.assign(orc, { raids })));
-  assert.deepEqual(orcGlory, [0, 1, 1, 2, 2, 3, 3]);
+  assert.deepEqual(orcGlory, [0, 1, 2, 2, 3, 3, 3]);
   Object.assign(orc, { raids: 3, honors: { 'Ruine I': 1, 'Ruine III': 2, Drachenhort: 5 } });
   assert.equal(W.racialGlory(g, orc), 3);
   Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 2 });

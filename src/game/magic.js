@@ -187,15 +187,14 @@ const GameMagic = (() => {
   // path of each people that makes six points.
   const gloryCasts = {
     peace: 2,
-    rangers: 1,
+    harvest: 1,
     hunt: 2,
     copy: 1,
     time: 2,
-    sacrifice: 1,
     bones: 1,
     tithe: 1,
     drain: 1,
-    pact: 1,
+    pact: 2,
   };
   function gloryLeft(p, key, index) {
     const [name, , , id] = spells[key][index];

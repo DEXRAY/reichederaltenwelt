@@ -631,15 +631,15 @@ test('each people can earn exactly six glory from its path and its spells', () =
 test('only the own people earns glory with its spells', () => {
   const { g, p } = realm('white');
   p.bag.green = 9;
-  const rangers = spell('green', 1);
-  assert.equal(W.spellPlan(g, p, rangers).gloryLeft, 0);
-  play(g, rangers);
+  const harvest = spell('green', 3);
+  assert.equal(W.spellPlan(g, p, harvest).gloryLeft, 0);
+  play(g, harvest);
   assert.deepEqual(p.honors, {});
 
   const elf = realm('green');
-  assert.match(W.spellPlan(elf.g, elf.p, rangers).result, /\+1 Ruhm\.$/);
-  play(elf.g, rangers);
-  assert.deepEqual(elf.p.honors, { 'Ruf der Waldläufer': 1 });
+  assert.match(W.spellPlan(elf.g, elf.p, harvest).result, /\+1 Ruhm\.$/);
+  play(elf.g, harvest);
+  assert.deepEqual(elf.p.honors, { Erntemond: 1 });
 });
 
 test('war spells earn glory only for orcs, only with a victory and only once', () => {

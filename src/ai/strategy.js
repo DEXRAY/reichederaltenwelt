@@ -260,11 +260,10 @@ const ComputerStrategy = (() => {
     if (bag.ore < 2 || bag.stone < 2) spell(93, 'red', 1);
     if (bag.gold <= upkeep.gold + 1) spell(119, 'blue', 0);
     if (bag.gold < 5) spell(125, 'dark', 2, 'loot');
-    // Every dark spell earns glory once, so the first cast does not wait for the best moment.
+    // These spells earn glory once, so the first cast does not wait for the best moment.
     if (expert && race === 4) {
       spell(60, 'dark', 2, 'loot');
       spell(60, 'dark', 3);
-      if (p.army[0]) spell(60, 'dark', 0);
     }
     if (W.level(p) < W.levelXp.length) {
       spell(63, 'white', 0);
