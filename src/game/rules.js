@@ -35,7 +35,8 @@ const GameRules = (() => {
       role: 'Krieger',
       mana: 'white',
       power: 10,
-      bonus: '+10 Kampfkraft. +1 Ruhm für die 1., 2. und 3. Stadt oder Metropole.',
+      bonus:
+        '+10 Kampfkraft. +1 Ruhm für die 1., 2. und 3. Stadt oder Metropole. Bis zu 3 Ruhm durch Königsfrieden.',
     },
     {
       name: 'Elfen',
@@ -45,7 +46,7 @@ const GameRules = (() => {
       mana: 'green',
       power: 0,
       bonus:
-        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen.',
+        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen, für den ersten Ruf der Waldläufer und die ersten 2 Wilden Jagden.',
     },
     {
       name: 'Zwerge',
@@ -55,7 +56,7 @@ const GameRules = (() => {
       mana: 'blue',
       power: 10,
       bonus:
-        '+10 Kampfkraft. Gebirge kosten 1 Schritt. Mit Gebirge +1 Erz in geraden Runden. +1 Ruhm je Forschungsabschluss.',
+        '+10 Kampfkraft. Gebirge kosten 1 Schritt. Mit Gebirge +1 Erz in geraden Runden. +1 Ruhm je Forschungsabschluss, für die erste Spiegelschmiede und die ersten 2 Zeitfalten.',
     },
     {
       name: 'Orks',
@@ -65,7 +66,7 @@ const GameRules = (() => {
       mana: 'red',
       power: 10,
       bonus:
-        '+10 Kampfkraft und +1 Miliz je Rekrutierung. Jede besiegte Ruine bringt 2 Waren ihres neuen Feldes und +1 Ruhm (maximal 3).',
+        '+10 Kampfkraft und +1 Miliz je Rekrutierung. Jede besiegte Ruine bringt 2 Waren ihres neuen Feldes. +1 Ruhm je besiegter Ruine oder gewonnenem Angriff auf ein Reich (maximal 3) und je Sieg mit Drachenbanner (maximal 3).',
     },
     {
       name: 'Schattenelfen',
@@ -75,7 +76,7 @@ const GameRules = (() => {
       mana: 'dark',
       power: 0,
       bonus:
-        'Hauptstadt startet mit Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm für den ersten Turm II und den ersten Turm III.',
+        'Hauptstadt startet mit Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm für jeden Schattenzauber beim ersten Wirken und für den ersten Turm III.',
     },
   ];
   const startingStock = {

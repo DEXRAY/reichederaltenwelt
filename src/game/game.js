@@ -198,6 +198,7 @@ const World = (() => {
         army: [...startingArmy],
         tech: { economy: 0, war: 0, magic: 0 },
         honors: {},
+        raids: 0,
         dominion: 0,
         dispatchSeen: 0,
       })),

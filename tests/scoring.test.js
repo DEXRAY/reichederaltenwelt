@@ -179,14 +179,18 @@ test('each people earns extra points for its own path', () => {
   orc.honors = { 'Ruine I': 1, 'Ruine III': 2, Drachenhort: 5 };
   assert.equal(W.racialGlory(g, orc), 2);
   orc.honors['Ruine I'] = 2;
+  // A won attack on a realm is worth as much as a ruin.
+  orc.raids = 1;
+  assert.equal(W.racialGlory(g, orc), 3);
+  orc.raids = 0;
   Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 2 });
-  assert.equal(W.racialGlory(g, shadow), 1);
+  assert.equal(W.racialGlory(g, shadow), 0);
   g.vertices[shadow.home].town.tower = 3;
   const scores = W.scores(g);
   for (const p of g.players)
-    assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], p === shadow ? 2 : 3);
+    assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], p === shadow ? 1 : 3);
   assert.equal(scores[2].total, 10);
-  assert.equal(scores[4].total, 9);
+  assert.equal(scores[4].total, 8);
   orc.honors['Ruine IV'] = 3;
   assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
 });

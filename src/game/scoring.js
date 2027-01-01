@@ -84,11 +84,12 @@ const GameScoring = (() => {
       case 3:
         return Math.min(
           3,
-          sum(ruinRanks.map((rank) => (p.honors[expeditions[rank].name] || 0) / expeditions[rank].fame)),
+          p.raids +
+            sum(ruinRanks.map((rank) => (p.honors[expeditions[rank].name] || 0) / expeditions[rank].fame)),
         );
       case 4:
-        // The tower of the capital is a gift, so only its upgrades earn glory.
-        return Math.max(0, maxTower(g, p) - 1);
+        // The other five points come from their spells.
+        return Number(maxTower(g, p) === 3);
     }
   }
   const racialSource = races.map(({ name }) => 'Volksbonus ' + name);

@@ -120,6 +120,8 @@ const ComputerStrategy = (() => {
     return Math.min(1.5, Math.max(0, 1 + Math.max(...margins) / 40));
   }
 
+  // What one more point of glory adds to the priority of a spell or an attack.
+  const gloryValue = 45;
   function candidates(g, p) {
     const easy = p.computer === 'easy',
       hard = skilled(p),
@@ -222,6 +224,8 @@ const ComputerStrategy = (() => {
       const option = W.spellPlan(g, p, cmd);
       if (option.problem || (!easy && option.due?.food > bag.food)) return;
       if (hard && option.due?.gold > bag.gold) priority -= 50;
+      // Königsfrieden already has its glory in the priority.
+      if (expert && option.gloryLeft && option.id !== 'peace') priority += gloryValue;
       plan(priority, cmd, option.cost, option.due);
     }
     // A preparation is only useful if it can change a reachable battle.
@@ -246,6 +250,12 @@ const ComputerStrategy = (() => {
     if (bag.ore < 2 || bag.stone < 2) spell(93, 'red', 1);
     if (bag.gold <= upkeep.gold + 1) spell(119, 'blue', 0);
     if (bag.gold < 5) spell(125, 'dark', 2, 'loot');
+    // Every dark spell earns glory once, so the first cast does not wait for the best moment.
+    if (expert && race === 4) {
+      spell(60, 'dark', 2, 'loot');
+      spell(60, 'dark', 3);
+      if (p.army[0]) spell(60, 'dark', 0);
+    }
     if (W.level(p) < W.levelXp.length) {
       spell(63, 'white', 0);
       if (p.army[0] && (W.size(p) >= 4 || bag.food < upkeep.food)) spell(87, 'dark', 0);
@@ -272,7 +282,8 @@ const ComputerStrategy = (() => {
       }
       for (const o of opponents) {
         if (!reach.includes(o.pos)) continue;
-        if (margin(o) >= (hard ? 15 : 0)) move(o === invader ? 184 : 104, o.pos);
+        const raid = expert && race === 3 && W.racialGlory(g, p) < 3 ? gloryValue : 0;
+        if (margin(o) >= (hard ? 15 : 0)) move(o === invader ? 184 : 104 + raid, o.pos);
         else prepare(145, o);
       }
       const targets = [];

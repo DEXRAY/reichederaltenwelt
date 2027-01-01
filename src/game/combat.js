@@ -24,6 +24,7 @@ const GameCombat = (() => {
   const { credit, fieldCredit } = typeof module === 'undefined' ? GameEconomy : require('./economy.js');
   const { award } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
 
+  const bannerLimit = 3;
   // Every pip is worth 10, or 6 % of the average strength in large battles.
   const pipValue = (attack, defense) => Math.max(10, Math.round(0.03 * (attack + defense)));
   // With two d6 the signed roll difference has multiplicities 1,2,...,6,...,2,1.
@@ -170,7 +171,7 @@ const GameCombat = (() => {
       case 'dragon':
         boost(a, 'Drachenbanner', Math.min(90, Math.max(40, sum(p.army) * 10)));
         a.prepared = true;
-        a.glory = 1;
+        a.glory = Number((p.honors.Drachenbanner || 0) < bannerLimit);
         break;
       case 'leap':
         if (!key) boost(a, 'Flammensprung', 40);
@@ -284,7 +285,7 @@ const GameCombat = (() => {
     const won = resolveRoll(odds, result.won, random());
     const defenders = defenderLosses(other, result, won);
     const theirs = defenders.lost;
-    const glory = won && attack.glory;
+    const glory = won ? attack.glory : 0;
     if (glory) award(p, 'Drachenbanner', glory);
     const broken = !!p.effects.peace;
     const magic = [
@@ -349,6 +350,7 @@ const GameCombat = (() => {
       retreat(g, p);
       return 'Niederlage gegen ' + other.name + ' · Rückzug. ' + report;
     }
+    p.raids++;
     if (key) {
       g.vertices[key].town.control = p.id;
       if (control(g, other).length <= g.players.length / 2) other.dominion = 0;
