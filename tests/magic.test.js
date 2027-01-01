@@ -591,3 +591,85 @@ test('king’s peace earns two glory, then one and is used up', () => {
   assert.throws(() => W.act(g, peace), /2-mal/);
   assert.deepEqual(g, saved);
 });
+
+// Bring a weak ruin next to the hero.
+function near(g, p) {
+  const index = g.cells[p.pos].near.find((i) => !g.players.some((o) => o.pos === i));
+  Object.assign(g.cells[index], { type: 'ruin', rank: 1, roll: null });
+  delete g.cells[index].guards;
+  return index;
+}
+test('each people can earn exactly six glory from its path and its spells', () => {
+  const ways = { white: 3, green: 3, blue: 3, red: 3, dark: 5 };
+  for (const [key, expected] of Object.entries(ways)) {
+    const { g, p } = realm(key, 2);
+    // Casting everything again and again never earns more than the limit.
+    for (let i = 0; i < 4; i++) {
+      for (const [index, [, , , , variants]] of W.spells[key].entries()) {
+        g.active = 0;
+        Object.assign(p, { ap: 3, used: [], done: false, effects: {}, army: [5, 5, 5, 5] });
+        Object.assign(p.bag, { [key]: 11, gold: 2, ore: 2 });
+        p.lastBattle = { ours: [1, 1, 1, 1], theirs: 2, until: g.round };
+        const cmd = spell(key, index, variants?.[0]);
+        const plan = W.spellPlan(g, p, cmd);
+        if (plan.problem) continue;
+        const before = p.honors[plan.name] || 0;
+        play(g, cmd);
+        assert.equal((p.honors[plan.name] || 0) - before, plan.gloryLeft ? 1 : 0, plan.name);
+        // The second point of the peace and the banner follow later.
+        if (plan.id === 'peace' && !p.honors['Frieden gewahrt']) p.honors['Frieden gewahrt'] = 1;
+        if (plan.victoryGlory) {
+          play(g, { type: 'move', index: near(g, p) }, high);
+        }
+      }
+    }
+    const spellGlory = W.spells[key].reduce((n, [name]) => n + (p.honors[name] || 0), 0);
+    assert.equal(spellGlory + (p.honors['Frieden gewahrt'] || 0), expected, key);
+  }
+});
+
+test('only the own people earns glory with its spells', () => {
+  const { g, p } = realm('white');
+  p.bag.green = 9;
+  const harvest = spell('green', 3);
+  assert.equal(W.spellPlan(g, p, harvest).gloryLeft, 0);
+  play(g, harvest);
+  assert.deepEqual(p.honors, {});
+
+  const elf = realm('green');
+  assert.match(W.spellPlan(elf.g, elf.p, harvest).result, /\+1 Ruhm\.$/);
+  play(elf.g, harvest);
+  assert.deepEqual(elf.p.honors, { Erntemond: 1 });
+});
+
+test('war spells earn glory only for orcs, only with a victory and only once', () => {
+  for (const [race, random, expected] of [
+    ['red', high, 1],
+    ['red', () => 0.5, 0],
+    ['green', high, 0],
+  ]) {
+    const { g, p } = realm(race);
+    p.bag.red = 9;
+    p.army = random === high ? [12, 0, 0, 0] : [0, 0, 0, 0];
+    play(g, spell('red', 2));
+    assert.deepEqual(p.honors, {});
+    const index = near(g, p);
+    if (random !== high) g.cells[index].rank = 4;
+    play(g, { type: 'move', index }, random);
+    assert.equal(p.honors.Brandpfeile || 0, expected);
+    assert.equal(W.spellPlan(g, p, spell('red', 2)).victoryGlory, race === 'red' && !expected);
+  }
+});
+
+test('orcs count a won attack on another realm as a victory', () => {
+  const { g, p } = realm('red', 2);
+  const [, rival] = g.players;
+  p.army = [12, 0, 0, 0];
+  rival.army = [1, 0, 0, 0];
+  rival.pos = near(g, p);
+  Object.assign(g.cells[rival.pos], { type: 'wood', roll: 5, rank: undefined });
+  play(g, { type: 'move', index: rival.pos }, high);
+  assert.equal(p.raids, 1);
+  assert.equal(W.racialGlory(g, p), 1);
+  assert.equal(rival.raids, 0);
+});

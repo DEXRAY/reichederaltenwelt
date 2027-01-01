@@ -145,18 +145,18 @@ test('a late hero move blocks field hits for a finished player in the shared rou
   const [host, rival] = g.players;
   const [index, adjacent] = g.vertices[rival.home].cells;
   for (const c of g.cells) if (c.roll) c.roll = 12;
-  Object.assign(g.cells[index], { type: 'food', roll: 2 });
+  Object.assign(g.cells[index], { type: 'stone', roll: 2 });
   rival.pos = adjacent;
   host.pos = g.cells[index].near.find((id) => id !== rival.pos && !W.encounter(g.cells[id]));
   play(room, guest, act('pass'));
   const intent = Room.intent(room.game, { type: 'move', index });
   play(room, null, act('move', { index, intent }));
-  assert.equal(room.game.players[0].bag.food, host.bag.food + 2);
+  assert.equal(room.game.players[0].bag.stone, host.bag.stone + 2);
   Room.dispatch(room, null, packet(room, null, act('pass')), new Set([guest]), () => 0);
   const resumed = JSON.parse(JSON.stringify(room));
   const view = Room.snapshot(resumed, guest, new Set([guest])).game;
   assert.equal(view.round, 2);
-  assert.equal(view.players[1].income.food, 0);
+  assert.equal(view.players[1].income.stone, 0);
   assert.deepEqual(view.players[1].blockedHits, [{ id: index, blocker: host.id, lost: 3 }]);
 });
 

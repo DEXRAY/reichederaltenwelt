@@ -3,13 +3,25 @@ const GameMagic = (() => {
   'use strict';
   const { affinities, pay, credit, enough } =
     typeof module === 'undefined' ? GameEconomy : require('./economy.js');
-  const { check, sum, goods, dispatch, actionUsed, actionGroup, price, costs, buildingSlots, roadCost, log } =
-    typeof module === 'undefined' ? GameRules : require('./rules.js');
+  const {
+    races,
+    check,
+    sum,
+    goods,
+    dispatch,
+    actionUsed,
+    actionGroup,
+    price,
+    costs,
+    buildingSlots,
+    roadCost,
+    log,
+  } = typeof module === 'undefined' ? GameRules : require('./rules.js');
   const { maxTower, buildings, buildingProblem, towerPlan, upgradeProblem, villageCost } =
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { strongestFirst, unitWeight, lossesByType, unitName, armyText, upkeep, recruitCost, recruitment } =
     typeof module === 'undefined' ? GameArmy : require('./army.js');
-  const { award } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
+  const { award, firstVictory } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
   const { productiveFields, fieldBlocker, roads, sites, towns } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
 
@@ -36,12 +48,7 @@ const GameMagic = (() => {
         '+4 Bewegung beim nächsten Marsch. Greifst du dabei an, erhältst du +40 Kampfkraft.',
         'leap',
       ],
-      [
-        'Drachenbanner',
-        9,
-        'Nächster Angriff +10 je Einheit, mindestens +40, höchstens +90. Bei Sieg zusätzlich 1 Ruhm.',
-        'dragon',
-      ],
+      ['Drachenbanner', 9, 'Nächster Angriff +10 je Einheit, mindestens +40, höchstens +90.', 'dragon'],
     ],
     green: [
       [
@@ -176,6 +183,23 @@ const GameMagic = (() => {
       spells[key][i][1] - Number(p.tech.magic === 3) - Number(p.race === 4 && key === 'dark'),
     ),
   });
+  // The first casts of these spells earn glory for the people of their school. Together with the other
+  // path of each people that makes six points.
+  const gloryCasts = {
+    peace: 2,
+    harvest: 1,
+    hunt: 2,
+    copy: 1,
+    time: 2,
+    bones: 1,
+    tithe: 1,
+    drain: 1,
+    pact: 2,
+  };
+  function gloryLeft(p, key, index) {
+    const [name, , , id] = spells[key][index];
+    return races[p.race].mana === key ? Math.max(0, (gloryCasts[id] || 0) - (p.honors[name] || 0)) : 0;
+  }
   const spellAP = (key, index) => (spells[key][index][3] === 'rune' ? 0 : 1);
   const hostile = (variant) => variant === 'thicket' || variant === 'steal';
   const preparations = ['spark', 'arrows', 'leap', 'dragon', 'mirror', 'unity', 'drain'];
@@ -232,8 +256,6 @@ const GameMagic = (() => {
     return options.filter(Boolean);
   }
 
-  // Without a limit, humans could turn mana into glory for the rest of a long game.
-  const peaceLimit = 2;
   // The actual spell, UI, host and AI share one plan. No draws or mutations in this function.
   function spellPlan(g, p, { key, index, variant, enemy }) {
     check(
@@ -252,6 +274,8 @@ const GameMagic = (() => {
       problem: '',
       delta: zero(),
       items: {},
+      gloryLeft: gloryLeft(p, key, index),
+      victoryGlory: firstVictory(p, name),
     };
     const block = (reason) => {
       if (!plan.problem) plan.problem = reason;
@@ -398,7 +422,7 @@ const GameMagic = (() => {
       case 'peace': {
         // Every cast leaves one honor, so they also count the casts.
         const casts = p.honors[name] || 0;
-        if (casts >= peaceLimit) block('Schon ' + peaceLimit + '-mal gewirkt, mehr geht nicht.');
+        if (!plan.gloryLeft) block('Schon ' + gloryCasts.peace + '-mal gewirkt, mehr geht nicht.');
         else if (e.peace) block('Bereits aktiv.');
         if (casts) plan.label = '+1 Ruhm, zum letzten Mal';
         else {
@@ -454,6 +478,7 @@ const GameMagic = (() => {
     }
     if (delta.some(Boolean) && !plan.problem) plan.due = upkeep({ ...p, army: addUnits(p.army, delta) });
     plan.result ??= plan.label === 'Wirken' ? description : plan.label;
+    if (plan.gloryLeft && id !== 'peace') plan.result = plan.result.replace(/\.$/, '') + ' · +1 Ruhm.';
     return plan;
   }
 
@@ -487,6 +512,7 @@ const GameMagic = (() => {
       plan.due,
       plan.items,
       plan.effect,
+      plan.gloryLeft,
       plan.spent,
       plan.enemySpent,
     ];
@@ -507,9 +533,10 @@ const GameMagic = (() => {
       result = '+' + effect.bonus + ' beim nächsten Angriff.';
     }
     if (id === 'seed') result = '+1 ' + goods[cmd.variant] + ' jetzt und im nächsten Zug.';
-    if (cmd.variant === 'steal') result = items.gold + ' Gold gestohlen.';
+    if (cmd.variant === 'steal')
+      result = items.gold + ' Gold gestohlen' + (plan.gloryLeft ? ' · +1 Ruhm.' : '.');
     if (cmd.variant === 'thicket') result = 'Gestrüpp · 1 Bewegungspunkt im nächsten Zug.';
-    if (id === 'peace') award(p, name, 1);
+    if (plan.gloryLeft) award(p, name, 1);
     if (cmd.variant === 'steal') target.bag.gold -= items.gold;
     if (slot) target.effects[slot] = effect;
     for (const [k, n] of Object.entries(items)) credit(p, name, k, n);

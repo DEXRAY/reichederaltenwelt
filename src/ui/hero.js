@@ -177,7 +177,7 @@ function createHeroPanel(view, ui) {
                 : 'Gnadenlicht verhindert alle Treffer.'),
           )
         : '') +
-      (attack.glory ? muted('Drachenbanner · +1 Ruhm bei Sieg.') : '') +
+      (attack.glory ? muted(attack.glory + ' · +1 Ruhm bei Sieg.') : '') +
       (p.effects.peace ? '<p class="short">Der Angriff bricht den Königsfrieden.</p>' : '') +
       (p.effects.shield ? muted('Gnadenlicht · eigene Schutzpunkte ' + p.effects.shield.points) : '') +
       (other.effects?.shield

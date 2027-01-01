@@ -174,10 +174,30 @@ test('each tower produces just the affinity mana, independently of other colors 
   for (const _ of g.players) pass(g);
   for (const p of g.players) {
     for (const key of Object.keys(W.schools)) {
-      const expected = key === W.races[p.race].mana ? 1 + Number(p.race === 1) : 0;
+      const expected = Number(key === W.races[p.race].mana);
       assert.equal(p.income[key], expected);
     }
   }
+});
+
+test('dwarves and orcs receive a good of their field in even rounds', () => {
+  const g = game(5);
+  for (const c of g.cells) if (c.roll) c.roll = 12;
+  const bonus = () =>
+    g.players.map((p) =>
+      p.gains.filter(({ source }) => /^(Zwerge|Orks) · /.test(source)).map(({ items }) => items),
+    );
+  const fields = (race, type) => {
+    const [id] = W.productiveFields(g, g.players[race]).keys();
+    g.cells[id].type = type;
+  };
+  fields(2, 'ore');
+  fields(3, 'food');
+  for (const _ of g.players) pass(g);
+  assert.equal(g.round, 2);
+  assert.deepEqual(bonus(), [[], [], [{ ore: 1 }], [{ food: 1 }], []]);
+  for (const _ of g.players) pass(g);
+  assert.deepEqual(bonus(), [[], [], [], [], []]);
 });
 
 test('moving to any free resource field gives exactly two of the destination good', () => {

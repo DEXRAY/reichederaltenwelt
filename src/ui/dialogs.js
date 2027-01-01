@@ -224,7 +224,9 @@ function createDialogs(view, ui, submit) {
               '">' +
               towerName(required) +
               '</span> · '
-            : '') + symbols(choices[0].description),
+            : '') +
+            symbols(choices[0].description) +
+            gloryNote(choices[0]),
           '<div class="spell-choices">' + buttons + '</div>',
         );
       })
@@ -257,6 +259,13 @@ function createDialogs(view, ui, submit) {
     view.refreshDialog = () => spell(key);
   }
 
+  // Königsfrieden explains its own glory.
+  const gloryNote = ({ id, gloryLeft, victoryGlory }) => {
+    if (victoryGlory) return ' <span class="gold">+1 Ruhm beim ersten Sieg damit.</span>';
+    return gloryLeft && id !== 'peace'
+      ? ` <span class="gold">+1 Ruhm${gloryLeft > 1 ? `, noch ${gloryLeft}-mal` : ' beim ersten Wirken'}.</span>`
+      : '';
+  };
   function spellButton({ cmd, label, problem, due }, direct = false) {
     const target = direct ? name(view.game.players[cmd.enemy]) + ' · ' : '';
     const info =

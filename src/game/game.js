@@ -105,7 +105,7 @@ const World = (() => {
     mageSiege,
     size,
   } = typeof module === 'undefined' ? GameArmy : require('./army.js');
-  const { scores, totals, worth, winner, roadCount, rankMinimum, racialGlory, longestRoad } =
+  const { scores, totals, worth, winner, roadCount, rankMinimum, racialGlory, firstVictory, longestRoad } =
     typeof module === 'undefined' ? GameScoring : require('./scoring.js');
   const { trade, marketTerms, quoteTrade } =
     typeof module === 'undefined' ? GameTrade : require('./trade.js');
@@ -199,6 +199,7 @@ const World = (() => {
         army: [...startingArmy],
         tech: { economy: 0, war: 0, magic: 0 },
         honors: {},
+        raids: 0,
         dominion: 0,
         dispatchSeen: 0,
       })),
@@ -607,6 +608,7 @@ const World = (() => {
     roadCount,
     rankMinimum,
     racialGlory,
+    firstVictory,
     sites,
     villageProblem,
     startSites,

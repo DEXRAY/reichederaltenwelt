@@ -82,7 +82,7 @@ const ComputerStrategy = (() => {
         road: 40,
         upgrade2: 65,
         upgrade3: 45,
-        tower: 5,
+        tower: 75,
         tavern: 45,
         mill: 15,
         quarry: 35,
@@ -120,6 +120,8 @@ const ComputerStrategy = (() => {
     return Math.min(1.5, Math.max(0, 1 + Math.max(...margins) / 40));
   }
 
+  // What one more point of glory adds to the priority of a spell or an attack.
+  const gloryValue = 45;
   function candidates(g, p) {
     const easy = p.computer === 'easy',
       hard = skilled(p),
@@ -226,7 +228,19 @@ const ComputerStrategy = (() => {
       const option = W.spellPlan(g, p, cmd);
       if (option.problem || (!easy && option.due?.food > bag.food)) return;
       if (hard && option.due?.gold > bag.gold) priority -= 50;
+      // Königsfrieden already has its glory in the priority.
+      if (expert && option.gloryLeft && option.id !== 'peace') priority += gloryValue;
       plan(priority, cmd, option.cost, option.due);
+    }
+    // Orcs earn glory for the first victory with each war spell, so they also prepare fights they would win.
+    function ignite(priority, other, key) {
+      if (!expert || race !== 3 || p.ap < 2 || p.effects.ready) return;
+      const light = other.army[0] + other.army[1];
+      for (const index of [4, 3, 2]) {
+        if (index === 3 && key) continue;
+        if (index === 2 && !(light && (!other.rank || W.size(other) > 1))) continue;
+        if (W.firstVictory(p, W.spells.red[index][0])) spell(priority + gloryValue + index, 'red', index);
+      }
     }
     // A preparation is only useful if it can change a reachable battle.
     function prepare(priority, other, key) {
@@ -250,6 +264,11 @@ const ComputerStrategy = (() => {
     if (bag.ore < 2 || bag.stone < 2) spell(93, 'red', 1);
     if (bag.gold <= upkeep.gold + 1) spell(119, 'blue', 0);
     if (bag.gold < 5) spell(125, 'dark', 2, 'loot');
+    // These spells earn glory once, so the first cast does not wait for the best moment.
+    if (expert && race === 4) {
+      spell(60, 'dark', 2, 'loot');
+      spell(60, 'dark', 3);
+    }
     if (W.level(p) < W.levelXp.length) {
       spell(63, 'white', 0);
       if (p.army[0] && (W.size(p) >= 4 || bag.food < upkeep.food)) spell(87, 'dark', 0);
@@ -276,8 +295,11 @@ const ComputerStrategy = (() => {
       }
       for (const o of opponents) {
         if (!reach.includes(o.pos)) continue;
-        if (margin(o) >= (hard ? 15 : 0)) move(o === invader ? 184 : 104, o.pos);
-        else prepare(145, o);
+        if (margin(o) >= (hard ? 15 : 0)) {
+          const glory = expert && W.matchup(g, p, o).attack.glory ? gloryValue : 0;
+          move(o === invader ? 184 : 104 + glory, o.pos);
+          ignite(150, o);
+        } else prepare(145, o);
       }
       const targets = [];
       // Untouched garrisons of the same rank fight alike, whatever their theme.
@@ -287,8 +309,10 @@ const ComputerStrategy = (() => {
         if (!site || opponents.some((o) => o.pos === c.id)) continue;
         const advantage = c.guards ? margin(site) : (known[site.rank] ??= margin(site));
         if (reach.includes(c.id)) {
-          if (advantage >= (easy ? -30 : 0)) move(144 + site.fame * 6, c.id);
-          else prepare(153, site);
+          if (advantage >= (easy ? -30 : 0)) {
+            move(144 + site.fame * 6, c.id);
+            ignite(146 + site.fame * 6, site);
+          } else prepare(153, site);
         } else if (advantage >= 15) targets.push(c.id);
       }
       if (targets.length) {
