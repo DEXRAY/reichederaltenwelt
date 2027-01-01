@@ -90,8 +90,8 @@ const GameEconomy = (() => {
       Object.assign(p, turnDefaults());
       if (g.round % 2 === 0) {
         const types = fieldTypes(g, p);
-        if (p.race === 1 && types.has('wood')) credit(p, 'Elfen · Wald', 'green');
         if (p.race === 2 && types.has('ore')) credit(p, 'Zwerge · Gebirge', 'ore');
+        if (p.race === 3 && types.has('food')) credit(p, 'Orks · Kornfeld', 'food');
       }
       const counts = buildingCounts(g, p);
       buildingIncome(g, p, g.round, (label, key) => credit(p, label, key));
