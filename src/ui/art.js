@@ -45,11 +45,23 @@ const Art = (() => {
     'M0-15l13 7-2 9-3-5-5 7v9h-6V3l-5-7-3 5-2-9z',
     'M0-16l3 7 8-3-3 8 7 4-7 3 3 8-8-3-3 7-3-7-8 3 3-8-7-3 7-4-3-8 8 3z',
   ];
+  const shield = 'M-22-20Q-11-20 0-25Q11-20 22-20L20 3Q19 16 0 26Q-19 16-20 3Z';
+  const shieldFace = (emblem) => `<path d="M0-22Q10-18 20-18L18 3Q16 15 0 23" fill="#260d19" opacity=".23"/>
+    <path d="${emblems[emblem]}" fill-rule="evenodd" fill="#fff2c3" stroke="#744127" stroke-width=".6"/>`;
   function crest(i, emblem = i) {
     return `<svg class="crest" viewBox="-25 -27 50 56" aria-hidden="true" style="color:${colors[i]}">
-    <path d="M-22-20Q-11-20 0-25Q11-20 22-20L20 3Q19 16 0 26Q-19 16-20 3Z" fill="currentColor" stroke="url(#metal)" stroke-width="3"/>
-    <path d="M0-22Q10-18 20-18L18 3Q16 15 0 23" fill="#260d19" opacity=".23"/>
-    <path d="${emblems[emblem]}" fill-rule="evenodd" fill="#fff2c3" stroke="#744127" stroke-width=".6"/></svg>`;
+    <path d="${shield}" fill="currentColor" stroke="url(#metal)" stroke-width="3"/>
+    ${shieldFace(emblem)}</svg>`;
+  }
+  // A hero carries the coat of arms chosen by the player, so color is never the only clue.
+  function hero(emblem, active) {
+    const edge = (width, color) =>
+      `<path d="${shield}" fill="${color}" stroke="${color}" stroke-width="${width}" stroke-linejoin="round"/>`;
+    return `${active ? '<circle r="33" fill="#fff6a8" opacity=".55"/>' : ''}
+      <path d="M-24-27 21 23M24-27-21 23" stroke="#241c1c" stroke-width="9" stroke-linecap="round"/>
+      <path d="M-24-27 21 23M24-27-21 23" stroke="#f4f1e4" stroke-width="4.5" stroke-linecap="round"/>
+      ${active ? edge(15, '#241c1c') + edge(10.5, '#ffe14d') : edge(10, '#241c1c') + edge(6, '#fff3cd')}
+      <path d="${shield}" fill="currentColor" stroke="#241c1c" stroke-width="1.5"/>${shieldFace(emblem)}`;
   }
   const gems = {
     mana: '#88faf5',
@@ -207,12 +219,8 @@ const Art = (() => {
       <g id="tuft" fill="none" stroke="#30462b" stroke-width="1.7" opacity=".52">
         <path d="M-4-4-1 0 0-7M2-1l3-4"/>
       </g>
-      <g id="hero">
-        <circle cy="2" r="22" fill="#152028" stroke="#241c1c" stroke-width="3"/>
-        <circle r="21" fill="currentColor" stroke="url(#metal)" stroke-width="3.5"/>
-        <path d="M-11 0q1-13 11-13T11 0L9 9 3 14 2 5 8 1 0 3-8 1-2 5-3 14-9 9Z" fill="#fff3cd" stroke="#372834" stroke-width="1.7" stroke-linejoin="round"/>
-        <path d="M0-15V-2M-10-2H10" stroke="#513e37" stroke-width="2"/>
-      </g>
+      <g id="no-yield"><circle r="7.5" fill="#fff3e6"/><circle r="6.3" fill="#ca2c1a"/>
+        <path d="M-3.6 0H3.6" stroke="#fff" stroke-width="2.8"/></g>
       <g id="rating-strong" stroke="#14251c" stroke-width="2"><circle r="10" fill="#7fe0a4"/>
         <path d="M-5 3 0-3 5 3" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>
       <g id="rating-even" stroke="#2c2413" stroke-width="2"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#ffd978"/>
@@ -259,8 +267,8 @@ const Art = (() => {
   function interactive(act, value, title, body, attrs = '') {
     return `<g class="hit" role="button" aria-label="${title}" tabindex="0" data-do="${act}" data-key="${value}" ${attrs}><title>${title}</title>${body}</g>`;
   }
-  function marker(x, y) {
-    return `<g transform="translate(${x} ${y})"><circle r="14" stroke="#57321b" stroke-width="3" fill="#ffec89"/>
+  function marker(x, y, scale = 1) {
+    return `<g transform="translate(${x} ${y}) scale(${scale})"><circle r="14" stroke="#57321b" stroke-width="3" fill="#ffec89"/>
       <path d="M-7 0H7M0-7V7" stroke="#593823" stroke-width="4" stroke-linecap="round"/></g>`;
   }
   // The outline shows settlement size. Gold edge, gold number and a crown flag mark a capital.
@@ -330,7 +338,7 @@ const Art = (() => {
         const blocked = fields && fields.has(c.id) && World.fieldBlocker(g, p, c.id);
         const number =
           game && c.roll
-            ? `<circle cy="${labelY}" r="13" fill="#fff0c1" stroke="${blocked ? '#ca2c1a' : '#5d4834'}" stroke-width="${blocked ? 4 : 2}"/><text y="${labelY + 7}" text-anchor="middle" fill="${[6, 8].includes(c.roll) ? '#ad331d' : '#292325'}" font-size="20" font-weight="800">${c.roll}</text>`
+            ? `<circle cy="${labelY}" r="13" fill="#fff0c1" stroke="${blocked ? '#ca2c1a' : '#5d4834'}" stroke-width="${blocked ? 4 : 2}"/><text y="${labelY + 7}" text-anchor="middle" fill="${[6, 8].includes(c.roll) ? '#ad331d' : '#292325'}" font-size="20" font-weight="800">${c.roll}</text>${blocked ? use('no-yield', 13, labelY - 13) : ''}`
             : '';
         const body = `
         <use href="#tile-${c.type}"/>${site?.rank === 'dragon' ? use('dragon', 0, 1, 0.95) : ''}${texture}
@@ -355,6 +363,7 @@ const Art = (() => {
         return `<g transform="translate(${x} ${y})">${content}</g>`;
       })
       .join('');
+    const markers = [];
     const lines = Object.entries(g.roads)
       .map(([k, r]) => {
         const path = 'M' + r.ends.map((end) => pos(g.vertices[end]).join(' ')).join('L');
@@ -363,29 +372,28 @@ const Art = (() => {
         if (r.owner !== undefined) return line(10, '#361e1c') + line(6, colorOf(r.owner));
         if (!targets.includes(k)) return '';
         const [a, b] = r.ends.map((end) => pos(g.vertices[end]));
-        if (mode === 'startRoad') {
-          const middle = r.ends[0] === draft ? 0.68 : 0.32;
-          const cx = a[0] + (b[0] - a[0]) * middle,
-            cy = a[1] + (b[1] - a[1]) * middle;
-          return interactive(
+        // Next to a settlement the marker is smaller and further out, so both stay visible.
+        const settled = r.ends.findIndex((end) => end === draft || g.vertices[end].town);
+        const middle = [0.5, 0.82, 0.18][settled + 1];
+        markers.push(
+          interactive(
             'pick',
             k,
-            'Startstraße setzen',
-            line(13, '#5b3e1b') + line(8, '#ffe475') + marker(cx, cy) + line(28, 'transparent'),
-          );
-        }
-        return interactive(
-          'pick',
-          k,
-          'Straße bauen',
-          line(14, '#5b3e1b') +
-            line(9, '#ffe475') +
-            marker((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) +
-            line(29, 'transparent'),
+            mode === 'startRoad' ? 'Startstraße setzen' : 'Straße bauen',
+            marker(
+              a[0] + (b[0] - a[0]) * middle,
+              a[1] + (b[1] - a[1]) * middle,
+              settled < 0 ? 1 : 0.8,
+            ) +
+              line(28, 'transparent'),
+          ),
         );
+        return line(14, '#5b3e1b') + line(9, '#ffe475');
       })
       .join('');
+    // Marked corners come last, above the flags of neighboring capitals.
     const villages = Object.entries(g.vertices)
+      .sort(([, a], [, b]) => !a.town - !b.town)
       .map(([k, v]) => {
         const [x, y] = pos(v),
           town = v.town;
@@ -414,15 +422,17 @@ const Art = (() => {
         const body = settlement(town, x, y, colorOf(town.control ?? town.owner));
         const label =
           World.tier[town.level] + (town.capital ? ' · Hauptstadt' : '') + ' · ' + World.townName(g, k);
+        const siegeFrame = (attrs) =>
+          `<rect x="${x - 41}" y="${y - 34}" width="82" height="60" rx="9" ${attrs}/>`;
         // A hero in front of a hostile capital attacks it as directly as a tile.
         if (mode === 'move' && targets.includes(k))
           return interactive(
             'siege',
             k,
             'Hauptstadt belagern · ' + World.townName(g, k),
-            `<rect x="${x - 39}" y="${y - 32}" width="78" height="53" rx="8" fill="#ff742b80" stroke="#ff592f" stroke-width="4"/>` +
+            siegeFrame('fill="#ff742b80" stroke="#ff592f" stroke-width="4"') +
               body +
-              `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`,
+              siegeFrame(`class="siege-frame" data-target="siege-${k}" fill="none" pointer-events="none"`),
           );
         return !game || g.setup || mode ? body : interactive('town', k, label, body);
       })
@@ -433,9 +443,9 @@ const Art = (() => {
             .map((o) => {
               const cell = g.cells[o.pos];
               const [x, y] = pos(cell);
-              const raised = raisedLabel(cell);
-              return `<g transform="translate(${x} ${y - (raised ? 18 : 10)}) scale(${raised ? 0.76 : 1})" style="color:${colorOf(o.id)}" pointer-events="none">
-        ${o === p ? '<circle r="25" stroke="#fff491" stroke-width="3" fill="#61371d" stroke-dasharray="8 3"/>' : ''}${use('hero')}${o === p ? '' : use('rating-' + World.duel(g, p, o).rating, 18, -17)}</g>`;
+              // Above a raised label the hero moves up instead of shrinking.
+              return `<g class="hero" transform="translate(${x} ${y - (raisedLabel(cell) ? 26 : 9)}) scale(.8)" style="color:${colorOf(o.id)}" pointer-events="none">
+        ${hero(o.emblem, o === p)}${o === p ? '' : use('rating-' + World.duel(g, p, o).rating, 23, -21, 1.15)}</g>`;
             })
             .join('')
         : '';
@@ -457,7 +467,7 @@ const Art = (() => {
       </g>
       ${land}
       ${planning ? `<g fill="#061625" opacity=".34" pointer-events="none">${coast}</g>` : ''}
-      ${mode === 'road' ? `<g opacity=".58">${villages}</g>${lines}` : lines + villages}
+      ${lines + villages + markers.join('')}
       ${heroes}</svg>`;
   }
   // The whole map in small with one marked place, to recognize a settlement at a glance.

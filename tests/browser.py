@@ -361,6 +361,12 @@ def field_blockade(page):
     load_state(page, g)
     tile = page.locator(f'.map [data-do=cell][data-key="{field["id"]}"]')
     assert "Ertrag blockiert" in tile.get_attribute("aria-label")
+    assert page.locator('.map use[href="#no-yield"]').count() == tile.locator('use[href="#no-yield"]').count() == 1
+    # Heroes show the coat of arms of their player and keep their size above a settlement.
+    heroes = page.locator(".map .hero")
+    assert heroes.count() == 2
+    assert len({hero.locator("path").last.get_attribute("d") for hero in heroes.all()}) == 2
+    assert len({hero.get_attribute("transform").split("scale")[1] for hero in heroes.all()}) == 1
     tile.click()
     assert "Dein Ertrag · 0 je Treffer" in page.locator("dialog").inner_text()
     click(page, "close")
@@ -986,6 +992,9 @@ def siege(page):
     load_state(page, g)
     click(page, "move")
     assert "Siegchance" in page.locator('.hero-panel [data-do=siege]').locator("..").inner_text()
+    # A chosen capital is framed, never covered.
+    page.locator(".hero-panel [data-do=siege]").hover()
+    assert page.locator(".map .siege-frame.highlight").evaluate("e => getComputedStyle(e).fill") == "none"
     # The list and the capital on the map both lead straight to the preview, without choosing twice.
     for area in (".hero-panel", ".map"):
         page.locator(f"{area} [data-do=siege]").click()
