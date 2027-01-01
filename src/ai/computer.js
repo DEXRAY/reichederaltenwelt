@@ -4,8 +4,8 @@ const Computer = (() => {
   const W = typeof module === 'undefined' ? World : require('../game/game.js');
   const { placement, maxBy, preferred, skilled } =
     typeof module === 'undefined' ? MapEvaluation : require('./evaluation.js');
-  const { candidates, learned } = typeof module === 'undefined' ? ComputerStrategy : require('./strategy.js');
-  const { search } = typeof module === 'undefined' ? ComputerSearch : require('./search.js');
+  const { candidates } = typeof module === 'undefined' ? ComputerStrategy : require('./strategy.js');
+  const { search, settings } = typeof module === 'undefined' ? ComputerSearch : require('./search.js');
 
   // Reserve the first goal's cost and upkeep, then exchange only surplus stock.
   function marketTrade(bag, markets, goal, due, deficit) {
@@ -80,8 +80,9 @@ const Computer = (() => {
       deficit(k) * 6 + (preferred[k] || 0) / (1 + (bag[k === 'mana' ? W.races[p.race].mana : k] || 0));
     if (hard && !W.actionUsed(p, 'trade')) {
       const offer = marketTrade(bag, markets, goal, due, deficit);
+      // A very hard opponent keeps its stock unless the deal completes the purchase.
       const open = Object.keys(W.goods).reduce((n, k) => n + deficit(k), 0);
-      if (offer && !(expert && learned.complete && open > offer.exchanges.length)) return offer;
+      if (offer && !(expert && open > offer.exchanges.length)) return offer;
     }
     if (free.length) {
       // One expected resource denied is worth 80 priority points. Compare
@@ -99,24 +100,12 @@ const Computer = (() => {
       move(Math.min(148, priority(dest)), dest);
     }
     const choices = plans.filter((x) => W.enough(p, x.cost));
-    if (expert) {
-      // Save for the first goal: what another purchase takes away from it counts against that purchase.
-      for (const x of choices) {
-        const taken = (k) =>
-          Math.max(0, (goal[k] || 0) - (bag[k] - (x.cost[k] || 0))) - Math.max(0, (goal[k] || 0) - bag[k]);
-        x.priority -= (learned.save || 0) * Object.keys(x.cost).reduce((n, k) => n + taken(k), 0);
-      }
-    }
-    return select(
-      choices.filter((x) => x.priority > 0),
-      p,
-      random,
-    );
+    return select(choices, p, random);
   }
 
   // Start with the move of a hard computer and every market deal that pays for one of its plans.
   function foresee(g, p, random) {
-    const seat = { ...p, computer: 'hard' };
+    const seat = { ...p, computer: settings.policy };
     const view = { ...g, players: g.players.map((o) => (o === p ? seat : o)) };
     const first = choose(view, random);
     const trades = [];

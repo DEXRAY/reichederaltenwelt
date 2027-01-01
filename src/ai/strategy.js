@@ -49,29 +49,75 @@ const ComputerStrategy = (() => {
     if (best) plan(best.score - fatigue, { type: 'recruit', counts: best.counts }, best.cost, best.due);
   }
 
-  const learned = {};
+  // What a very hard computer adds to the priorities of a hard one. Found by self-play: the strongest
+  // look-ahead showed the direction, many quick games against hard computers the size.
+  // Small realms fall to conquest, so "guard" counts on top while the capital is in danger.
+  const learned = {
+    few: {
+      plans: {
+        village: 10,
+        upgrade2: 50,
+        upgrade3: 25,
+        tower: 40,
+        tavern: 60,
+        mill: 10,
+        quarry: 20,
+        mint: 20,
+        farm: -10,
+        market: -25,
+        barracks: -30,
+        range: -15,
+        economy: 70,
+        magic: 20,
+        war: -10,
+        recruit: -45,
+        spell: -20,
+      },
+      guard: { recruit: 25, barracks: 55, range: 65, wall: 15, war: 20 },
+      earlyRecruit: -50,
+    },
+    many: {
+      plans: {
+        village: 20,
+        road: 40,
+        upgrade2: 65,
+        upgrade3: 45,
+        tower: 5,
+        tavern: 45,
+        mill: 15,
+        quarry: 35,
+        mint: 15,
+        market: -30,
+        barracks: -70,
+        range: -40,
+        wall: -5,
+        economy: 60,
+        magic: 45,
+        war: -10,
+        recruit: -60,
+        spell: -15,
+      },
+      guard: {},
+      earlyRecruit: -70,
+    },
+  };
   function adjustment(g, { type, key, item }, danger) {
-    const early = Math.max(0, 1 - g.round / 20);
-    const guard = danger * (learned['guard:' + (item || (type === 'research' ? key : type))] || 0);
-    return guard + preference(g, { type, key, item }, early);
+    const { plans, guard, earlyRecruit } = g.players.length <= 3 ? learned.few : learned.many;
+    const tier = type === 'upgrade' ? g.vertices[key].town.level + 1 : '';
+    const name = item || (type === 'research' ? key : type + tier);
+    const early = type === 'recruit' ? earlyRecruit * Math.max(0, 1 - g.round / 20) : 0;
+    return (plans[name] || 0) + early + danger * (guard[name] || 0);
   }
   // How close the strongest rival is to taking the capital. 0 is safe, 1 an even fight.
   function threat(g, p) {
-    const { town } = g.vertices[p.home];
-    if (town.control !== p.id) return 1.5;
-    let top = 0;
-    for (const o of g.players) {
-      if (o === p) continue;
-      const { attack, defense } = W.matchup(g, o, p, p.home);
-      top = Math.max(top, 1 + (attack.total - defense.total) / (learned.margin || 40));
-    }
-    return Math.min(1.5, top);
-  }
-  function preference(g, { type, key, item }, early) {
-    if (type === 'recruit') return (learned.recruit || 0) + early * (learned.recruitEarly || 0);
-    if (type === 'upgrade') return learned['upgrade' + (g.vertices[key].town.level + 1)] || 0;
-    if (type === 'spell') return learned.spell || 0;
-    return learned[item || (type === 'research' ? key : type)] || 0;
+    if (g.vertices[p.home].town.control !== p.id) return 1.5;
+    const margins = g.players
+      .filter((o) => o !== p)
+      .map((o) => {
+        const { attack, defense } = W.matchup(g, o, p, p.home);
+        return attack.total - defense.total;
+      });
+    return Math.min(1.5, Math.max(0, 1 + Math.max(...margins) / 40));
   }
 
   function candidates(g, p) {
@@ -88,7 +134,7 @@ const ComputerStrategy = (() => {
       occupied = capital.town.control !== p.id;
     const opponents = g.players.filter((o) => o !== p);
     const invader = opponents.find((o) => capital.cells.includes(o.pos) || o.id === capital.town.control);
-    const danger = expert && opponents.length ? threat(g, p) : 0;
+    const danger = expert && opponents.length && opponents.length < 3 ? threat(g, p) : 0;
     const plans = [];
     function plan(priority, cmd, cost = {}, due = upkeep) {
       if (used(W.actionType(g, cmd))) return;
@@ -271,6 +317,6 @@ const ComputerStrategy = (() => {
     const blockades = blockadeValues(g, p, free, totals);
     return { plans, free, move, upkeep, markets: counts.market, blockades };
   }
-  return { candidates, learned };
+  return { candidates };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerStrategy;

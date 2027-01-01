@@ -73,7 +73,7 @@ const ComputerSearch = (() => {
   }
 
   // A private copy of the game that can be reset without rebuilding the map.
-  function workspace(g) {
+  function workspace(g, level) {
     const { cells, vertices, roads, players, history, dispatches, ...rest } = g;
     const copy = { ...rest, vertices: {}, roads: {} };
     for (const key in vertices) copy.vertices[key] = { ...vertices[key] };
@@ -93,7 +93,7 @@ const ComputerSearch = (() => {
         else delete copy.vertices[key].town;
       }
       for (const key in roads) copy.roads[key].owner = roads[key].owner;
-      for (const p of copy.players) p.computer = 'hard';
+      for (const p of copy.players) p.computer = level;
       return copy;
     };
   }
@@ -167,10 +167,10 @@ const ComputerSearch = (() => {
 
   // Sequential halving: every round samples the remaining actions equally and drops the worse half.
   function search(g, p, first, trades, policy, random) {
-    const { playouts, depth, width, caution } = { ...settings, ...p.search };
+    const { playouts, depth, width, caution } = settings;
     const list = options(g, p, first, trades).slice(0, width);
     if (list.length === 1) return first;
-    const reset = workspace(g);
+    const reset = workspace(g, settings.policy);
     const seed = Math.floor(random() * 2 ** 31);
     for (const option of list) option.results = [];
     const mean = ({ results }) => results.reduce((a, b) => a + b, 0) / results.length;
@@ -197,7 +197,7 @@ const ComputerSearch = (() => {
     }
     return best.cmd;
   }
-  const settings = { playouts: 48, depth: 4, width: 16, caution: 0 };
-  return { features, chances, search };
+  const settings = { playouts: 48, depth: 4, width: 16, caution: 1, policy: 'hard' };
+  return { features, chances, search, settings };
 })();
 if (typeof module !== 'undefined') module.exports = ComputerSearch;

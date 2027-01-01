@@ -1,7 +1,6 @@
 // Run with Node 24, from the checkout. All moves go through the public engine.
 'use strict';
-const { availableParallelism } = require('node:os');
-const { Worker, isMainThread, parentPort } = require('node:worker_threads');
+const { runAll, serve, isMainThread } = require('./parallel.js');
 const W = require('../src/game/game.js');
 const { rng } = require('./random.js');
 const { preferred, placement } = require('../src/ai/evaluation.js');
@@ -67,28 +66,6 @@ function run(seed, styles, races, opts = {}) {
 }
 module.exports = { run, strategies };
 
-// Every game is reproducible on its own, so all cores can share a series. A worker takes the next
-// game as soon as it is done. The results keep the order of the list.
-function runAll(jobs) {
-  return new Promise((resolve, reject) => {
-    const results = [];
-    let next = 0,
-      done = 0;
-    for (let i = 0; i < Math.min(availableParallelism(), jobs.length); i++) {
-      const worker = new Worker(__filename);
-      const assign = () =>
-        next < jobs.length ? worker.postMessage({ index: next, job: jobs[next++] }) : worker.terminate();
-      worker.on('error', reject);
-      worker.on('message', ({ index, result }) => {
-        results[index] = result;
-        if (++done === jobs.length) resolve(results);
-        assign();
-      });
-      assign();
-    }
-  });
-}
-
 // A duel series visits both seats. The 14 four-player groups put every pair
 // together equally often. Rotate each lineup so every style visits each seat.
 async function matches(mode, n) {
@@ -120,7 +97,7 @@ async function matches(mode, n) {
         }
     }
   }
-  const games = await runAll(jobs);
+  const games = await runAll(__filename, jobs);
   console.log(mode, games.length, 'ohne Sieger', games.filter((x) => !x.round).length);
   console.table(
     strategies.map((style) => ({
@@ -169,7 +146,7 @@ async function solo(n) {
 }
 // Each group owns the next n games of the list.
 async function compare(groups, jobs, n) {
-  const results = await runAll(jobs);
+  const results = await runAll(__filename, jobs);
   console.table(
     groups.map((group, i) => {
       const games = results.slice(i * n, (i + 1) * n);
@@ -203,7 +180,7 @@ async function biome(n) {
   await compare(groups, jobs, n);
 }
 if (!isMainThread) {
-  parentPort.on('message', ({ index, job }) => parentPort.postMessage({ index, result: run(...job) }));
+  serve((job) => run(...job));
 } else if (require.main === module) {
   const mode = process.argv[2] || 'duel',
     n = Number(process.argv[3] || 5);
