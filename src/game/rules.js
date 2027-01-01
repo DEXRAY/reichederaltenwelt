@@ -45,7 +45,7 @@ const GameRules = (() => {
       mana: 'green',
       power: 0,
       bonus:
-        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 4, 5 und 6 erschlossenen Feldarten.',
+        '+1 Bewegung. Mit Wald +1 Naturmana in geraden Runden. +1 Ruhm bei 5 und 6 erschlossenen Feldarten.',
     },
     {
       name: 'Zwerge',
@@ -64,8 +64,7 @@ const GameRules = (() => {
       role: 'Schamanin',
       mana: 'red',
       power: 10,
-      bonus:
-        '+10 Kampfkraft und +1 Miliz je Rekrutierung. +1 Ruhm je erstmals besiegter Ruinenstufe (maximal 3).',
+      bonus: '+10 Kampfkraft und +1 Miliz je Rekrutierung. +1 Ruhm je besiegter Ruine (maximal 3).',
     },
     {
       name: 'Schattenelfen',
@@ -75,7 +74,7 @@ const GameRules = (() => {
       mana: 'dark',
       power: 0,
       bonus:
-        'Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm je Stufe des höchsten Magierturms.',
+        'Hauptstadt startet mit Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Turm II schon im Dorf, Turm III schon in der Stadt. +1 Ruhm je Stufe des höchsten Magierturms.',
     },
   ];
   const startingStock = {

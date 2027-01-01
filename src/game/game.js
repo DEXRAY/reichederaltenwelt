@@ -219,6 +219,8 @@ const World = (() => {
     const town = { owner: p.id, level: 1, build: [] };
     if (capital) {
       town.capital = true;
+      // Shadow elves begin with a mage tower.
+      if (p.race === 4) town.build.push('tower');
       town.control = p.id;
       p.home = g.homes[p.id] = key;
       retreat(g, p);

@@ -131,6 +131,8 @@ const MapEvaluation = (() => {
     const types = W.fieldTypes(g, p);
     const easy = p.computer === 'easy',
       hard = skilled(p);
+    // Mana pays off later than goods, so the two strongest levels settle alike with every people.
+    const eager = p.race === 4 && !['expert', 'extreme'].includes(p.computer);
     const value = (k) =>
       sum(
         g.vertices[k].cells.map((id) => {
@@ -142,7 +144,7 @@ const MapEvaluation = (() => {
             stone: 2.5,
             gold: 2.6,
             ore: 2.3,
-            mana: p.race === 4 ? 2.5 : 1.6,
+            mana: eager ? 2.5 : 1.6,
           }[c.type];
           return weight * (1 + (6 - Math.abs(7 - c.roll)) / 5) * (types.has(c.type) ? 0.55 : 1);
         }),

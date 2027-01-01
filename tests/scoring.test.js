@@ -139,10 +139,18 @@ test('every mode can end after the first round once its victory condition is met
   }
 });
 
-test('each people earns up to three points for its own path', () => {
+test('each people earns extra points for its own path', () => {
   const g = game(5);
   const [human, elf, dwarf, orc, shadow] = g.players;
-  for (const p of g.players) assert.equal(W.racialGlory(g, p), 0);
+  // Only the capital of the shadow elves begins with a mage tower.
+  assert.deepEqual(
+    g.players.map((p) => g.vertices[p.home].town.build.length),
+    [0, 0, 0, 0, 1],
+  );
+  assert.deepEqual(
+    g.players.map((p) => W.racialGlory(g, p)),
+    [0, 0, 0, 0, 1],
+  );
   g.vertices[human.home].town.level = 2;
   for (const level of [3, 2, 2, 3]) settlement(g, human, level);
   const elfCells = new Set();
@@ -162,15 +170,17 @@ test('each people earns up to three points for its own path', () => {
     Object.assign(g.cells[i], { roll: 6, type: ['wood', 'stone', 'food', 'ore', 'gold', 'mana'][j] }),
   );
   dwarf.tech = { war: 3, economy: 3, magic: 3 };
-  orc.honors = { 'Ruine I': 5, 'Ruine II': 4, 'Ruine III': 2 };
+  // Every ruin counts, whatever its rank. The dragon is no ruin.
+  orc.honors = { 'Ruine I': 1, 'Ruine III': 2, Drachenhort: 5 };
+  assert.equal(W.racialGlory(g, orc), 2);
+  orc.honors['Ruine I'] = 2;
   Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 3 });
   const scores = W.scores(g);
-  for (const p of g.players) assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], 3);
+  for (const p of g.players)
+    assert.equal(scores[p.id].parts['Volksbonus ' + W.races[p.race].name], p === elf ? 2 : 3);
   assert.equal(scores[2].total, 10);
   assert.equal(scores[4].total, 10);
-  orc.honors['Ruine IV'] = 2;
-  assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
-  delete orc.honors['Ruine I'];
+  orc.honors['Ruine IV'] = 3;
   assert.equal(W.scores(g)[3].parts['Volksbonus Orks'], 3);
 });
 

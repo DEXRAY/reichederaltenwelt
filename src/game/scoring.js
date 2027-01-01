@@ -5,7 +5,7 @@ const GameScoring = (() => {
     typeof module === 'undefined' ? GameMap : require('./map.js');
   const { maxTower } = typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { troopPower } = typeof module === 'undefined' ? GameArmy : require('./army.js');
-  const { races, tier } = typeof module === 'undefined' ? GameRules : require('./rules.js');
+  const { races, tier, sum } = typeof module === 'undefined' ? GameRules : require('./rules.js');
 
   function winner(players, totals, goal) {
     const military =
@@ -74,11 +74,14 @@ const GameScoring = (() => {
       case 0:
         return Math.min(3, Math.max(0, towns(g, p).filter((k) => g.vertices[k].town.level >= 2).length - 1));
       case 1:
-        return Math.max(0, fieldTypes(g, p).size - 3);
+        return Math.max(0, fieldTypes(g, p).size - 4);
       case 2:
         return Object.values(p.tech).filter((n) => n === 3).length;
       case 3:
-        return Math.min(3, ruinRanks.filter((rank) => p.honors[expeditions[rank].name]).length);
+        return Math.min(
+          3,
+          sum(ruinRanks.map((rank) => (p.honors[expeditions[rank].name] || 0) / expeditions[rank].fame)),
+        );
       case 4:
         return maxTower(g, p);
     }

@@ -155,6 +155,7 @@ test('repeated rolls pay both settlements each time and trading guilds pay once'
 
 test('mana is granted at setup but not as automatic income in later rounds', () => {
   const g = game(5);
+  for (const p of g.players) g.vertices[p.home].town.build = [];
   for (const c of g.cells) if (c.roll) Object.assign(c, { type: 'stone', roll: 10 });
   for (let round = 2; round <= 5; round++) {
     for (const _ of g.players) pass(g);
@@ -169,7 +170,7 @@ test('mana is granted at setup but not as automatic income in later rounds', () 
 
 test('each tower produces just the affinity mana, independently of other colors or owners', () => {
   const g = game(5);
-  for (const p of g.players) g.vertices[p.home].town.build.push('tower');
+  for (const p of g.players) g.vertices[p.home].town.build = ['tower'];
   for (const _ of g.players) pass(g);
   for (const p of g.players) {
     for (const key of Object.keys(W.schools)) {
