@@ -43,6 +43,7 @@ test('the browser loads the same rules, AI and host as Node in the declared orde
   assert.equal(vm.runInContext('World.version', context), W.version);
   for (const [name, api] of Object.entries({
     World: W,
+    Atlas: require('../src/game/atlas.js'),
     Computer: require('../src/ai/computer.js'),
     Room: require('../src/multiplayer/room.js'),
   })) {

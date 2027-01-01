@@ -1,7 +1,7 @@
 // Local seats, heraldry, release date and entry into online play.
 'use strict';
 
-function createLobby(view, ui) {
+function createLobby(view, ui, workshop) {
   const { line, W, btn, icon, esc, app, tool, corners, bonusInfo, name, levels, raceInfo, dialog } = ui;
 
   const brand = `<div class="brand">
@@ -34,6 +34,8 @@ function createLobby(view, ui) {
       .catch(() => {});
   }
   function setup() {
+    // A finished or abandoned game makes room for the map everybody sees right now.
+    if (view.net || view.game) view.map = Atlas.daily();
     view.net?.close();
     view.net = null;
     view.roomDraft = null;
@@ -105,8 +107,8 @@ function createLobby(view, ui) {
         </div>
       </section>
       <section class="world">
-        ${Art.board(view.board)}
-        ${view.onlineMenu ? '' : btn('shuffle', icon('shuffle') + 'Karte mischen', '', 'shuffle')}
+        ${workshop.picture(view.map)}
+        ${view.onlineMenu ? '' : `<div class="world-tools">${btn('shuffle', icon('shuffle') + 'Karte mischen', '', 'shuffle')}${btn('map', icon('edit') + 'Karte ändern', '', 'shuffle')}</div>`}
       </section>`;
     app.querySelector('.lobby').append(release);
   }

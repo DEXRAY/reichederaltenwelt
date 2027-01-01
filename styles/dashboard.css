@@ -323,7 +323,7 @@ dialog.overview {
     grid-template-columns: minmax(0, 1fr);
   }
   .play .atlas .map {
-    max-width: 110cqh;
+    max-width: calc(100cqh * var(--ratio));
   }
   .play .side {
     display: flex;

@@ -355,7 +355,7 @@ select {
 }
 .map {
   width: 100%;
-  max-width: calc((100svh - 125px) * 1.09);
+  max-width: calc((100svh - 125px) * var(--ratio) * 0.99);
   filter: drop-shadow(0 11px 12px #00152373);
   user-select: none;
   overflow: visible;

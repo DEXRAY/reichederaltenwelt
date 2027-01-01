@@ -6,6 +6,7 @@ const W = require('../src/game/game.js');
 const Computer = require('../src/ai/computer.js');
 const { settings } = require('../src/ai/search.js');
 const { rng } = require('./random.js');
+const { boardFor, mapName, mapOption } = require('./maps.js');
 const { runAll, serve, isMainThread } = require('./parallel.js');
 
 // The first seat plays the level, everyone else plays the rivals' level. Each map is played once per
@@ -15,7 +16,7 @@ function lineup(first, turn, players) {
     i && i < 5 ? (first + 1 + ((i - 1 + turn) % 4)) % 5 : first,
   );
 }
-function play({ level, rivals, index, players, target, from, search }) {
+function play({ level, rivals, index, players, target, from, search, code }) {
   Object.assign(settings, search);
   const map = from + Math.floor(index / 5),
     seed = 7000 + map;
@@ -23,7 +24,7 @@ function play({ level, rivals, index, players, target, from, search }) {
   const opening = rng(seed * 3017),
     dice = rng(seed * 44381 + 7);
   const seats = races.map((race, i) => ({ name: 'Reich ' + (i + 1), race, computer: i ? rivals : null }));
-  const g = W.create(seats, W.map(players, rng(seed * 3019)), target, false, opening);
+  const g = W.create(seats, boardFor(code, players, seed), target, false, opening);
   g.players[0].computer = level;
   while (!g.win && g.round <= target * 4) {
     W.act(g, Computer.choose(g, dice), dice);
@@ -39,12 +40,12 @@ function play({ level, rivals, index, players, target, from, search }) {
 }
 
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
-function report({ level, rivals, players, target }, results) {
+function report({ level, rivals, players, target, code }, results) {
   const games = results.filter(Boolean);
   if (!games.length) return;
   const title = (key) => W.difficulties[key];
   console.log(
-    `\n${title(level)} gegen ${level === rivals ? 'sich selbst' : title(rivals)} · ${players} Spieler · Ziel ${target} · ${games.length} Partien` +
+    `\n${title(level)} gegen ${level === rivals ? 'sich selbst' : title(rivals)} · ${players} Spieler · Ziel ${target} · ${mapName(code)} · ${games.length} Partien` +
       ` · Ø Runde ${mean(games.map((x) => x.round)).toFixed(0)}` +
       ` · Militärsiege ${(100 * mean(games.map((x) => Number(x.reason === 'Militärsieg')))).toFixed(0)} %` +
       ` · ohne Sieger ${games.filter((x) => !x.reason).length}`,
@@ -151,7 +152,7 @@ function table(head, rows) {
   const line = (row) => '| ' + row.map((x, i) => String(x).padStart(width[i])).join(' | ') + ' |';
   return [line(head), line(width.map((n) => '-'.repeat(n - 1) + ':')), ...rows.map(line)].join('\n');
 }
-function overview({ level, rivals }, series, search) {
+function overview({ level, rivals }, series, search, code) {
   const summary = summarize(series);
   const { modes, groups, overall } = summary;
   if (!overall) return;
@@ -181,6 +182,7 @@ function overview({ level, rivals }, series, search) {
     wide = `${decimal(1 - tolerance.group)} bis ${decimal(1 + tolerance.group)}`;
   console.log(
     `\n${W.difficulties[level]} gegen ${mirror ? 'sich selbst' : W.difficulties[rivals]} · Version ${W.version}` +
+      ` · ${mapName(code)}` +
       ` · ${modes.length} von ${series.length} Modi mit je ${least === most ? least : least + ' bis ' + most} Partien` +
       `${describe(search)} · Anteil an den Siegen, 1 ist fair\n\n` +
       table(head, [...modes, ...groups, overall].map(row)),
@@ -219,6 +221,7 @@ async function main(args) {
     throw Error('--players erwartet 2 bis 6 und --target positive Zahlen, mehrere mit Komma getrennt.');
   // Parts of a long series start at different maps: 100 games use 20 of them.
   const from = Number(option('from', 0));
+  const code = mapOption(args);
   // Settings of the look-ahead: the strategy it plays forward with and the number and length of its samples.
   const base = args.includes('--quick') ? { ...settings, ...quick } : settings;
   if (base !== settings) args.splice(args.indexOf('--quick'), 1);
@@ -234,16 +237,16 @@ async function main(args) {
     const [level, rivals, games] = text.split(':');
     if (!W.difficulties[level] || !W.difficulties[rivals] || !(games > 0))
       throw Error(
-        'Usage: node scripts/levels.js level:rivals:games … [--all] [--quick] [--players 2,4] [--target 24,48] [--threads 8] [--from 0] [--policy hard] [--playouts 48]',
+        'Usage: node scripts/levels.js level:rivals:games … [--all] [--quick] [--players 2,4] [--target 24,48] [--threads 8] [--from 0] [--map HWR82Y] [--policy hard] [--playouts 48]',
       );
-    return { level, rivals, games: Math.ceil(games / 5) * 5 };
+    return { level, rivals, games: Math.ceil(games / 5) * 5, code };
   });
   const series = pairs.flatMap((pair) => modes.map((mode) => ({ ...pair, ...mode, pair, results: [] })));
   const jobs = series.flatMap((s) =>
     Array.from({ length: s.games }, (_, index) => ({ series: series.indexOf(s), index, search, ...pick(s) })),
   );
   function pick({ level, rivals, players, target }) {
-    return { level, rivals, players, target, from };
+    return { level, rivals, players, target, from, code };
   }
   // Take turns between the modes, so an early end still covers all of them. Long games go first.
   const block = ({ index }) => Math.floor(index / 5);
@@ -255,6 +258,7 @@ async function main(args) {
         pair,
         series.filter((s) => s.pair === pair),
         search,
+        code,
       );
   };
   const total = jobs.reduce((n, job) => n + weight(job), 0);

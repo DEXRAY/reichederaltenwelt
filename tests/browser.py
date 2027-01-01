@@ -39,7 +39,16 @@ def place(frame, key=None):
     command(frame, "place")
 
 
+def choose_map(page, name="Standardkarte"):
+    # The map of the start page depends on the time, scenarios with fixed places need a known one.
+    click(page, "map")
+    page.locator(".map-examples button", has_text=name).click()
+    click(page, "apply-map")
+    expect(page.locator(".workshop")).to_have_count(0)
+
+
 def begin(page, keys):
+    choose_map(page)
     # Pin only the first seat so later action scenarios are reproducible.
     page.locator("#app").evaluate("el => { const w=el.ownerDocument.defaultView; const original=w.Math.random; w.Math.random=()=>{w.Math.random=original;return 0} }")
     click(page,"start")
@@ -792,7 +801,8 @@ def solo(page):
     goal = page.get_by_label("Ruhmpunkte zum Sieg")
     assert goal.input_value() == "24"
     assert "ersten Rundenende" in page.locator(".goal-info").inner_text()
-    assert page.locator(".map").get_attribute("aria-label") == "Weltkarte mit 91 Feldern"
+    choose_map(page)
+    assert page.locator(".world .map").get_attribute("aria-label") == "Weltkarte mit 91 Feldern"
     goal.fill("2")
     page.locator('[data-do=count][data-key="1"]').click()
     assert goal.input_value() == "2"
@@ -882,6 +892,61 @@ def goal_presets(page):
     begin(page, ["-5,-5", "5,5", "5,-5", "-5,5"])
     assert state(page)["target"] == 36
     # Leave no unfinished game behind, starting the next one would ask to replace it.
+    page.evaluate("key => localStorage.removeItem(key)", SAVE)
+
+
+def maps(page):
+    page.reload()
+    shown = page.locator(".world .map-code")
+    # Everyone starts with the map of this quarter of an hour.
+    page.wait_for_function("document.querySelector('.world .map-code').textContent === Atlas.daily() || (location.reload(), false)")
+    daily = shown.inner_text()
+    click(page, "shuffle")
+    assert shown.inner_text() != daily and shown.inner_text()[:7] == daily[:7]
+    choose_map(page, "Inselreich")
+    island = shown.inner_text()
+    assert "Inselreich" in page.locator(".world figcaption").inner_text()
+    # The number of players leaves the chosen map alone.
+    page.locator('[data-do=count][data-key="4"]').click()
+    assert shown.inner_text() == island
+    page.locator('[data-do=count][data-key="2"]').click()
+
+    click(page, "map")
+    code = page.locator("#map-code")
+    apply = page.locator("[data-do=apply-map]")
+    assert code.input_value() == island
+    assert page.locator('[data-example][aria-pressed="true"]').inner_text() == "Inselreich"
+    board = page.locator("#map-board")
+    for dial in page.locator("[data-dial]").all():
+        before, old = board.inner_html(), code.input_value()
+        dial.press("ArrowLeft" if dial.get_attribute("data-dial") == "regions" else "End")
+        expect(code).not_to_have_value(old)
+        page.wait_for_function("old => document.querySelector('#map-board').innerHTML !== old", arg=before)
+    assert not page.locator('[data-example][aria-pressed="true"]').count()
+    page.locator("#map-marks").check()
+    assert page.locator(".map-mark").count() > 3
+    code.fill("K3F")
+    assert apply.is_disabled() and "gibt es nicht" in page.locator("#map-code-info").inner_text()
+    # A code alone sets the dials, with a number it names one particular map.
+    code.fill(island[:6].lower())
+    assert apply.is_enabled()
+    code.blur()
+    assert code.input_value() == island
+    page.locator("#map-next").click()
+    assert code.input_value()[:7] == island[:7]
+    code.fill(island[:7] + "77")
+    page.locator("#map-copy").scroll_into_view_if_needed()
+    for size in [(390, 800), (1280, 720)]:
+        page.set_viewport_size({"width": size[0], "height": size[1]})
+        assert page.evaluate("document.querySelector('dialog .contents').scrollWidth <= document.querySelector('dialog .contents').clientWidth")
+        expect(apply).to_be_in_viewport()
+    apply.click()
+    assert shown.inner_text() == island[:7] + "77"
+    click(page, "start")
+    cells = page.evaluate("id => Atlas.create(id, 2).board.cells", island[:7] + "77")
+    page.locator(".map [data-do=pick]").first.wait_for()
+    place(page)
+    assert [(c["x"], c["y"], c["type"]) for c in state(page)["cells"]] == [(c["x"], c["y"], c["type"]) for c in cells]
     page.evaluate("key => localStorage.removeItem(key)", SAVE)
 
 
@@ -1374,6 +1439,7 @@ def main():
         siege(page)
         solo(page)
         goal_presets(page)
+        maps(page)
         solo_bonuses(page)
         overview(page)
         dashboard(page)
@@ -1381,7 +1447,7 @@ def main():
         thinking_computer(page)
         incompatible_saves(page)
         assert not errors, errors
-        print("Markets, turns, settlements, magic, supply, combat, victory, solo play, computer turns, player overview and turn log passed.")
+        print("Markets, maps, turns, settlements, magic, supply, combat, victory, solo play, computer turns, player overview and turn log passed.")
 
 
 if __name__ == "__main__":

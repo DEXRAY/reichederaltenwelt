@@ -1,7 +1,7 @@
 // Network lobby, reconnects and projecting host snapshots onto the local view.
 'use strict';
 
-function createOnlineLobby(view, ui, lobby, render) {
+function createOnlineLobby(view, ui, lobby, workshop, render) {
   const {
     dialog,
     app,
@@ -30,6 +30,7 @@ function createOnlineLobby(view, ui, lobby, render) {
     dialog.close();
     view.mode = '';
     view.roomDraft = null;
+    view.roomMap = null;
     view.game = null;
     view.onlineMenu = true;
     view.net = new Online(options, onlineState, onlineStatus);
@@ -81,7 +82,7 @@ function createOnlineLobby(view, ui, lobby, render) {
       ${btn('online-back', 'Zurück zum Start', '', 'resume')}</section>`;
       return;
     }
-    const { roster, id, code, target } = state;
+    const { roster, id, code, target, map } = state;
     const me = roster[id];
     if (!view.roomDraft || me.ready)
       view.roomDraft = { name: me.name, race: me.race, color: me.color, emblem: me.emblem };
@@ -129,6 +130,11 @@ function createOnlineLobby(view, ui, lobby, render) {
           <small>${view.net.host ? 'Teile den Code mit deinen Mitspielern. Sobald alle bereit sind, kannst du starten.' : 'Der Host startet die Partie, wenn alle bereit sind.'}</small>
           ${view.net.host ? btn('online-start', icon('swords') + 'Partie starten', '', 'primary', busy || roster.length < 2 || ready !== roster.length) : ''}
         </section>
+        <section class="panel setup-box room-map">${corners}
+          ${workshop.picture(map)}
+          ${view.net.host ? btn('map', icon('edit') + 'Karte ändern', '', '', busy) : ''}
+          <small>${view.net.host ? 'Nach einem Kartenwechsel bestätigen alle Mitspieler neu, dass sie bereit sind.' : 'Der Host wählt die Karte.'}</small>
+        </section>
       </div>
       <footer>${btn('online-back', 'Zurück zum Start')}<span role="status">${esc(message)}</span></footer>
     </div>`;
@@ -164,8 +170,11 @@ function createOnlineLobby(view, ui, lobby, render) {
   }
   function onlineState(state, result) {
     if (!state.game) {
+      const replaced = view.roomMap && view.roomMap !== state.map;
+      view.roomMap = state.map;
       roomScreen();
       if (result?.error) notice(result.error);
+      else if (replaced) notice('Die Karte wurde geändert. Bestätigt bitte erneut, dass ihr bereit seid.');
       return;
     }
     const oldRound = view.game?.round;
@@ -281,7 +290,7 @@ function createOnlineLobby(view, ui, lobby, render) {
       case 'online-create': {
         const input = app.querySelector('#target');
         if (!input.reportValidity()) break;
-        confirmReplacement({ target: input.valueAsNumber }, 'Neuen Raum eröffnen');
+        confirmReplacement({ target: input.valueAsNumber, map: view.map }, 'Neuen Raum eröffnen');
         break;
       }
       case 'online-replace':
@@ -313,6 +322,7 @@ function createOnlineLobby(view, ui, lobby, render) {
         sendOnline({
           kind: 'ready',
           ...view.roomDraft,
+          map: view.net.state.map,
           ready: !view.net.state.roster[view.net.state.id].ready,
         });
         break;

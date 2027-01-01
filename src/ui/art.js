@@ -422,7 +422,14 @@ const Art = (() => {
             })
             .join('')
         : '';
-    return `<svg class="map" viewBox="-580 -520 1160 1052" aria-label="Weltkarte mit ${g.cells.length} Feldern">
+    // Leave room for the coast. The ratio lets every shape of map fit the height of its frame.
+    const [xs, ys] = [0, 1].map((axis) => g.cells.map((c) => pos(c)[axis]));
+    const left = Math.min(...xs) - 80,
+      top = Math.min(...ys) - 87,
+      width = Math.max(...xs) + 80 - left,
+      height = Math.max(...ys) + 99 - top;
+    const frame = [left, top, width, height].map(Math.round).join(' ');
+    return `<svg class="map" viewBox="${frame}" style="--ratio:${(width / height).toFixed(3)}" aria-label="Weltkarte mit ${g.cells.length} Feldern">
       <g stroke-linejoin="round" fill="#36899b">
         <g transform="translate(0 10)" stroke="#d7f6d5" opacity=".28" stroke-width="32">${coast}</g>
         <g transform="translate(0 10)" stroke="#69c3be" stroke-width="23">${coast}</g>

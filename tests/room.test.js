@@ -2,12 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rng } = require('../scripts/random.js');
 const W = require('../src/game/game.js');
+const Atlas = require('../src/game/atlas.js');
 const Room = require('../src/multiplayer/room.js');
 
 const version = W.version,
   session = '9'.repeat(32);
 const guest = 'a'.repeat(32),
   third = 'b'.repeat(32);
+const map = Atlas.label(Atlas.examples[0].options, 71);
 const start = { kind: 'start' };
 const ready = (name, race) => ({ kind: 'ready', name, race, ready: true });
 const act = (type, options = {}) => ({ kind: 'act', cmd: { type, ...options } });
@@ -16,6 +18,7 @@ const packet = (room, token, body) => ({
   session,
   seq: room.members.find((m) => m.token === token).receipt.seq + 1,
   round: room.game?.round,
+  map: room.map,
   ...body,
 });
 const join = (room, token) => Room.join(room, { version, session, token });
@@ -37,7 +40,7 @@ function found(room) {
   }
 }
 function game() {
-  const room = Room.create('0032', session, 27);
+  const room = Room.create('0032', session, 27, map);
   join(room, guest);
   play(room, null, ready('Host', 0));
   play(room, guest, ready('Gast', 3));
@@ -48,7 +51,7 @@ function game() {
 }
 
 test('host starts only with 2–6 connected, ready players and each controls their own choice', () => {
-  const room = Room.create('0032', session, 27);
+  const room = Room.create('0032', session, 27, map);
   play(room, null, ready('Host', 0));
   assert.match(request(room, null, start).error, /zwei Spieler/);
   assert.equal(join(room, guest), 1);
@@ -75,10 +78,10 @@ test('host starts only with 2–6 connected, ready players and each controls the
   assert.equal(join(room, guest), 1);
   assert.throws(() => join(room, third), /läuft schon/);
   assert.throws(() => join(room, null));
-  const seats = Room.create('9999', session, 24);
+  const seats = Room.create('9999', session, 24, map);
   for (let i = 1; i <= 5; i++) join(seats, String(i).repeat(32));
   assert.throws(() => join(seats, guest), /voll/);
-  assert.throws(() => Room.create('123', session, 24));
+  assert.throws(() => Room.create('123', session, 24, map));
 });
 
 test('wrong version, session or seat never joins or changes the room, credentials stay private', () => {
@@ -302,7 +305,7 @@ test('only the recipient can accept a trade, and stocks are checked again at acc
 });
 
 test('only the host manages computer seats in the lobby, up to six seats in total', () => {
-  const room = Room.create('0048', session, 24);
+  const room = Room.create('0048', session, 24, map);
   join(room, guest);
   const add = { kind: 'computer', race: 2, computer: 'medium' };
   assert.match(request(room, guest, add).error, /Host/);
@@ -338,7 +341,7 @@ test('only the host manages computer seats in the lobby, up to six seats in tota
 });
 
 test('computer moves interleave with network players, survive host reload and wait for every human', () => {
-  let room = Room.create('0049', session, 24);
+  let room = Room.create('0049', session, 24, map);
   const random = rng(98);
   play(room, null, { kind: 'computer', race: 2, computer: 'easy' });
   join(room, guest);
@@ -373,7 +376,7 @@ test('computer moves interleave with network players, survive host reload and wa
 });
 
 test('host can play with only a computer and its trade decisions do not leave pending offers', () => {
-  const room = Room.create('0099', session, 24);
+  const room = Room.create('0099', session, 24, map);
   play(room, null, { kind: 'computer', race: 3, computer: 'hard' });
   play(room, null, ready('Host', 0));
   play(room, null, start);
@@ -392,7 +395,7 @@ test('host can play with only a computer and its trade decisions do not leave pe
 });
 
 test('founding is serial, survives a host reload, and becomes simultaneous only after the last pair', () => {
-  let room = Room.create('6791', session, 24);
+  let room = Room.create('6791', session, 24, map);
   join(room, guest);
   play(room, null, ready('Host', 0));
   play(room, guest, ready('Guest', 3));
@@ -448,7 +451,7 @@ test('the host alone allocates random mana and retransmission never rolls it twi
 });
 
 test('ready colors are exclusive across people, bots and rejoining seats', () => {
-  const room = Room.create('1254', session, 24);
+  const room = Room.create('1254', session, 24, map);
   join(room, guest);
   play(room, guest, { ...ready('Gast', 2), color: 0, emblem: 5 });
   assert.equal(room.members[0].color, 1);
@@ -469,7 +472,7 @@ test('ready colors are exclusive across people, bots and rejoining seats', () =>
 });
 
 test('the host executes a mixed computer order once and respects the action after rejoining', () => {
-  const room = Room.create('0310', session, 24);
+  const room = Room.create('0310', session, 24, map);
   play(room, null, { kind: 'computer', race: 0, computer: 'hard' });
   play(room, null, ready('Host', 1));
   play(room, null, start);
@@ -554,4 +557,38 @@ test('reloading the host and retrying an end-of-round packet cannot duplicate de
   assert.equal(Room.dispatch(resumed, guest, message, new Set([guest])), false);
   assert.equal(resumed.game.players[0].army[1], 2);
   assert.equal(resumed.game.dispatches.filter((e) => e.follow).length, 1);
+});
+
+test('only the host changes the map, which everybody then confirms again', () => {
+  const room = Room.create('0311', session, 24, map);
+  const island = Atlas.label(Atlas.examples[5].options, 12);
+  join(room, guest);
+  play(room, null, ready('Host', 1));
+  play(room, guest, ready('Gast', 2));
+  play(room, null, { kind: 'computer', computer: 'easy', race: 3 });
+  const change = (token, next) => request(room, token, { kind: 'map', map: next });
+  assert.match(change(guest, island).error, /Host/);
+  for (const wrong of ['nein', undefined, island.split('-')[0], island.toLowerCase()])
+    assert.ok(change(null, wrong).error, wrong);
+  assert.ifError(change(null, map).error);
+  assert.deepEqual(
+    room.members.map((m) => m.ready),
+    [true, true, true],
+  );
+
+  assert.ifError(change(null, island).error);
+  assert.equal(Room.snapshot(room, guest, new Set([guest])).map, island);
+  assert.deepEqual(
+    room.members.map((m) => m.ready),
+    [false, false, true],
+  );
+  assert.match(request(room, null, start).error, /bereit/);
+  // An answer that was on its way while the host changed the map does not count.
+  assert.match(request(room, guest, { ...ready('Gast', 2), map }).error, /Karte/);
+  play(room, null, ready('Host', 1));
+  play(room, guest, ready('Gast', 2));
+  play(room, null, start);
+  assert.deepEqual(room.game.cells, Atlas.create(island, 3).board.cells);
+  assert.ok(change(null, map).error);
+  assert.throws(() => Room.create('0312', session, 24, 'nein'), /Kartencode/);
 });

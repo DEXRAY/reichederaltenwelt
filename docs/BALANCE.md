@@ -16,7 +16,7 @@ Diese Seite hält Vorgaben, Messwerte und offene Punkte fest, damit spätere Än
 
 Alle Werte mit Extrem stammen aus Versionen bis 1.47. Dort streute Extrem seine Startplätze versehentlich so stark wie „Mittel“. Seit 1.48 wählt es sie so gezielt wie „Sehr schwer“. In einem Vergleich mit je 1398 Partien zu viert bis 24 Ruhm, in denen nur die Gründung eines Platzes anders war, stieg dessen Anteil an den Siegen von 21,8 % auf 24,4 %. Die Werte daher mit 1.48 neu messen.
 
-Anteil an den Siegen, 1 ist ausgeglichen. Alle Plätze spielen dieselbe Stufe bis 24 Ruhm, gemessen mit `scripts/levels.js` ab Karte 0.
+Anteil an den Siegen, 1 ist ausgeglichen. Alle Plätze spielen dieselbe Stufe bis 24 Ruhm, gemessen mit `scripts/levels.js` ab Karte 0 auf Varianten der Standardkarte.
 
 | Stufe, Version, Partien | Spieler | Menschen | Elfen | Zwerge | Orks | Schattenelfen |
 | --- | --- | --- | --- | --- | --- | --- |
