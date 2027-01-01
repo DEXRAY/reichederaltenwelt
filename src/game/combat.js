@@ -22,9 +22,8 @@ const GameCombat = (() => {
   const { buildingCounts, tavernBonus } =
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { credit, fieldCredit } = typeof module === 'undefined' ? GameEconomy : require('./economy.js');
-  const { award } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
+  const { award, firstVictory } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
 
-  const bannerLimit = 3;
   // Every pip is worth 10, or 6 % of the average strength in large battles.
   const pipValue = (attack, defense) => Math.max(10, Math.round(0.03 * (attack + defense)));
   // With two d6 the signed roll difference has multiplicities 1,2,...,6,...,2,1.
@@ -157,12 +156,14 @@ const GameCombat = (() => {
     d.army = field.army;
     unity(field, d);
     const ready = p.effects.ready;
+    const warGlory = (name) => (firstVictory(p, name) ? name : undefined);
     switch (ready?.id) {
       case 'unity':
         unity(p, a);
         break;
       case 'arrows':
         a.prepared = hit.fired;
+        if (hit.fired) a.glory = warGlory('Brandpfeile');
         break;
       case 'spark':
         boost(a, 'Zündfunke', ready.bonus);
@@ -171,10 +172,13 @@ const GameCombat = (() => {
       case 'dragon':
         boost(a, 'Drachenbanner', Math.min(90, Math.max(40, sum(p.army) * 10)));
         a.prepared = true;
-        a.glory = Number((p.honors.Drachenbanner || 0) < bannerLimit);
+        a.glory = warGlory('Drachenbanner');
         break;
       case 'leap':
-        if (!key) boost(a, 'Flammensprung', 40);
+        if (!key) {
+          boost(a, 'Flammensprung', 40);
+          a.glory = warGlory('Flammensprung');
+        }
         break;
       case 'mirror':
       case 'drain': {
@@ -285,8 +289,8 @@ const GameCombat = (() => {
     const won = resolveRoll(odds, result.won, random());
     const defenders = defenderLosses(other, result, won);
     const theirs = defenders.lost;
-    const glory = won ? attack.glory : 0;
-    if (glory) award(p, 'Drachenbanner', glory);
+    const glory = won && attack.glory;
+    if (glory) award(p, glory, 1);
     const broken = !!p.effects.peace;
     const magic = [
       ...(attack.magic || []).map((s) => 'Angriff · ' + s),
@@ -296,7 +300,7 @@ const GameCombat = (() => {
       magic.push('Brandpfeile · ' + sum(defense.arrows.lost) + (other.rank ? ' vertrieben' : ' gefallen'));
     if (result.ours.spent) magic.push('Angriff · Gnadenlicht −' + result.ours.spent + ' Schutz');
     if (defenders.spent) magic.push('Verteidigung · Gnadenlicht −' + defenders.spent + ' Schutz');
-    if (glory) magic.push('Drachenbanner +1 Ruhm');
+    if (glory) magic.push(glory + ' +1 Ruhm');
     if (broken) magic.push('Königsfrieden gebrochen');
     delete p.effects.peace;
     settle(g, p, attack, result.ours, theirs);

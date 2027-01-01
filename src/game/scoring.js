@@ -70,28 +70,30 @@ const GameScoring = (() => {
   }
   const rankMinimum = { roads: 4, power: 100, xp: 10 };
   const groves = ['wood', 'mana'];
+  const victories = (p) =>
+    p.raids + sum(ruinRanks.map((rank) => (p.honors[expeditions[rank].name] || 0) / expeditions[rank].fame));
   function racialGlory(g, p) {
     switch (p.race) {
       case 0:
         return Math.min(3, towns(g, p).filter((k) => g.vertices[k].town.level >= 2).length);
       case 1: {
-        // One point each for 4, 6 and 8 forests and mana springs.
+        // One point each for 5, 7 and 9 forests and mana springs.
         const fields = [...productiveFields(g, p).keys()].filter((id) => groves.includes(g.cells[id].type));
-        return Math.min(3, Math.max(0, Math.floor(fields.length / 2) - 1));
+        return Math.min(3, Math.max(0, Math.floor((fields.length - 3) / 2)));
       }
       case 2:
         return Object.values(p.tech).filter((n) => n === 3).length;
       case 3:
-        return Math.min(
-          3,
-          p.raids +
-            sum(ruinRanks.map((rank) => (p.honors[expeditions[rank].name] || 0) / expeditions[rank].fame)),
-        );
+        // One point each for the first, third and fifth victory over a ruin or a realm.
+        return Math.min(3, Math.ceil(victories(p) / 2));
       case 4:
         // The other five points come from their spells.
         return Number(maxTower(g, p) === 3);
     }
   }
+  // The first victory with each of these spells earns glory for the orcs.
+  const warSpells = ['Brandpfeile', 'Flammensprung', 'Drachenbanner'];
+  const firstVictory = (p, name) => p.race === 3 && warSpells.includes(name) && !p.honors[name];
   const racialSource = races.map(({ name }) => 'Volksbonus ' + name);
   // Visit every source of every realm once, so the detailed score and the bare totals share the rules.
   function glory(g, visit) {
@@ -133,6 +135,17 @@ const GameScoring = (() => {
     return list;
   }
 
-  return { award, worth, scores, totals, winner, roadCount, rankMinimum, racialGlory, longestRoad };
+  return {
+    firstVictory,
+    award,
+    worth,
+    scores,
+    totals,
+    winner,
+    roadCount,
+    rankMinimum,
+    racialGlory,
+    longestRoad,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = GameScoring;

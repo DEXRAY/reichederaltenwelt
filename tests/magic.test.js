@@ -618,7 +618,7 @@ test('each people can earn exactly six glory from its path and its spells', () =
         assert.equal((p.honors[plan.name] || 0) - before, plan.gloryLeft ? 1 : 0, plan.name);
         // The second point of the peace and the banner follow later.
         if (plan.id === 'peace' && !p.honors['Frieden gewahrt']) p.honors['Frieden gewahrt'] = 1;
-        if (plan.id === 'dragon') {
+        if (plan.victoryGlory) {
           play(g, { type: 'move', index: near(g, p) }, high);
         }
       }
@@ -640,4 +640,36 @@ test('only the own people earns glory with its spells', () => {
   assert.match(W.spellPlan(elf.g, elf.p, rangers).result, /\+1 Ruhm\.$/);
   play(elf.g, rangers);
   assert.deepEqual(elf.p.honors, { 'Ruf der Waldläufer': 1 });
+});
+
+test('war spells earn glory only for orcs, only with a victory and only once', () => {
+  for (const [race, random, expected] of [
+    ['red', high, 1],
+    ['red', () => 0.5, 0],
+    ['green', high, 0],
+  ]) {
+    const { g, p } = realm(race);
+    p.bag.red = 9;
+    p.army = random === high ? [12, 0, 0, 0] : [0, 0, 0, 0];
+    play(g, spell('red', 2));
+    assert.deepEqual(p.honors, {});
+    const index = near(g, p);
+    if (random !== high) g.cells[index].rank = 4;
+    play(g, { type: 'move', index }, random);
+    assert.equal(p.honors.Brandpfeile || 0, expected);
+    assert.equal(W.spellPlan(g, p, spell('red', 2)).victoryGlory, race === 'red' && !expected);
+  }
+});
+
+test('orcs count a won attack on another realm as a victory', () => {
+  const { g, p } = realm('red', 2);
+  const [, rival] = g.players;
+  p.army = [12, 0, 0, 0];
+  rival.army = [1, 0, 0, 0];
+  rival.pos = near(g, p);
+  Object.assign(g.cells[rival.pos], { type: 'wood', roll: 5, rank: undefined });
+  play(g, { type: 'move', index: rival.pos }, high);
+  assert.equal(p.raids, 1);
+  assert.equal(W.racialGlory(g, p), 1);
+  assert.equal(rival.raids, 0);
 });

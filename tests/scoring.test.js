@@ -168,21 +168,19 @@ test('each people earns extra points for its own path', () => {
   }
   assert.equal(elfCells.size, 9);
   for (const i of W.productiveFields(g, elf).keys()) g.cells[i].type = 'stone';
-  // Forests and mana springs count together, the fourth, sixth and eighth earn a point.
+  // Forests and mana springs count together, the fifth, seventh and ninth earn a point.
   const glory = [...elfCells].map((i, j) => {
     Object.assign(g.cells[i], { roll: 6, type: j % 3 ? 'wood' : 'mana' });
     return W.racialGlory(g, elf);
   });
-  assert.deepEqual(glory, [0, 0, 0, 1, 1, 2, 2, 3, 3]);
+  assert.deepEqual(glory, [0, 0, 0, 0, 1, 1, 2, 2, 3]);
   dwarf.tech = { war: 3, economy: 3, magic: 3 };
-  // Every ruin counts, whatever its rank. The dragon is no ruin.
-  orc.honors = { 'Ruine I': 1, 'Ruine III': 2, Drachenhort: 5 };
-  assert.equal(W.racialGlory(g, orc), 2);
-  orc.honors['Ruine I'] = 2;
-  // A won attack on a realm is worth as much as a ruin.
-  orc.raids = 1;
+  // The first, third and fifth victory count, over ruins of any rank or realms. The dragon is no ruin.
+  orc.honors = { Drachenhort: 5 };
+  const orcGlory = [0, 1, 2, 3, 4, 5, 6].map((raids) => W.racialGlory(g, Object.assign(orc, { raids })));
+  assert.deepEqual(orcGlory, [0, 1, 1, 2, 2, 3, 3]);
+  Object.assign(orc, { raids: 3, honors: { 'Ruine I': 1, 'Ruine III': 2, Drachenhort: 5 } });
   assert.equal(W.racialGlory(g, orc), 3);
-  orc.raids = 0;
   Object.assign(g.vertices[shadow.home].town, { level: 3, build: ['tower'], tower: 2 });
   assert.equal(W.racialGlory(g, shadow), 0);
   g.vertices[shadow.home].town.tower = 3;

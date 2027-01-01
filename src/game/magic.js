@@ -21,7 +21,7 @@ const GameMagic = (() => {
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
   const { strongestFirst, unitWeight, lossesByType, unitName, armyText, upkeep, recruitCost, recruitment } =
     typeof module === 'undefined' ? GameArmy : require('./army.js');
-  const { award } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
+  const { award, firstVictory } = typeof module === 'undefined' ? GameScoring : require('./scoring.js');
   const { productiveFields, fieldBlocker, roads, sites, towns } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
 
@@ -48,12 +48,7 @@ const GameMagic = (() => {
         '+4 Bewegung beim nächsten Marsch. Greifst du dabei an, erhältst du +40 Kampfkraft.',
         'leap',
       ],
-      [
-        'Drachenbanner',
-        9,
-        'Nächster Angriff +10 je Einheit, mindestens +40, höchstens +90. Bei Sieg zusätzlich 1 Ruhm.',
-        'dragon',
-      ],
+      ['Drachenbanner', 9, 'Nächster Angriff +10 je Einheit, mindestens +40, höchstens +90.', 'dragon'],
     ],
     green: [
       [
@@ -281,6 +276,7 @@ const GameMagic = (() => {
       delta: zero(),
       items: {},
       gloryLeft: gloryLeft(p, key, index),
+      victoryGlory: firstVictory(p, name),
     };
     const block = (reason) => {
       if (!plan.problem) plan.problem = reason;

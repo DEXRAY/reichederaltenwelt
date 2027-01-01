@@ -258,10 +258,12 @@ function createDialogs(view, ui, submit) {
   }
 
   // Königsfrieden explains its own glory.
-  const gloryNote = ({ id, gloryLeft }) =>
-    gloryLeft && id !== 'peace'
+  const gloryNote = ({ id, gloryLeft, victoryGlory }) => {
+    if (victoryGlory) return ' <span class="gold">+1 Ruhm beim ersten Sieg damit.</span>';
+    return gloryLeft && id !== 'peace'
       ? ` <span class="gold">+1 Ruhm${gloryLeft > 1 ? `, noch ${gloryLeft}-mal` : ' beim ersten Wirken'}.</span>`
       : '';
+  };
   function spellButton({ cmd, label, problem, due }, direct = false) {
     const target = direct ? name(view.game.players[cmd.enemy]) + ' · ' : '';
     const info =

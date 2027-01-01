@@ -82,7 +82,7 @@ const ComputerStrategy = (() => {
         road: 40,
         upgrade2: 65,
         upgrade3: 45,
-        tower: 5,
+        tower: 75,
         tavern: 45,
         mill: 15,
         quarry: 35,
@@ -228,6 +228,16 @@ const ComputerStrategy = (() => {
       if (expert && option.gloryLeft && option.id !== 'peace') priority += gloryValue;
       plan(priority, cmd, option.cost, option.due);
     }
+    // Orcs earn glory for the first victory with each war spell, so they also prepare fights they would win.
+    function ignite(priority, other, key) {
+      if (!expert || race !== 3 || p.ap < 2 || p.effects.ready) return;
+      const light = other.army[0] + other.army[1];
+      for (const index of [4, 3, 2]) {
+        if (index === 3 && key) continue;
+        if (index === 2 && !(light && (!other.rank || W.size(other) > 1))) continue;
+        if (W.firstVictory(p, W.spells.red[index][0])) spell(priority + gloryValue + index, 'red', index);
+      }
+    }
     // A preparation is only useful if it can change a reachable battle.
     function prepare(priority, other, key) {
       if (p.ap < 2 || p.effects.ready) return;
@@ -282,9 +292,11 @@ const ComputerStrategy = (() => {
       }
       for (const o of opponents) {
         if (!reach.includes(o.pos)) continue;
-        const raid = expert && race === 3 && W.racialGlory(g, p) < 3 ? gloryValue : 0;
-        if (margin(o) >= (hard ? 15 : 0)) move(o === invader ? 184 : 104 + raid, o.pos);
-        else prepare(145, o);
+        if (margin(o) >= (hard ? 15 : 0)) {
+          const glory = expert && W.matchup(g, p, o).attack.glory ? gloryValue : 0;
+          move(o === invader ? 184 : 104 + glory, o.pos);
+          ignite(150, o);
+        } else prepare(145, o);
       }
       const targets = [];
       // Untouched garrisons of the same rank fight alike, whatever their theme.
@@ -294,8 +306,10 @@ const ComputerStrategy = (() => {
         if (!site || opponents.some((o) => o.pos === c.id)) continue;
         const advantage = c.guards ? margin(site) : (known[site.rank] ??= margin(site));
         if (reach.includes(c.id)) {
-          if (advantage >= (easy ? -30 : 0)) move(144 + site.fame * 6, c.id);
-          else prepare(153, site);
+          if (advantage >= (easy ? -30 : 0)) {
+            move(144 + site.fame * 6, c.id);
+            ignite(146 + site.fame * 6, site);
+          } else prepare(153, site);
         } else if (advantage >= 15) targets.push(c.id);
       }
       if (targets.length) {
