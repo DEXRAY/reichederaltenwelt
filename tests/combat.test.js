@@ -2,77 +2,164 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const W = require('../src/game/game.js');
+const { rng } = require('../scripts/random.js');
 const { high, game, play, settlement } = require('./helpers.js');
 
-test('militia and mages are neutral in either direction, including their monster counterparts', () => {
-  const g = game(),
-    [p, b] = g.players;
-  for (const [i, j] of [
-    [0, 3],
-    [3, 0],
-  ]) {
-    p.army = W.units.map((_, k) => Number(k === i));
-    b.army = W.units.map((_, k) => Number(k === j));
-    for (const opponent of [b, W.encounter({ type: 'ruin', rank: 3, theme: 'undead', guards: b.army })]) {
-      const { attack, defense } = W.matchup(g, p, opponent);
-      assert.equal(attack.factors[i], 1);
-      assert.equal(defense.factors[j], 1);
-    }
-  }
-});
-
-test('each troop pairing grants only its specified bonuses in attack and defense', () => {
+test('knights weaken archers before militia, archers only militia, and each unit is countered once', () => {
   const g = game(),
     [a, b] = g.players;
-  assert.deepEqual(
-    W.units.map((u) => u.name),
-    ['Miliz', 'Bogenschütze', 'Ritter', 'Kampfmagier'],
-  );
-  const bonuses = [[], [0], [0, 1], []];
-  for (const i of W.units.keys()) {
-    for (const j of W.units.keys()) {
-      a.army = W.units.map((_, k) => Number(k === i));
-      b.army = W.units.map((_, k) => Number(k === j));
-      const { attack, defense } = W.matchup(g, a, b);
-      assert.equal(
-        attack.factors[i],
-        bonuses[i].includes(j) ? 1 + W.units[i].counter / W.units[i].strength : 1,
-      );
-      assert.equal(
-        defense.factors[j],
-        bonuses[j].includes(i) ? 1 + W.units[j].counter / W.units[j].strength : 1,
-      );
-      assert.equal(attack.archers, 0);
-      assert.equal(defense.archers, j === 1 ? 5 : 0);
-      assert.equal(attack.mages + defense.mages, 0);
-      const siege = W.matchup(g, a, b, b.home);
-      assert.equal(siege.attack.mages, i === 3 ? 20 : 0);
-      assert.equal(siege.defense.mages, j === 3 ? 20 : 0);
-    }
-  }
-  a.army = [0, 1, 1, 0];
-  b.army = [1, 1, 0, 0];
-  const { attack } = W.matchup(g, a, b);
-  assert.deepEqual(attack.counters, [0, 13, 30, 0]);
-  assert.deepEqual(attack.factors, [1, 1 + 13 / 24, 1 + 30 / 58, 1]);
-});
-
-test('counters add a fixed number per pair and never depend on enemy strength shares', () => {
-  const g = game(),
-    [a, b] = g.players;
-  for (const [ours, theirs, counters] of [
-    [[0, 5, 0, 0], [3, 0, 0, 0], [0, 39, 0, 0]],
-    [[0, 5, 0, 0], [3, 0, 9, 9], [0, 39, 0, 0]],
-    [[0, 2, 0, 0], [9, 0, 0, 0], [0, 26, 0, 0]],
-    [[0, 0, 4, 0], [1, 2, 5, 0], [0, 0, 90, 0]],
-    [[3, 2, 2, 3], [2, 0, 0, 0], [0, 26, 60, 0]],
-    [[3, 2, 2, 3], [0, 0, 0, 0], [0, 0, 0, 0]],
+  for (const [ours, theirs, weakened] of [
+    [
+      [3, 3, 0, 0],
+      [0, 0, 0, 9],
+      [0, 0, 0, 0],
+    ],
+    [
+      [3, 3, 0, 0],
+      [9, 0, 0, 0],
+      [0, 0, 0, 0],
+    ],
+    [
+      [0, 3, 3, 3],
+      [0, 9, 0, 0],
+      [0, 0, 0, 0],
+    ],
+    [
+      [0, 0, 3, 3],
+      [0, 0, 9, 0],
+      [0, 0, 0, 0],
+    ],
+    [
+      [3, 0, 0, 0],
+      [0, 2, 0, 0],
+      [2, 0, 0, 0],
+    ],
+    [
+      [3, 0, 0, 0],
+      [0, 2, 9, 0],
+      [3, 0, 0, 0],
+    ],
+    [
+      [3, 2, 0, 0],
+      [0, 0, 1, 0],
+      [0, 1, 0, 0],
+    ],
+    [
+      [3, 2, 0, 0],
+      [0, 0, 3, 0],
+      [1, 2, 0, 0],
+    ],
+    [
+      [3, 2, 0, 0],
+      [0, 1, 3, 0],
+      [2, 2, 0, 0],
+    ],
   ]) {
     a.army = ours;
     b.army = theirs;
-    assert.deepEqual(W.matchup(g, a, b).attack.counters, counters);
-    assert.deepEqual(W.matchup(g, b, a).defense.counters, counters);
+    const site = W.encounter({ type: 'ruin', rank: 3, theme: 'undead', guards: theirs });
+    for (const side of [
+      W.matchup(g, a, b).attack,
+      W.matchup(g, b, a).defense,
+      W.matchup(g, a, site).attack,
+    ]) {
+      assert.deepEqual(side.weakened, weakened);
+      assert.equal(side.countered, 10 * weakened[0] + 20 * weakened[1]);
+      assert.equal(side.countered + (new Map(side.parts).get('Gekontert') || 0), 0);
+    }
   }
+});
+
+test('archers defend better and mages help on both sides of a siege', () => {
+  const g = game(),
+    [a, b] = g.players;
+  a.army = [0, 2, 0, 1];
+  b.army = [0, 3, 0, 2];
+  const field = W.matchup(g, a, b),
+    siege = W.matchup(g, a, b, b.home);
+  for (const { attack, defense } of [field, siege])
+    assert.deepEqual([attack.archers, defense.archers], [0, 15]);
+  assert.deepEqual([field.attack.mages, field.defense.mages], [0, 0]);
+  assert.deepEqual([siege.attack.mages, siege.defense.mages], [20, 40]);
+});
+
+test('ten places at the front go to the strongest units and everyone else adds five', () => {
+  const g = game(),
+    [p, b] = g.players;
+  p.xp = 0;
+  p.race = 0;
+  for (const [army, front, power] of [
+    [[10, 0, 0, 0], [10, 0, 0, 0], 140],
+    [[20, 0, 0, 0], [10, 0, 0, 0], 190],
+    [[5, 4, 6, 0], [0, 4, 6, 0], 469],
+    [[5, 4, 7, 0], [0, 3, 7, 0], 508],
+    [[2, 2, 6, 6], [0, 0, 6, 4], 546],
+  ]) {
+    p.army = army;
+    assert.deepEqual(W.front(p), front);
+    assert.equal(W.strength(p) - W.heroPower(p), power);
+    // Only the front learns from professional soldiers.
+    p.tech.war = 1;
+    assert.equal(W.strength(p) - W.heroPower(p), power + 50);
+    p.tech.war = 0;
+  }
+  // The reserve is neither a target nor a threat, and it has no bonus of its own.
+  p.army = [5, 4, 6, 0];
+  b.army = [0, 0, 12, 0];
+  assert.deepEqual(W.matchup(g, p, b).attack.weakened, [0, 4, 0, 0]);
+  p.army = [0, 4, 10, 0];
+  assert.equal(W.matchup(g, b, p).defense.archers, 0);
+  // All guards of a ruin find a place in their lair.
+  const guards = [6, 6, 6, 0];
+  const site = W.encounter({ type: 'ruin', rank: 4, theme: 'undead', guards });
+  assert.deepEqual(W.front(site), guards);
+});
+
+// Unpaid troops count in fractions, so rounding may swallow the gain, but it never turns into a loss.
+test('one more unit always improves the lead, and one fewer never helps', () => {
+  const g = game(),
+    [p, b] = g.players;
+  const random = rng(1);
+  const pick = (n) => Math.floor(random() * n);
+  const army = () => [pick(12), pick(7), pick(7), pick(6)];
+  for (let n = 0; n < 4000; n++) {
+    Object.assign(p, { army: army(), xp: pick(60), race: pick(5), moralePenalty: pick(3) / 4 });
+    Object.assign(b, { army: army(), xp: pick(60), race: pick(5), moralePenalty: pick(3) / 4 });
+    p.tech.war = pick(4);
+    b.tech.war = pick(4);
+    const ruin = W.encounter({ type: 'ruin', rank: 4, theme: 'undead', guards: b.army });
+    const [other, key] = [[b], [b, b.home], [ruin]][pick(3)];
+    const lead = () => {
+      const { attack, defense } = W.matchup(g, p, other, key);
+      return attack.total - defense.total;
+    };
+    const before = lead();
+    const least = p.moralePenalty || b.moralePenalty ? 0 : 1;
+    const i = pick(4);
+    p.army[i]++;
+    assert.ok(lead() - before >= least, `attack with ${p.army} against ${other.army}`);
+    p.army[i]--;
+    other.army[i]++;
+    assert.ok(before - lead() >= least, `attack with ${p.army} against ${other.army}`);
+  }
+});
+
+test('militia die for the knights beside them without lowering the chance', () => {
+  const g = game(),
+    [p, b] = g.players;
+  b.race = p.race;
+  b.army = [0, 1, 3, 0];
+  p.army = [0, 0, 3, 0];
+  const alone = W.forecast(g, p, b);
+  p.army = [3, 0, 3, 0];
+  const escorted = W.forecast(g, p, b);
+  assert.ok(escorted.chance > alone.chance);
+  assert.ok(alone.defeat.ours > 0);
+  b.pos = g.cells[p.pos].near[0];
+  g.cells[b.pos].type = 'food';
+  play(g, { type: 'move', index: b.pos }, high);
+  assert.equal(p.army[2], 3);
+  assert.ok(p.army[0] < 3);
 });
 
 test('hero power is itemized and all listed parts add up to the battle strength of both sides', () => {
@@ -143,6 +230,7 @@ test('both armies round total losses to the nearest unit and lose their weakest 
     ],
     [
       [2, 2, 1, 1],
+      [0, 1, 1, 1],
       [0, 2, 1, 1],
     ],
     [
@@ -245,7 +333,7 @@ test('forecast matches all 36 played battles including defender ties, without ch
   assert.equal(totals.victory.length, 15);
   for (const [result, entries] of Object.entries(totals)) {
     const mean = (i) => entries.reduce((n, row) => n + row[i], 0) / entries.length;
-    assert.deepEqual(forecast[result], { ours: Math.ceil(mean(0)), theirs: Math.ceil(mean(1)) });
+    assert.deepEqual(forecast[result], { ours: Math.round(mean(0)), theirs: Math.round(mean(1)) });
   }
   assert.ok(forecast.victory.ours < forecast.defeat.ours);
 });

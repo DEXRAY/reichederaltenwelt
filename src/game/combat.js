@@ -3,7 +3,11 @@ const GameCombat = (() => {
   'use strict';
   const {
     units,
-    troopPower,
+    front,
+    frontPower,
+    reserve,
+    reservePower,
+    level,
     heroPower,
     archerDefense,
     mageSiege,
@@ -48,28 +52,25 @@ const GameCombat = (() => {
     return draw < flip ? !won : won;
   }
 
-  // Each unit counters one matching enemy, so every bonus is a fixed number per pair.
+  // Knights take on archers first, the remaining knights and the archers take on militia.
+  // Everyone at the front counters one enemy at most and is countered once at most.
+  function countered(mine, enemy) {
+    const archers = Math.min(mine[1], enemy[2]);
+    return [Math.min(mine[0], enemy[2] - archers + enemy[1]), archers, 0, 0];
+  }
   function formation(side, enemy, extras, defending, siege) {
-    const counters = [],
-      factors = [];
-    for (let i = 0; i < units.length; i++) {
-      const unit = units[i],
-        count = side.army[i];
-      let targets = 0;
-      if (unit.beats && count) for (const j of unit.beats) targets += enemy.army[j];
-      const bonus = targets && unit.counter * Math.min(count, targets);
-      counters.push(bonus);
-      factors.push(count ? 1 + bonus / (count * unit.strength) : 1);
-    }
+    const line = front(side);
+    const weakened = countered(line, front(enemy));
+    const lost = sum(weakened.map((n, i) => n && n * units[i].weakness));
     const monsters = side.effects && enemy.kind === 'Monster';
-    const base = troopPower(side);
+    const reserves = reserve(side) * reservePower;
     const hero = side.effects ? heroPower(side) + (monsters ? monsterBonus.hero : 0) : 0;
-    const archers = defending ? side.army[1] * archerDefense : 0;
-    const mages = siege ? side.army[3] * mageSiege : 0;
-    const monsterMages = monsters ? side.army[3] * monsterBonus.mage : 0;
+    const archers = defending ? line[1] * archerDefense : 0;
+    const mages = siege ? line[3] * mageSiege : 0;
+    const monsterMages = monsters ? line[3] * monsterBonus.mage : 0;
     const training = trainingPower(side);
-    const countered = sum(counters);
-    const loss = moraleLoss(side, base + training + countered + archers + mages + monsterMages);
+    const base = frontPower(side);
+    const loss = moraleLoss(side, base + reserves + training - lost + archers + mages + monsterMages);
     const parts = [];
     let total = 0;
     function add(label, n) {
@@ -78,18 +79,18 @@ const GameCombat = (() => {
       total += n;
     }
     add('Held', hero);
-    add('Truppen', base);
+    add('Front', base);
+    add('Reserve', reserves);
     add('Berufssoldaten', training);
-    add('Konter', countered);
+    add('Gekontert', -lost);
     add('Bogenschützen in Verteidigung', archers);
     add('Kampfmagier bei Belagerung', mages);
     add('Kampfmagier gegen Monster', monsterMages);
     if (loss) add(moraleText(side.moralePenalty), -loss);
     for (const [label, n] of extras) add(label, n);
     return {
-      factors,
-      counters,
-      base,
+      weakened,
+      countered: lost,
       hero,
       vsMonsters: monsters ? monsterBonus.hero + monsterMages : 0,
       archers,
@@ -183,7 +184,7 @@ const GameCombat = (() => {
       case 'mirror':
       case 'drain': {
         const mirror = ready.id === 'mirror';
-        const amount = Math.min(d.total, mirror ? Math.min(30, sum(d.counters)) : 40);
+        const amount = Math.min(d.total, mirror ? Math.min(30, a.countered) : 40);
         const label = mirror ? 'Spiegelwall' : 'Seelenraub';
         boost(d, label, -amount);
         boost(a, label, amount);
@@ -197,21 +198,22 @@ const GameCombat = (() => {
   // Round the combined quota once before assigning casualties to the weakest troops.
   // Ignore floating point noise right below a half, including in weighted forecasts.
   const roundLoss = (n) => Math.round(Math.max(0, n) + 1e-9);
-  function losses(army, side, opponent, reserve = 0, minimum = 0) {
-    const pressure = (0.4 * opponent.total) / side.total;
-    const quota = sum(army.map((n, i) => n * Math.min(1, pressure / side.factors[i])));
-    return lossesByType(
-      army,
-      Math.min(Math.max(minimum, roundLoss(quota)), Math.max(0, sum(army) - reserve)),
-    );
+  function losses(army, side, opponent, spared = 0, minimum = 0) {
+    const quota = sum(army) * Math.min(1, (0.4 * opponent.total) / side.total);
+    return lossesByType(army, Math.min(Math.max(minimum, roundLoss(quota)), Math.max(0, sum(army) - spared)));
   }
+  // An experienced hero wears down the guards of a ruin faster, even without any troops.
+  const attrition = (p) => 1 + Math.floor(level(p) / 4);
+  const wornDown = (army, points) => Math.max(1, sum(army) - sum(protect(army, points).lost));
   // Apply the final outcome, including a possible reversal, before removing defenders.
-  function defenderLosses(other, result, won) {
+  function defenderLosses(p, other, result, won) {
     if (other.rank && won) return { lost: other.army, spent: 0 };
     if (other.rank === 'dragon') return { lost: other.army.map(() => 0), spent: 0 };
     const { army, arrows: hit } = result.defense;
     // Every attack costs the defender at least one unit, so persistence can wear down any garrison.
-    const normal = losses(army, result.defense, result.attack, other.kind === 'Monster' ? 1 : 0, 1);
+    const monsters = other.kind === 'Monster';
+    const least = monsters ? wornDown(army, attrition(p)) : 1;
+    const normal = losses(army, result.defense, result.attack, Number(monsters), least);
     // Fleeing guards return after a repelled expedition. Only regular casualties persist.
     if (other.rank) return { lost: normal, spent: 0 };
     const shield = protect(normal, (other.effects?.shield?.points || 0) - hit.spent);
@@ -249,7 +251,7 @@ const GameCombat = (() => {
           if (!chance) continue;
           group.count += chance;
           group.ours += chance * sum(result.ours.lost);
-          group.theirs += chance * sum(defenderLosses(other, result, group === wins).lost);
+          group.theirs += chance * sum(defenderLosses(p, other, result, group === wins).lost);
         }
       }
     }
@@ -287,7 +289,7 @@ const GameCombat = (() => {
     const { attack, defense } = result;
     const ours = result.ours.lost;
     const won = resolveRoll(odds, result.won, random());
-    const defenders = defenderLosses(other, result, won);
+    const defenders = defenderLosses(p, other, result, won);
     const theirs = defenders.lost;
     const glory = won && attack.glory;
     if (glory) award(p, glory, 1);
@@ -450,6 +452,6 @@ const GameCombat = (() => {
       });
   }
 
-  return { move, fight, moveYield, plunder, battleXp, matchup, forecast, duel, threats };
+  return { move, fight, attrition, moveYield, plunder, battleXp, matchup, forecast, duel, threats };
 })();
 if (typeof module !== 'undefined') module.exports = GameCombat;

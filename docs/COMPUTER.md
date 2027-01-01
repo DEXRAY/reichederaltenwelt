@@ -77,7 +77,7 @@ Blockaden um jeden Preis lohnen sich nicht. In den Lernpartien gewannen Computer
 
 ## Rekrutierung
 
-Der Computer vergleicht einzelne Truppen und gemischte Aufträge bis zu den Ausbildungslimits seiner Gebäude. Das gilt auch für Armeen mit zehn oder mehr Einheiten. Er berechnet für den gesamten Auftrag die Kosten, die neue Kampfkraft und den Unterhalt. Bei den Orks zählt die zusätzliche Miliz einmal pro Auftrag. Bei einer Bedrohung der Hauptstadt erhält der Verteidigungsbonus der Bogenschützen zusätzliches Gewicht.
+Der Computer vergleicht einzelne Truppen und gemischte Aufträge bis zu den Ausbildungslimits seiner Gebäude. Das gilt auch für Armeen mit mehr Einheiten, als an der [Front](REGELN.md#kämpfe-und-abenteuer) Platz haben. Was in der Reserve landet, zählt dabei nur mit +5. Er berechnet für den gesamten Auftrag die Kosten, die neue Kampfkraft und den Unterhalt. Bei den Orks zählt die zusätzliche Miliz einmal pro Auftrag. Bei einer Bedrohung der Hauptstadt erhält der Verteidigungsbonus der Bogenschützen zusätzliches Gewicht.
 
 Unter den bezahlbaren Aufträgen bevorzugt er den größten Zuwachs an Kampfkraft. Bei gleicher Stärke spart er Gold. Die Nahrung muss für das vergrößerte Heer reichen, und nach dem Kauf muss genug Gold für den Sold übrig bleiben. Der beste Auftrag konkurriert anschließend mit den übrigen Aktionen des Zuges.
 

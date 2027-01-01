@@ -34,7 +34,7 @@ test('only monsters grant hero and mage bonuses, independently of troop counters
       const site = W.encounter({ type: 'ruin', rank: 3, theme });
       const preview = W.forecast(g, p, site);
       assert.deepEqual(preview.defense, base.defense);
-      assert.deepEqual(preview.attack.factors, base.attack.factors);
+      assert.deepEqual(preview.attack.weakened, base.attack.weakened);
       assert.equal(preview.attack.total - base.attack.total, 10 + 10 * mages);
       assert.equal(preview.attack.vsMonsters, 10 + 10 * mages);
     }
@@ -161,7 +161,7 @@ test('orcs loot two goods of the field a ruin turns into, but nothing from the d
 });
 
 test('the dragon survives every failed attack, even a reversed victory', () => {
-  for (const knights of [0, 20]) {
+  for (const knights of [0, 40]) {
     const g = game(1),
       [p] = g.players;
     const c = g.cells.find((c) => c.type === 'dragon');
@@ -272,7 +272,8 @@ test('starting armies average two wins in three against tier I across the five p
 test('ruins progress from militia to archers to knights and a single mage', () => {
   const g = game(1),
     [p] = g.players;
-  p.army = [0, 0, 1, 0];
+  // Mages counter nobody, so the plain strength of the guards remains.
+  p.army = [0, 0, 0, 1];
   for (const [rank, army, total] of [
     [1, [3, 0, 0, 0], 42],
     [2, [6, 2, 0, 0], 142],
@@ -287,7 +288,7 @@ test('ruins progress from militia to archers to knights and a single mage', () =
   const site = W.encounter({ type: 'ruin', rank: 2 });
   p.army = [8, 0, 0, 0];
   const militia = W.forecast(g, p, site);
-  assert.equal(militia.defense.total, 168);
+  assert.equal(militia.attack.countered, 20);
   assert.equal(militia.chance, 6 / 36);
   p.army = [0, 0, 2, 0];
   assert.equal(W.forecast(g, p, site).chance, 0.95);
@@ -318,6 +319,40 @@ test('a barely capped ruin battle matches the preview over all 36 dice pairs', (
   assert.equal(c.type, 'ruin');
   assert.equal(W.size(W.encounter(c)), 1);
   assert.match(g.history.at(-1).text, /Schicksalswende/);
+});
+
+test('an experienced hero wears down the guards of a ruin faster, even without troops', () => {
+  for (const [level, guards, rest] of [
+    [1, [6, 2, 0, 0], [5, 2, 0, 0]],
+    [4, [6, 2, 0, 0], [4, 2, 0, 0]],
+    [8, [6, 2, 0, 0], [3, 2, 0, 0]],
+    // Knights and battle mages take two points, but every attack costs at least one guard.
+    [1, [0, 0, 5, 0], [0, 0, 4, 0]],
+    [8, [0, 0, 5, 0], [0, 0, 4, 0]],
+    [8, [1, 0, 5, 0], [0, 0, 4, 0]],
+    [12, [0, 0, 5, 1], [0, 0, 4, 0]],
+  ]) {
+    const g = game(1),
+      [p] = g.players;
+    const index = g.cells[p.pos].near[0];
+    const c = g.cells[index];
+    Object.assign(c, { type: 'ruin', rank: 4, roll: null, theme: 'undead', guards });
+    Object.assign(p, { army: [0, 0, 0, 0], xp: W.levelXp[level - 1] });
+    assert.equal(W.attrition(p), 1 + Math.floor(level / 4));
+    const fallen = W.size({ army: guards }) - W.size({ army: rest });
+    assert.ok(W.forecast(g, p, W.encounter(c)).defeat.theirs >= fallen);
+    play(g, { type: 'move', index }, high);
+    assert.deepEqual(c.guards, rest);
+  }
+  // Another realm never loses more than one unit this way.
+  const g = game(),
+    [p, rival] = g.players;
+  p.xp = rival.xp = W.levelXp.at(-1);
+  p.army = [0, 0, 0, 0];
+  rival.army = [0, 0, 6, 0];
+  rival.pos = g.cells[p.pos].near[0];
+  play(g, { type: 'move', index: rival.pos }, high);
+  assert.deepEqual(rival.army, [0, 0, 5, 0]);
 });
 
 test('a garrison recovers one guard per round without an attack and stays weakened while under attack', () => {

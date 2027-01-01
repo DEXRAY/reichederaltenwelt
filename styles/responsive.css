@@ -183,7 +183,7 @@
     gap: 0.35em;
     padding: 0.6em;
   }
-  .recruitment footer button {
+  .recruitment footer > button {
     max-width: none;
     width: 100%;
   }

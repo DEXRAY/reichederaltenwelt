@@ -58,6 +58,8 @@ Die Kampfkraft allein täuscht, weil Konter, Zauber und Boni in der Verteidigung
 
 Ein gestrichelter Aktionsknopf nennt, was dir für die günstigste Möglichkeit noch fehlt. Er lässt sich trotzdem öffnen.
 
+Ein kleines **Buchsymbol** blendet die Regel zu einer Stelle ein, etwa zum Kampf, zum Ausbau oder zum Magierturm. Mit der Maus genügt es, darauf zu zeigen. Ein Klick oder Antippen hält den Text offen.
+
 ### Spielerübersicht und Botenbericht
 
 Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder den **Botenbericht** unabhängig ein und aus. Auf kleinen Bildschirmen sind beide anfangs eingeklappt, damit Karte und Aktionen Platz haben. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
@@ -65,7 +67,7 @@ Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro R
 Der **Botenbericht** fasst zusammen, was dein Reich betrifft:
 
 - **Ertrag** zeigt die Zugänge der aktuellen Runde als Summe je Ressource, dazu entgangene Erträge. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin mit.
-- **Lage** zeigt, was gerade gilt: Gegner, die deinen Helden oder deine Hauptstadt mit Aussicht auf Erfolg erreichen, besetzte Hauptstädte, die Mehrheit der Hauptstädte, wirkende Zauber mit ihren Urhebern, die Moralstrafe, fehlenden Sold oder fehlende Nahrung sowie Heer und Unterhalt. Vorteile sind grün, Nachteile rot. Ab einer Siegchance von 50 % für den Angreifer meldet die Überschrift **Gefahr**.
+- **Lage** zeigt, was gerade gilt: Gegner, die deinen Helden oder deine Hauptstadt mit Aussicht auf Erfolg erreichen, besetzte Hauptstädte, die Mehrheit der Hauptstädte, wirkende Zauber mit ihren Urhebern, die Moralstrafe und dein Heer. Unterhalt, fehlender Sold und fehlende Nahrung stehen in der Seitenleiste und unter **Details**. Vorteile sind grün, Nachteile rot. Ab einer Siegchance von 50 % für den Angreifer meldet die Überschrift **Gefahr**.
 - **Diese Runde** und **Letzte Runde** listen getrennt deine Angriffe und Zauber, Angriffe und Zauber gegen dich, Verluste durch Hunger und jede eroberte Hauptstadt. **Neu** markiert, was andere seit dem Ende deines letzten Zuges getan haben.
 
 Über **Details** öffnest du die Ertragsquellen sowie Kampfwerte und Verluste beider Seiten. In Runde 1 siehst du dort Startvorrat, Volksmana und die Erträge des zweiten Startdorfs getrennt. Die **Chronik** ist das Protokoll aller Reiche. Sie enthält jede Runde in der Reihenfolge der Züge, das Neueste steht unten. **Chronik kopieren** legt sie mit Spielversion, Völkern und Ruhm als Text in die Zwischenablage, zum Beispiel für Fragen an eine KI.

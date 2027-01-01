@@ -209,7 +209,7 @@ test('a third of pay missing uses the original army and retains full precision',
   assert.equal(W.upkeep(p).gold, 2);
   assert.equal(p.moralePenalty, 1 / 6);
   assert.equal(W.moraleText(p.moralePenalty), 'Moral −16,7 %');
-  assert.equal(W.strength(p) - W.heroPower(p), 140);
+  assert.equal(W.strength(p) - W.heroPower(p), 125);
 });
 
 test('morale scales training and unit bonuses on both sides but leaves heroes and walls intact', () => {

@@ -39,7 +39,8 @@ function createDispatch(view, ui) {
     return `<ul class="sources">${[...rows, ...blocked].join('')}</ul>`;
   }
 
-  // Everything that holds right now: capitals, dominion, spells, morale and unpaid upkeep.
+  // Everything that holds right now: capitals, dominion, spells and morale.
+  // The side panel next to the summary already shows the upkeep, so only the detailed report repeats it.
   function conditions(p, detailed = false) {
     const until = (text) => (detailed ? text : text.replace(/ bis Rundenende/, '').replace(/\.$/, ''));
     const g = view.game;
@@ -94,7 +95,7 @@ function createDispatch(view, ui) {
         line('bad', icon('down'), until(W.moraleText(p.moralePenalty) + ' für alle Truppen bis Rundenende')),
       );
     const { gold, missingGold, missingFood, penalty } = W.upkeepStatus(p);
-    if (missingGold)
+    if (detailed && missingGold)
       lines.push(
         line(
           'bad',
@@ -102,19 +103,19 @@ function createDispatch(view, ui) {
           `Fehlender Sold ${missingGold} von ${gold} Gold · Nächste Runde ${W.moraleText(penalty)}`,
         ),
       );
-    if (missingFood)
+    if (detailed && missingFood)
       lines.push(
         line(
           'bad',
           item('food'),
-          `Es fehlen ${missingFood} Nahrung · Am Rundenende droht Verlust von ${units(missingFood)}`,
+          `Es ${missingFood === 1 ? 'fehlt' : 'fehlen'} ${missingFood} Nahrung · Am Rundenende droht Verlust von ${units(missingFood)}`,
         ),
       );
     lines.push(
       line(
         '',
         icon('shield'),
-        `${units(W.size(p))} · Unterhalt ${upkeepAmounts(p)}<br>${W.armyText(p.army, p)}`,
+        (detailed ? `${units(W.size(p))} · Unterhalt ${upkeepAmounts(p)}<br>` : '') + W.armyText(p.army, p),
       ),
     );
     return list(lines);

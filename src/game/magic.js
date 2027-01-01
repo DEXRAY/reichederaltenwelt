@@ -89,7 +89,7 @@ const GameMagic = (() => {
       [
         'Spiegelwall',
         4,
-        'Übertrage bis zu 30 gegnerische Konterpunkte auf dein Heer beim nächsten Angriff mit gegnerischen Kontern.',
+        'Kontert der Gegner beim nächsten Angriff deine Truppen, bekommst du bis zu 30 der verlorenen Kampfkraft zurück. Die Gegenseite verliert ebenso viel.',
         'mirror',
       ],
       [

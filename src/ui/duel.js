@@ -2,7 +2,7 @@
 'use strict';
 
 function createDuel(view, ui) {
-  const { W, player, name, btn, icon, muted } = ui;
+  const { W, player, name, btn, icon, rule } = ui;
   const percent = (chance) => Math.round(100 * chance) + '&nbsp;%';
   const ratings = {
     strong: 'Du bist überlegen',
@@ -18,9 +18,8 @@ function createDuel(view, ui) {
   function duelBox(other) {
     const { attack, defense, rating } = W.duel(view.game, player(), other);
     return `<section class="duel ${rating}">
-      <strong>${badge(rating)}${ratings[rating]}</strong>
+      <strong>${badge(rating)}${ratings[rating]}${rule('duel')}</strong>
       ${meter('Du greifst an', attack)}${meter(name(other) + ' greift an', defense)}
-      ${muted('Siegchancen am jetzigen Standort mit Kontern, Boni und aktiven Zaubern')}
       ${btn('range', icon('move') + 'Reichweite zeigen', other.id)}
     </section>`;
   }

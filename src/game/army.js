@@ -8,22 +8,22 @@ const GameArmy = (() => {
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
 
   // The equipment budget determines base power, regardless of the mana color.
+  // A countered unit loses its weakness, always less than its power, so every further unit helps.
   const value = { wood: 10, ore: 16, gold: 14, mana: 14 };
   const units = [
-    { name: 'Miliz', cost: { gold: 1 }, training: 'barracks', base: 1 },
+    { name: 'Miliz', cost: { gold: 1 }, weakness: 10, training: 'barracks', base: 1 },
     {
       name: 'Bogenschütze',
       cost: { wood: 1, gold: 1 },
       beats: [0],
-      counter: 13,
+      weakness: 20,
       training: 'range',
       requires: ['barracks'],
     },
     {
       name: 'Ritter',
       cost: { gold: 3, ore: 1 },
-      beats: [0, 1],
-      counter: 30,
+      beats: [1, 0],
       training: 'stable',
       batch: 2,
       requires: ['barracks', 'forge'],
@@ -40,6 +40,10 @@ const GameArmy = (() => {
   ].map((u) => ({ ...u, strength: Object.entries(u.cost).reduce((n, [k, q]) => n + value[k] * q, 0) }));
   const archerDefense = 5;
   const mageSiege = 20;
+
+  // Only the strongest units of a hero find a place at the front. Everyone behind them adds a little.
+  const frontSize = 10;
+  const reservePower = 5;
 
   // Only the dragon uses the last slot. It cannot be recruited or countered as a regular unit.
   const combatUnits = [...units, { name: 'Drache', strength: 554 }];
@@ -102,12 +106,27 @@ const GameArmy = (() => {
     return n;
   }
   const size = (p) => sum(p.army);
-  function troopPower({ army }) {
+  // Guards fight in their own lair, where all of them find a place.
+  function front(side) {
+    const { army } = side;
+    if (!side.effects || size(side) <= frontSize) return army;
+    let places = frontSize;
+    const placed = army.map(() => 0);
+    for (const i of strongestFirst) {
+      placed[i] = Math.min(places, army[i]);
+      places -= placed[i];
+    }
+    return placed;
+  }
+  const reserve = (side) => size(side) - sum(front(side));
+  function frontPower(side) {
+    const army = front(side);
     let power = 0;
     for (let i = 0; i < army.length; i++) power += army[i] * combatUnits[i].strength;
     return power;
   }
-  const trainingPower = (p) => (p.tech?.war >= 1 ? trainingBonus * size(p) : 0);
+  const troopPower = (side) => frontPower(side) + reserve(side) * reservePower;
+  const trainingPower = (p) => (p.tech?.war >= 1 ? trainingBonus * sum(front(p)) : 0);
   // Everything the hero contributes without any troops.
   const heroParts = (p) =>
     [
@@ -181,6 +200,11 @@ const GameArmy = (() => {
   return {
     upkeep,
     size,
+    front,
+    frontSize,
+    reserve,
+    reservePower,
+    frontPower,
     troopPower,
     units,
     heroPower,

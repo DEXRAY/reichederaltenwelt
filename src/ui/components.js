@@ -218,6 +218,12 @@ function createComponents(view) {
   const powerSplit = (p) =>
     `<span class="hero-power">Held ${W.signed(W.heroPower(p))}</span> · Truppen ${W.signed(W.strength(p) - W.heroPower(p))}`;
 
+  // Small armies fit into the front completely, so the places only matter beyond that.
+  const lineup = (p) =>
+    p.effects && W.reserve(p)
+      ? `<br>Front ${W.frontSize}/${W.frontSize} · Reserve ${W.reserve(p)}, je +${W.reservePower}`
+      : '';
+
   const townTitle = (key) => {
     const t = view.game.vertices[key].town;
     return terms[W.tier[t.level]] + ' ' + W.townName(view.game, key) + (t.capital ? ' · Hauptstadt' : '');
@@ -280,6 +286,7 @@ function createComponents(view) {
     symbols,
     bonusLine,
     powerSplit,
+    lineup,
     heroXp,
     partList,
     used,

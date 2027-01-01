@@ -30,6 +30,6 @@ Im Normalfall bindet ein Zauber die Hälfte des Zugs und den einzigen Zauberplat
 ## Prüffälle für die Balance
 
 1. **Frühes Spiel.** Vergleiche Zündfunke mit zwei weiteren Milizen vor Ruine I. Prüfe bei jedem Wagnis auch den schlechten Ausgang. Die Siegchance bleibt auf 95 % begrenzt.
-2. **Mittleres Spiel.** Prüfe Spiegelwall mit und ohne gegnerische Konter. 26 übertragene Punkte verschieben den Abstand um 52. Vergleiche Wandelwald und Flammensprung auf derselben Route. Die zusätzlichen 40 Kampfkraft beim Angriff sind ein Testwert für 2 Mana Mehrpreis.
+2. **Mittleres Spiel.** Prüfe Spiegelwall mit und ohne gegnerische Konter. 20 übertragene Punkte verschieben den Abstand um 40. Vergleiche Wandelwald und Flammensprung auf derselben Route. Die zusätzlichen 40 Kampfkraft beim Angriff sind ein Testwert für 2 Mana Mehrpreis.
 3. **Spätes Spiel.** Spiele den Spruch gedanklich mit einem und mit drei verbleibenden Zügen durch. Zähle bei Zeitfalte nur tatsächlich nutzbare AP. Prüfe Doppelrune insbesondere bei zwei Ausbauten oder zwei Forschungen.
 4. **Mehrere Partien.** Tausche Startplätze, Völker und Strategien. Vergleiche bei gleichen Karten die erste bezahlbare Runde, Einsätze bei vorhandener Gelegenheit, ungenutzte Vorbereitungen und den Beitrag zum Sieg. Seltene Verfügbarkeit und geringe Wirkung sind zwei getrennte Fragen. Die [Balanceprüfung](AUSWERTUNG.md) beschreibt die Versuchsreihen.
