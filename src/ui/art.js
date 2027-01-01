@@ -1,6 +1,6 @@
 // Original line drawings. All sprites share one SVG definition sheet.
 const Art = (() => {
-  const colors = ['#d23d35', '#317bdc', '#318d55', '#a15cc8', '#e38124', '#1aa2af'];
+  const colors = ['#d23d35', '#317bdc', '#318d55', '#a15cc8', '#e38124', '#3fd0d8'];
   const glyphs = {
     users:
       'M8 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8M1 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 4a3.6 3.6 0 0 1 0 7m2 3q5 1 5 7',
@@ -119,7 +119,7 @@ const Art = (() => {
       <path fill="#eaffff" d="M-8-33 0-46 2-27z"/>
     </g>
     <g id="wood" ${stroke}>
-      ${tree(-17, -8, 0.85) + tree(8, -10, 0.85) + tree(23, 5, 1.05) + tree(-28, 12, 1.03) + tree(-3, 12, 1.27) + tree(13, 23, 0.87) + tree(-16, 23, 0.8)}
+      ${tree(-15, -12, 0.72) + tree(7, -14, 0.72) + tree(25, -5, 0.8) + tree(-29, 3, 0.84) + tree(-5, 3, 0.98) + tree(14, 8, 0.86) + tree(-19, 18, 0.8) + tree(29, 17, 0.74) + tree(3, 23, 0.78)}
     </g>
     <g id="stone" ${stroke}>
       <path fill="#90aa62" stroke="#688552" d="M-50 0q25-31 49-20 27-27 56 13l-2 15-99 11z"/>
@@ -188,15 +188,6 @@ const Art = (() => {
       <path fill="#d3472d" d="M-8 28Q10 1-10 0L-23-2-16-15-8-19-9-27 2-23 13-28 9-16Q28 9 12 24Z"/>
       <path fill="#f7be57" d="M-7 27Q4 1-9 0 14-4 7 23z"/>
       <path d="M-9-13l9-2-4 6z" fill="#fff896"/>
-    </g>
-    <g id="keep" stroke="#352e2b" stroke-width="2.1" stroke-linejoin="round">
-      <ellipse cy="6" rx="35" ry="7" fill="#222631" stroke="none" opacity=".45"/>
-      <path fill="#f7d8a4" d="M-15 7v-44h30V7Z"/>
-      <path fill="currentColor" d="M-19-33 0-57 19-33Z"/>
-      <path fill="#fce4b5" d="M-29 5v-26h13v6h5v-6h6v6H5v-6h6v6h5v-6h13V5z"/>
-      <path fill="#bd936a" d="M-16-11h32V3h-32zM-29-21v26h13v-26zM16-21v26h13v-26z"/>
-      <path fill="currentColor" d="M-34-20-23-40-12-20ZM12-20 23-40 34-20Z"/>
-      <path fill="#30272a" d="M-5 6V-2a5 5 0 0 1 10 0V6ZM-1-29h2v5h-2zM-23-14h1v5h-1zm45 0h1v5h-1z"/>
     </g>`;
   function definitions() {
     const ground = Object.entries(palette)
@@ -228,29 +219,39 @@ const Art = (() => {
         <path d="M-4.5-3h9M-4.5 3h9" stroke-width="3" stroke-linecap="round"/></g>
       <g id="rating-weak" stroke="#3a0d0a" stroke-width="2"><path d="M0-11.5 11.5 0 0 11.5-11.5 0Z" fill="#ff8d74" stroke-linejoin="round"/>
         <path d="M0-5.5V1M0 5v.1" stroke-width="3.2" stroke-linecap="round"/></g>
-      <g id="house" stroke="#362421" stroke-width="2.2" stroke-linejoin="round">
-        <ellipse cy="12" rx="21" ry="5" fill="#241926" opacity=".45" stroke="none"/>
-        <path fill="#ffedbc" d="M-17 12V-4l11-12L6-4v16Z"/>
-        <path fill="#c28e5a" d="M6-4h11v16H6Z"/>
-        <path fill="#f3cb92" d="M6-9v-10h6v10Z"/>
-        <path fill="currentColor" d="M-21-3-6-21H7L21-3H4L-6-14-16-3Z"/>
-        <path fill="none" stroke="#fff1bc" stroke-width="1.5" d="M-18-4-6-18H5"/>
-        <path fill="#553126" d="M-10 12V5a4 4 0 0 1 8 0v7Z"/>
-        <circle cx="-6" cy="-6" r="2.6" fill="#5a3826" stroke="none"/>
-        <path d="M-16 0h20M-13 0v12M1 0v12" fill="none" stroke="#79442b" stroke-width="1.7"/>
+      <path id="house-edge" d="M-27 0-16-15H-4L2-5 12-14 24 1V12H-24V0Z"/>
+      <g id="house" stroke="#362421" stroke-width="2" stroke-linejoin="round">
+        <path fill="#f3cb92" d="M4 12V-1l8-9 8 9v13Z"/>
+        <path fill="currentColor" d="M-1 1 12-14 25 1H19L12-6.5 5 1Z"/>
+        <path fill="#ffedbc" d="M-23 12V-2H5V12Z"/>
+        <path fill="currentColor" d="M-28-1-19-16H1L10-1Z"/>
+        <path fill="#553126" stroke="none" d="M-11.5 12V4h5v8ZM-19 3h4.5v4.5H-19ZM-3.5 3H1v4.5h-4.5ZM9.8 3h4.4v5H9.8Z"/>
       </g>
-      <g id="city" stroke="#362421" stroke-width="2.3" stroke-linejoin="round">
-        <ellipse cy="12" rx="25" ry="5" fill="#241926" opacity=".45" stroke="none"/>
-        <path fill="#f3ce91" d="M-21 12V-9H17V12Z"/>
-        <path fill="#fff0bd" d="M-21 12V-11H-9V12ZM5 12V-11H17V12Z"/>
-        <path fill="currentColor" d="M-25-10L-15-23-5-10ZM1-10L11-23 21-10Z"/>
-        <path fill="#452926" d="M-7 12V5a5 5 0 0 1 10 0v7ZM-16-5h2v5h-2ZM10-5h2v5h-2Z"/>
+      <path id="city-edge" d="M-28 13V-11H-12L0-25 12-11H28V13Z"/>
+      <g id="city" stroke="#362421" stroke-width="2" stroke-linejoin="round">
+        <path fill="#ffedbc" d="M-10 4V-9H10V4Z"/>
+        <path fill="currentColor" d="M-15-7 0-25 15-7Z"/>
+        <path fill="#d5d8d2" d="M-17 13V2H17V13Z"/>
+        <path fill="#f0efe2" d="M-29 13V-13h5v4h4v-4h5V13ZM15 13V-13h5v4h4v-4h5V13Z"/>
+        <path fill="currentColor" d="M-29-4h14v6h-14zM15-4h14v6H15z"/>
+        <path fill="#452926" d="M-5 13V9A5 5 0 0 1 5 9v4Z"/>
+        <path fill="#553126" stroke="none" d="M-2.3-5h4.6V.5h-4.6Z"/>
+      </g>
+      <path id="keep-edge" d="M-32 15V-4L-23-22-13-6 0-28 13-6 23-22 32-4V15Z"/>
+      <g id="keep" stroke="#362421" stroke-width="2" stroke-linejoin="round">
+        <path fill="#fff0c8" d="M-10 15V-12H10V15Z"/>
+        <path fill="currentColor" d="M-15-10 0-28 15-10Z"/>
+        <path fill="#f0d09a" d="M-31 15V-5h15V15ZM16 15V-5h15V15Z"/>
+        <path fill="currentColor" d="M-36-4-23.5-22-11-4ZM11-4 23.5-22 36-4Z"/>
+        <path fill="#fff0c8" d="M-18 15V3h6v3h6V3H6v3h6V3h6V15Z"/>
+        <path fill="#553126" stroke="none" d="M-2.3-7h4.6v6h-4.6ZM-26 1h4.5v6H-26ZM21.5 1H26v6h-4.5Z"/>
+        <path fill="#452926" stroke="#ffcf52" d="M-5.5 15V11A5.5 5.5 0 0 1 5.5 11V15Z"/>
+        <circle cy="-28" r="2.8" fill="#ffcf52" stroke-width="1.5"/>
       </g>
       <g id="capital-flag" stroke="#362421" stroke-width="2" stroke-linejoin="round">
-        <path d="M8-7V-25" stroke-width="3"/>
-        <path fill="currentColor" d="M8-24Q13-27 19-24T31-24L27-17 31-10Q25-7 19-10T8-10Z"/>
-        <path fill="none" stroke="#ffe59a" stroke-width="1.5" d="M10-22Q14-24 19-22T27-21L24-17 27-12Q24-11 19-13T10-13Z"/>
-        <path fill="#fff5bb" stroke="none" d="M16-22l4 4-4 4-4-4Z"/>
+        <path d="M0 0V-22" stroke-width="3.2"/>
+        <path fill="currentColor" d="M0-22Q7-25 14-22T28-22L23-13.5 28-5Q21-2 14-5T0-5Z"/>
+        <path fill="#ffd753" stroke-width="1.2" d="M6-8 4.5-17.5 9-14 12.5-19.5 16-14 20.5-17.5 19-8Z"/>
       </g>
     </defs></svg>`;
   }
@@ -262,16 +263,23 @@ const Art = (() => {
     return `<g transform="translate(${x} ${y})"><circle r="14" stroke="#57321b" stroke-width="3" fill="#ffec89"/>
       <path d="M-7 0H7M0-7V7" stroke="#593823" stroke-width="4" stroke-linecap="round"/></g>`;
   }
-  // The building shows settlement size. Only the flag marks a capital.
-  const settlementSprites = [null, use('house', -3, 0, 0.9), use('city'), use('keep', -3, 9.5, 0.6)];
+  // The outline shows settlement size. Gold edge, gold number and a crown flag mark a capital.
+  // The disc stays dark, as light discs are dice rolls.
+  const settlementSprites = [null, 'house', 'city', 'keep'];
+  // Each flag stands on a roof or tower, clear of the building and its number.
+  const flagSpots = [null, [-9, -15], [22, -12], [23, -20]];
   function settlement(town, x, y, color) {
+    const id = settlementSprites[town.level];
+    const edge = (width, fill) =>
+      `<use href="#${id}-edge" fill="${fill}" stroke="${fill}" stroke-width="${width}" stroke-linejoin="round"/>`;
     return `<g transform="translate(${x} ${y})" style="color:${color}">
-      ${settlementSprites[town.level]}
-      ${town.capital ? use('capital-flag') : ''}
-      <g transform="translate(16 9)">
-        <circle r="14.5" fill="#241923"/>
-        <circle r="12.5" fill="#162435" stroke="#ffe596" stroke-width="2.5"/>
-        <text y="7.5" fill="#fff9de" font-size="22" font-weight="800" text-anchor="middle">${town.level}</text>
+      ${town.capital ? edge(12, '#362421') + edge(8.5, '#ffc933') : edge(7, '#fff3cd')}
+      ${use(id)}
+      ${town.capital ? use('capital-flag', ...flagSpots[town.level]) : ''}
+      <g transform="translate(26 14)">
+        <circle r="11.7" fill="#241923"/>
+        <circle r="10" fill="#162435" stroke="${town.capital ? '#ffc933' : '#ffe596'}" stroke-width="1.8"/>
+        <text y="5.8" fill="${town.capital ? '#ffd753' : '#fff9de'}" font-size="17" font-weight="800" text-anchor="middle">${town.level}</text>
       </g>
     </g>`;
   }
@@ -318,7 +326,7 @@ const Art = (() => {
               ? use('tuft', dx, dy, 0.7)
               : `<ellipse cx="${dx}" cy="${dy}" rx="${2 + (i % 3)}" ry="1.5" opacity=".34" fill="${i % 2 ? '#fffbd2' : '#394524'}"/>`;
         }).join('');
-        const labelY = raisedLabel(c) ? 18 : 31;
+        const labelY = raisedLabel(c) ? 14 : 31;
         const blocked = fields && fields.has(c.id) && World.fieldBlocker(g, p, c.id);
         const number =
           game && c.roll
@@ -394,7 +402,7 @@ const Art = (() => {
             );
           }
           if (draft === k)
-            return `<g transform="translate(${x} ${y})" style="color:${colorOf(p.id)}"><circle r="19" fill="#ffed6c" stroke="#fff4c2" stroke-width="2"/>${use('house', 0, 2, 0.75)}</g>`;
+            return `<g transform="translate(${x} ${y})" style="color:${colorOf(p.id)}" pointer-events="none"><circle r="24" fill="#ffed6c" stroke="#fff4c2" stroke-width="2"/>${use('house', 1, 2, 0.75)}</g>`;
           if (mode !== 'village') return '';
           if (targets.includes(k)) return interactive('pick', k, 'Dorf gründen', marker(x, y));
           if (!v.roads.some((edge) => g.roads[edge].owner === p.id)) return '';
@@ -412,7 +420,7 @@ const Art = (() => {
             'siege',
             k,
             'Hauptstadt belagern · ' + World.townName(g, k),
-            `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ff742b80" stroke="#ff592f" stroke-width="4"/>` +
+            `<rect x="${x - 39}" y="${y - 32}" width="78" height="53" rx="8" fill="#ff742b80" stroke="#ff592f" stroke-width="4"/>` +
               body +
               `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`,
           );
@@ -449,7 +457,7 @@ const Art = (() => {
       </g>
       ${land}
       ${planning ? `<g fill="#061625" opacity=".34" pointer-events="none">${coast}</g>` : ''}
-      ${mode === 'road' || mode === 'startRoad' ? `<g opacity="${mode === 'road' ? 0.58 : 1}">${villages}</g>${lines}` : lines + villages}
+      ${mode === 'road' ? `<g opacity=".58">${villages}</g>${lines}` : lines + villages}
       ${heroes}</svg>`;
   }
   // The whole map in small with one marked place, to recognize a settlement at a glance.
