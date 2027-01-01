@@ -9,17 +9,16 @@ const { runAll, serve, isMainThread } = require('./parallel.js');
 
 // The first seat plays the level, everyone else plays the rivals' level. Each map is played once per
 // race of the first seat, and the other races take turns beside it.
-function lineup(index, players) {
-  const first = index % 5,
-    turn = Math.floor(index / 5);
+function lineup(first, turn, players) {
   return Array.from({ length: players }, (_, i) =>
     i && i < 5 ? (first + 1 + ((i - 1 + turn) % 4)) % 5 : first,
   );
 }
-function play({ level, rivals, index, players, target, search }) {
+function play({ level, rivals, index, players, target, from, search }) {
   Object.assign(settings, search);
-  const seed = 7000 + Math.floor(index / 5);
-  const races = lineup(index, players);
+  const map = from + Math.floor(index / 5),
+    seed = 7000 + map;
+  const races = lineup(index % 5, map, players);
   const opening = rng(seed * 3017),
     dice = rng(seed * 44381 + 7);
   const seats = races.map((race, i) => ({ name: 'Reich ' + (i + 1), race, computer: i ? rivals : null }));
@@ -86,6 +85,8 @@ async function main(args) {
   const threads = Number(option('threads', availableParallelism()));
   const players = Number(option('players', 4)),
     target = Number(option('target', W.target));
+  // Parts of a long series start at different maps: 100 games use 20 of them.
+  const from = Number(option('from', 0));
   // Settings of the look-ahead: the strategy it plays forward with and the number and length of its samples.
   const search = {
     policy: option('policy', settings.policy),
@@ -97,7 +98,7 @@ async function main(args) {
     const [level, rivals, games] = text.split(':');
     if (!W.difficulties[level] || !W.difficulties[rivals] || !(games > 0))
       throw Error(
-        'Usage: node scripts/levels.js level:rivals:games … [--players 4] [--target 24] [--threads 8] [--policy hard] [--playouts 48]',
+        'Usage: node scripts/levels.js level:rivals:games … [--players 4] [--target 24] [--threads 8] [--from 0] [--policy hard] [--playouts 48]',
       );
     return { level, rivals, games: Math.ceil(games / 5) * 5, players, target, results: [] };
   });
@@ -105,7 +106,7 @@ async function main(args) {
     Array.from({ length: s.games }, (_, index) => ({ series: series.indexOf(s), index, search, ...pick(s) })),
   );
   function pick({ level, rivals }) {
-    return { level, rivals, players, target };
+    return { level, rivals, players, target, from };
   }
   const total = jobs.reduce((n, job) => n + weight(job), 0);
   const start = Date.now();

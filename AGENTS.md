@@ -49,6 +49,16 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 - Für Regeltests die Testpartien aus `tests/helpers.js` nutzen. Mit `low` und `high` gezielt Würfelergebnisse steuern. Während der Umsetzung z. B. `node --test --test-reporter=dot tests/experience.test.js` ausführen. Bei Fehlern zuerst die fehlgeschlagene Prüfung und die zugehörige Codezeile untersuchen. Für einen einzelnen Fall vor dem Dateinamen z. B. `--test-name-pattern=taverns` einsetzen.
 - Vor dem Versionswechsel `git status --short` und `git diff HEAD --stat` prüfen. Neue Dateien und Änderungen an `index.html` einschließlich Ladereihenfolge separat ansehen. Erst danach kann `git diff HEAD -- . ':!index.html'` die vielen erzeugten Versionsangaben ausblenden.
 
+## Lange Messungen auf dem Rechner des Nutzers
+
+Die Cloud-Umgebung hat nur wenige, langsame Kerne. Der Nutzer hat das Projekt unter WSL in `~/reichederaltenwelt` und führt längere Messungen dort auf 8 Kernen mit 16 Threads aus. Das ist etwa sechsmal so schnell.
+
+- **Wann.** Messungen, die hier voraussichtlich länger als 5 Minuten dauern, dem Nutzer als Befehl anbieten. Kürzere und alle Tests hier ausführen. Ist der Nutzer nicht da, hier weiterrechnen.
+- **Höchstens 5 Minuten je Durchlauf.** Die Dauer vorher mit wenigen Partien schätzen und angeben. Größere Messungen in Teilstücke mit eigenem Befehl und verschiedenen Karten zerlegen, bei `scripts/levels.js` mit `--from`. Keine langen Ketten mit `&&`. Nach jedem Teilstück entscheiden, ob das nächste noch nötig ist.
+- **Richtwert.** Mit `--threads 14` schafft der Rechner in 5 Minuten rund 300 Plätze mit Extrem bei 4 Spielern und Ziel 24. Das sind 300 Partien `extreme:expert` oder 75 Partien `extreme:extreme`. Bei Ziel 48 etwa die Hälfte einplanen. Ändert sich die Rechenzeit von Extrem, den Wert anpassen.
+- **Vorbereiten.** Skript und Code zuerst kurz hier testen, committen und auf den Arbeitsbranch pushen. Dann `git fetch`, den Branch und `git pull` als eigene Befehle nennen. Nur `--threads 14` verwenden, damit der Rechner benutzbar bleibt. Während einer Messung keinen neuen Stand holen lassen.
+- **Skripte.** Neue Messskripte nutzen `scripts/parallel.js`, zeigen Fortschritt und Restzeit, geben bei Strg+C den Zwischenstand aus und enden mit einer kurzen Tabelle zum Kopieren.
+
 ## Regeltexte
 
 - `docs/REGELN.md` ist die vollständige Fassung. `README.md` beschreibt nur Start und Bedienung, `docs/COMPUTER.md` das Verhalten der Computer. Regeln dort verlinken, nicht wiederholen.
