@@ -940,6 +940,9 @@ def maps(page):
         page.set_viewport_size({"width": size[0], "height": size[1]})
         assert page.evaluate("document.querySelector('dialog .contents').scrollWidth <= document.querySelector('dialog .contents').clientWidth")
         expect(apply).to_be_in_viewport()
+    page.set_viewport_size({"width": 844, "height": 390})
+    assert board.bounding_box()["height"] > 150
+    page.set_viewport_size({"width": 1280, "height": 720})
     apply.click()
     assert shown.inner_text() == island[:7] + "77"
     click(page, "start")

@@ -136,6 +136,16 @@ test('every setting gives a complete map in one piece with its passages and guar
   assert.equal(mines.pockets.length, mines.board.cells.filter((c) => c.type === 'gold').length);
 });
 
+test('tight coasts and boards just below their planned size still get all guarded mines', () => {
+  for (const id of ['79CS4K-5933', '9PZ86T-560', '7EFRKF-2813', '3RN21Y-4953', '6JCQT6-1143', 'MJZTWF-1116']) {
+    const { options } = Atlas.parse(id),
+      { board, pockets } = Atlas.create(id, 2);
+    const mines = Math.round((7 * options.size) / 91);
+    assert.equal(board.cells.filter((c) => c.type === 'gold').length, mines, id);
+    assert.equal(pockets.length, Math.round((mines * options.mines) / 100), id);
+  }
+});
+
 test('computers found realms and finish games on every example', () => {
   for (const [i, options] of Atlas.examples.map((e) => e.options).entries()) {
     const seats = 2 + (i % 5),

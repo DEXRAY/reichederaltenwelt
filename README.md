@@ -33,9 +33,9 @@ Online führt nur der Host Computeraktionen aus. Er prüft für jede Aktion den 
 
 ### Online spielen
 
-1. Der Host wählt **Online spielen**, legt das Ruhmziel fest und klickt auf **Raum eröffnen**. Er teilt den vierstelligen Code mit den Mitspielern. Auch eine führende Null gehört dazu.
+1. Der Host wählt **Online spielen**, legt das Ruhmziel fest und klickt auf **Raum eröffnen**. Er teilt den vierstelligen Raumcode mit den Mitspielern. Auch eine führende Null gehört dazu.
 2. Alle sehen im Raum die Karte und ihren Code. Der Raum übernimmt zuerst die Karte der Startseite. Bis zum Start kann der Host sie mit **Karte ändern** wechseln. Danach müssen alle Menschen erneut bestätigen, dass sie bereit sind.
-3. Alle anderen menschlichen Spieler geben diesen Code unter **Mit Code beitreten** ein. Jeder wählt selbst einen Spitznamen und sein Volk und bestätigt mit **Bereit**. Über **Auswahl ändern** lässt sich die Wahl wieder öffnen.
+3. Alle anderen menschlichen Spieler geben den Raumcode unter **Mit Code beitreten** ein. Jeder wählt selbst einen Spitznamen und sein Volk und bestätigt mit **Bereit**. Über **Auswahl ändern** lässt sich die Wahl wieder öffnen.
 4. Der Host kann über **+ Computer hinzufügen** weitere Plätze besetzen. Er startet, sobald alle 2 bis 6 Spieler verbunden und bereit sind. Vor dem Start kann er verwaiste Plätze entfernen. Danach bleiben die Plätze für den Wiedereinstieg reserviert.
 5. Der Host lost den Startspieler aus. Während der Gründung setzt jeweils nur das angezeigte Reich sein Dorf mit Straße. Nach beiden Durchgängen ziehen alle gleichzeitig. Der Host würfelt die Ergebnisse aus und prüft jede Aktion in der Reihenfolge, in der sie bei ihm eintrifft. Wenn zwei Reiche dieselbe Straße planen, erhält der zweite Spieler eine Nachricht und behält Holz, Stein und Aktionspunkt. Über **Handel** in der oberen Leiste könnt ihr Angebote annehmen, ablehnen oder zurückziehen.
 6. Mit dem letzten Aktionspunkt endet dein Zug automatisch. Über **Runde beenden** kannst du früher passen. Oben siehst du, wie viele fertig sind und wer noch zieht. Über den Raumcode öffnest du die vollständige Liste. Karte, Chronik und Übersichten bleiben zugänglich, während du wartest. Erst wenn alle fertig sind, folgen Versorgung, Siegprüfung und gegebenenfalls die nächste Runde.

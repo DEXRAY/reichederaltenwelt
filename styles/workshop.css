@@ -231,3 +231,12 @@ dialog:has(.workshop) {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr));
   }
 }
+/* A phone held sideways scrolls past a readable map instead of shrinking it. */
+@media (max-height: 560px) {
+  .map-preview {
+    position: static;
+  }
+  .map-preview .map {
+    max-width: calc(14em * var(--ratio));
+  }
+}

@@ -363,9 +363,11 @@ const Atlas = ((Rules, Tiles) => {
         ...passages.flatMap((p) => p.tiles),
         ...pockets.flatMap((p) => [p.guard, p.mine]),
       ];
-      const miss = Math.abs(land.length - size);
-      if (!best || miss < best.miss) best = { land, passages, pockets, whole, miss };
-      if (!miss) break;
+      const miss = Math.abs(land.length - size),
+        lacking = wanted - pockets.length;
+      if (!best || lacking < best.lacking || (lacking === best.lacking && miss < best.miss))
+        best = { land, passages, pockets, whole, miss, lacking };
+      if (!miss && !lacking) break;
       reserve += land.length - size;
     }
     return best;
@@ -410,7 +412,7 @@ const Atlas = ((Rules, Tiles) => {
       if (clashes(b) > before) [a.roll, b.roll] = [b.roll, a.roll];
     }
   }
-  function fill({ cells }, lands, gates, pockets, random) {
+  function fill({ cells }, { size: planned, lands }, gates, pockets, random) {
     const size = cells.length,
       share = (type) => (terrainCounts[type] * size) / 91;
     const at = new Map(cells.map((c) => [place(c), c]));
@@ -440,7 +442,8 @@ const Atlas = ((Rules, Tiles) => {
         c.type = 'ruin';
       }
     const free = cells.filter((c) => !c.type);
-    const deck = Array(Math.min(free.length, mineCount(size) - pockets.length)).fill('gold');
+    // The guarded mines were counted for the planned size, which the board may miss by a few tiles.
+    const deck = Array(Math.min(free.length, mineCount(planned) - pockets.length)).fill('gold');
     const common = ['wood', 'stone', 'food', 'ore', 'mana'],
       rest = free.length - deck.length,
       total = sum(common.map((type) => terrainCounts[type]));
@@ -498,12 +501,14 @@ const Atlas = ((Rules, Tiles) => {
       const board = Tiles.map(seats, rng(seed));
       return { board, passages: [], pockets: [], areas: areas(board.cells) };
     }
-    let plan, random;
-    // Some wild shapes cannot be connected. Try another one, and after a while an easier task.
+    let best;
+    // Some wild shapes cannot be connected or leave no coast for the guarded mines. Try another one,
+    // and after a while settle for fewer guarded mines or else an easier task.
     for (let attempt = 0; attempt < 40; attempt++) {
-      const ease = Math.floor(attempt / 6);
-      random = rng(seed + attempt * 100003);
-      plan = layout(
+      if (best?.fits && attempt % 6 === 0) break;
+      const ease = Math.floor(attempt / 6),
+        random = rng(seed + attempt * 100003);
+      const plan = layout(
         {
           ...options,
           width: Math.max(1, options.width - ease),
@@ -511,8 +516,11 @@ const Atlas = ((Rules, Tiles) => {
         },
         random,
       );
-      if (plan.whole && plan.miss <= 2) break;
+      const fits = plan.whole && plan.miss <= 2;
+      if (!best?.fits || (fits && plan.lacking < best.plan.lacking)) best = { plan, random, fits };
+      if (fits && !plan.lacking) break;
     }
+    const { plan, random } = best;
     plan.land.sort((a, b) => a.y - b.y || a.x - b.x);
     const board = Tiles.grid(plan.land, seats),
       cellOf = new Map(plan.land.map((t, i) => [t.i, board.cells[i]]));
@@ -525,7 +533,7 @@ const Atlas = ((Rules, Tiles) => {
       .slice(0, Math.round((passages.length * options.sealed) / 100));
     fill(
       board,
-      options.lands,
+      options,
       closed.flatMap((p) => p.gate),
       pockets,
       random,

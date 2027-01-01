@@ -25,7 +25,7 @@ Vor dem Start lässt sich die Karte mit sieben Reglern verändern. Die Spielrege
 | Teilbereiche | 1 bis 7 | Wasser trennt die Gebiete, schmale Landstücke verbinden sie. Kleine Karten haben Platz für weniger Gebiete. |
 | Breite der Durchgänge | 1 bis 4 Felder | Breitere Einstellungen ergänzen auch weitere Verbindungen. Wirkt ab 2 Teilbereichen. |
 | Versperrte Durchgänge | 0 bis 100 % | In so vielen Durchgängen stehen Ruinen, zuerst in den schmalsten. Wirkt ab 2 Teilbereichen. |
-| Bewachte Minen | 0 bis 100 % | So viele Goldminen liegen auf einer Landzunge hinter einer starken Ruine. Ihre Zahl ist 5, 6, 8 oder 9. |
+| Bewachte Minen | 0 bis 100 % | So viele Goldminen liegen auf einer Landzunge hinter einer starken Ruine. Ihre Zahl ist 5, 6, 8 oder 9. Selten fehlt dafür an der Küste der Platz, dann sind es weniger. |
 | Landschaften | 0 bis 100 % | Von bunt verstreuten Feldern bis zu großen zusammenhängenden Gebieten. Bei 50 % entscheidet der Zufall. |
 
 - **Ruinen und Drache** — Auf veränderten Karten liegt der Drachenhort möglichst in der Mitte. Die stärksten Ruinen stehen vor den Minen, danach folgen die Durchgänge. Versperrte Durchgänge und bewachte Minen können die Zahl der Ruinen erhöhen. Andere Ruinen und der Drachenhort schneiden kein Gebiet ab.
@@ -280,7 +280,7 @@ Ein Held ohne Truppen lernt aus einer Niederlage nur beim Kampf um die eigene Ha
 
 Jede Ruine trägt das Zeichen ihrer Fraktion. Ein Schädel steht für Untote, ein Goblinkopf für Goblins und eine rote Kapuze für Räuber. Auf der Standardkarte besetzen zwei zufällige Fraktionen je fünf Ruinen, die dritte vier. Räumlich nahe Ruinen gehören häufig zur gleichen Fraktion.
 
-Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier **+10 Stärke**. Mit zwei Kampfmagiern sind das insgesamt +30. Diese Boni gelten in allen 14 Ruinen. Im Drachenhort gelten die üblichen Kampfwerte ohne Monsterbonus. Grundstärke und Konter entsprechen der jeweiligen Truppenart in der ersten Spalte.
+Gegen **Monster** erhält dein Held **+10 Stärke** und jeder deiner Kampfmagier **+10 Stärke**. Mit zwei Kampfmagiern sind das insgesamt +30. Diese Boni gelten in allen Ruinen. Im Drachenhort gelten die üblichen Kampfwerte ohne Monsterbonus. Grundstärke und Konter entsprechen der jeweiligen Truppenart in der ersten Spalte.
 
 | Truppenart | Untote | Goblins | Räuber |
 | --- | --- | --- | --- |
