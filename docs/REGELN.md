@@ -16,15 +16,29 @@ Auf 91 Hexfeldern spielen fünf Völker mit jeweils einem festen Helden. Es gibt
 
 ## Völker und Startvorräte
 
-Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksfarbe und je 1 Mana der beiden benachbarten Farben. Die obere Leiste zeigt nur diese drei nutzbaren Farben. Das zweite Startdorf gibt zusätzlich je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder und eine Manaquelle bringen zusammen 2 Holz und 1 zufälliges Mana aus dem eigenen Manakreis. Mindestens eines der beiden Startdörfer muss ein Produktionsfeld erschließen. Der Held erhält sein Mana nur zum Start. Weitere Manaerträge kommen aus Manaquellen, Magiertürmen, dem Waldbonus der Elfen oder Ereignissen. Jedes Volk kann auf seinem eigenen Weg bis zu 3 zusätzliche Ruhmpunkte verdienen, die Schattenelfen 2.
+Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksfarbe und je 1 Mana der beiden benachbarten Farben. Die obere Leiste zeigt nur diese drei nutzbaren Farben. Das zweite Startdorf gibt zusätzlich je 1 Einheit pro angrenzendem Produktionsfeld. Zwei Wälder und eine Manaquelle bringen zusammen 2 Holz und 1 zufälliges Mana aus dem eigenen Manakreis. Mindestens eines der beiden Startdörfer muss ein Produktionsfeld erschließen. Der Held erhält sein Mana nur zum Start. Weitere Manaerträge kommen aus Manaquellen, Magiertürmen oder Ereignissen.
 
-| Volk | Startbonus | Fähigkeit | Zusätzlicher Ruhm |
-| --- | --- | --- | --- |
-| Menschen | 2 Licht, 1 Natur, 1 Arkan | +10 Kampfkraft | +1 für die erste, zweite und dritte Stadt oder Metropole |
-| Elfen | 2 Natur, 1 Feuer, 1 Licht | +1 Bewegung, in geraden Runden +1 Naturmana mit Wald | +1 bei 4, 6 und 8 erschlossenen Wäldern und Manaquellen. Jedes Feld an einer eigenen Siedlung zählt einmal |
-| Zwerge | 2 Arkan, 1 Licht, 1 Schatten | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge | +1 je abgeschlossenem Forschungszweig |
-| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung, je besiegter Ruine 2 Waren des Feldes, in das sie sich verwandelt | +1 je besiegter Ruine (maximal 3) |
-| Schattenelfen | 2 Schatten, 1 Arkan, 1 Feuer | Die Hauptstadt startet mit einem Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Magierturm II schon im Dorf, III schon in der Stadt | +1 für den ersten Magierturm II und den ersten Magierturm III |
+| Volk | Startbonus | Fähigkeit |
+| --- | --- | --- |
+| Menschen | 2 Licht, 1 Natur, 1 Arkan | +10 Kampfkraft |
+| Elfen | 2 Natur, 1 Feuer, 1 Licht | +1 Bewegung |
+| Zwerge | 2 Arkan, 1 Licht, 1 Schatten | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge |
+| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung, in geraden Runden +1 Nahrung mit Kornfeld, je besiegter Ruine 2 Waren des Feldes, in das sie sich verwandelt |
+| Schattenelfen | 2 Schatten, 1 Arkan, 1 Feuer | Die Hauptstadt startet mit einem Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Magierturm II schon im Dorf, III schon in der Stadt |
+
+### Ruhm der Völker
+
+Jedes Volk kann auf seinem eigenen Weg bis zu 6 zusätzliche Ruhmpunkte verdienen, teils durch seine Spielweise und teils mit Zaubern seiner Schule. Jedes Ziel bringt 1 Ruhm und zählt einmal.
+
+| Volk | Spielweise | Zauber |
+| --- | --- | --- |
+| Menschen | Erste, zweite und dritte Stadt oder Metropole | Königsfrieden, bis zu 3 Ruhm durch zweimaliges Wirken |
+| Elfen | 5, 7 und 9 erschlossene Wälder und Manaquellen. Jedes Feld an einer eigenen Siedlung zählt einmal | Erster Erntemond, erste und zweite Wilde Jagd |
+| Zwerge | Jeder abgeschlossene Forschungszweig | Erste Spiegelschmiede, erste und zweite Zeitfalte |
+| Orks | Erster, zweiter und vierter Sieg. Es zählen besiegte Ruinen und gewonnene Angriffe auf andere Reiche, der Drache nicht | Je der erste Sieg mit Brandpfeilen, Flammensprung und Drachenbanner |
+| Schattenelfen | Erster Magierturm III | Erster Knochenruf, Grabzehnt und Seelenraub, erster und zweiter Pakt der Nacht |
+
+Andere Völker können einige dieser Sprüche als Nachbarschule wirken, erhalten dafür aber keinen Ruhm. Das Zaubermenü zeigt, wenn ein Zauber dir noch Ruhm bringt.
 
 ## Wirtschaft und Gebäude
 
@@ -109,7 +123,7 @@ Im Menü steht der tatsächliche Preis. Bei zwei Knöpfen wirkt ein Klick direkt
 | Lavastrom | 4 | Erhalte 2 Stein und 2 Erz. |
 | Brandpfeile | 4 | Vor dem nächsten passenden Angriff fallen bis zu 3 Milizen oder Bogenschützen, Milizen zuerst. Gegen Ruinen fliehen sie nur für diesen Kampf. Mindestens ein Wächter bleibt im Kampf. |
 | Flammensprung | 7 | Der nächste Marsch erhält +4 Bewegung. Bei einem Angriff aus diesem Marsch kommen +40 Kampfkraft hinzu. |
-| Drachenbanner | 9 | Der nächste Angriff erhält +10 je eigener Einheit, mindestens +40 und höchstens +90. Bei Sieg erhältst du zusätzlich 1 Ruhm. |
+| Drachenbanner | 9 | Der nächste Angriff erhält +10 je eigener Einheit, mindestens +40 und höchstens +90. |
 
 ### Natur · Elfen
 
@@ -232,7 +246,7 @@ Die Tabelle enthält bereits den Verteidigungsbonus der Bogenschützen. Mit zwei
 - **Siegchance** — Beide Seiten addieren je einen W6 × 10. In großen Schlachten zählt jedes Auge stattdessen 6 % der mittleren Kampfkraft beider Seiten, sobald das mehr als 10 ist. Bei 400 gegen 400 sind es 24 je Auge. Die Kampfansicht nennt den Wert. Bei Gleichstand gewinnt die Verteidigung. Wenn eines der Heere rechnerisch über 95 % kommt, kann eine Schicksalswende das Ergebnis mit genau der nötigen Wahrscheinlichkeit umkehren. Die Vorschau berücksichtigt alle 36 Würfelpaare und diese Korrektur. Verluste entstehen gleichzeitig auf beiden Seiten.
 - **Verluste** — Bei gleicher Kampfkraft fallen auf beiden Seiten etwa 40 % der Truppen. Das Spiel rundet die Gesamtverluste je Seite und die Durchschnittswerte der Vorschau kaufmännisch auf ganze Einheiten. Die Verteidigung verliert bei jedem Angriff mindestens eine Einheit, nur der Drache nicht. So lässt sich auch eine überlegene Besatzung mit mehreren Angriffen zermürben. Zuerst fallen Milizen, dann Bogenschützen, Kampfmagier und zuletzt Ritter. Bei einem Sieg über eine Ruine zählt die vollständige verbliebene Besatzung als Verlust. Nach einem abgewehrten Angriff bleibt mindestens ein Verteidiger zurück.
 - **Belagerung** — Dein Held kann angreifen, wenn er auf einem Feld an der fremd kontrollierten Hauptstadt steht. Zur Verteidigung der eigenen Hauptstadt erhältst du +40 je Siedlungsstufe und je eigener Stadtmauer. Rückeroberungen bringen +20 Angriff.
-- **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 4 Ruhm. Jeder abgeschlossene Forschungszweig bringt 2 Ruhm. Eroberte Hauptstädte zählen für die Mehrheit beim Militärsieg. Hinzu kommen Abenteuer, Ruhmzauber, der erste Turm III, Volks- und Rangboni.
+- **Wertung** — Dörfer zählen 1, Städte 2 und Metropolen 4 Ruhm. Jeder abgeschlossene Forschungszweig bringt 2 Ruhm. Eroberte Hauptstädte zählen für die Mehrheit beim Militärsieg. Hinzu kommen Abenteuer, der erste Turm III, der [Ruhm der Völker](#ruhm-der-völker) und Rangboni.
 
 ### Heldenstufen
 

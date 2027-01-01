@@ -15,6 +15,8 @@ Im Hotseat berechnet der Browser die Computerzüge zwischen den menschlichen Spi
 
 Der Computer prüft dieselben [Zaubervarianten](REGELN.md#magie) wie das Menü. Er kann Engpässe etwa mit Keimsegen oder Goldgriff ausgleichen. Vor einem schwierigen Angriff berücksichtigt er die verfügbaren Vorbereitungen, gegnerische Konter und leichte Einheiten. Bei Beschwörungen beachten Mittel und Schwer den unmittelbaren Nahrungsbedarf.
 
+Sehr schwer zieht Zauber vor, die seinem Volk noch [Ruhm](REGELN.md#ruhm-der-völker) bringen. Mit Orks bereitet es dafür auch Angriffe vor, die es ohnehin gewinnen würde.
+
 Die Doppelrune kommt nur bei einer bezahlbaren Wiederholung infrage. Nach dem Wirken prüft der Computer die freigeschalteten Aktionen erneut. Ist etwa ein geplanter Bauplatz inzwischen besetzt, sucht er eine andere Möglichkeit. Fehlt jede sinnvolle Aktion, passt er.
 
 ## Spielstärken
@@ -24,7 +26,7 @@ Die Doppelrune kommt nur bei einer bezahlbaren Wiederholung infrage. Nach dem Wi
 | Leicht | Zieht dreimal zufällig eine bezahlbare Aktion und wählt die mit der höchsten Priorität. Eine erreichbare Ruine kommt auch mit bis zu 30 Punkten Nachteil infrage. |
 | Mittel | Addiert zu jeder Priorität einen Zufallswert von 0 bis unter 36. Greift eine erreichbare Ruine ab Gleichstand der Kampfwerte an. Prüft vor der Rekrutierung, ob die Nahrung ausreicht. |
 | Schwer | Gewichtet die Prioritäten ohne zusätzlichen Zufallswert bei der Aktionswahl. Wertet Ausgaben ab, die zu Hunger oder fehlendem Sold führen. Prüft Markttausch, Märsche zu angreifbaren Hauptstädten und Zauber gegen einen Eindringling oder das führende Reich. Gründet weiter Dörfer, baut früh eine Taverne und geht dann über Schmiede und Stall auf Ritter. Baut bevorzugt die Siedlung mit dem Magierturm aus, damit der Turm mitwachsen kann. Rekrutiert ab 6 Einheiten zunehmend seltener. Stellt eine Eroberung zurück, wenn sie noch keine Mehrheit der Hauptstädte bringt. |
-| Sehr schwer | Handelt wie Schwer, setzt aber andere Prioritäten. Taverne, Forschung und der Ausbau zu Städten und Metropolen kommen früher, Kaserne, Markt und Rekrutierung später. Tauscht am Markt nur, wenn der Handel den geplanten Kauf abschließt. Bei zwei oder drei Spielern gelten eigene Gewichte: Je näher der stärkste Gegner an der Eroberung der Hauptstadt ist, desto wichtiger werden Kaserne, Schießplatz, Mauer und Truppen. |
+| Sehr schwer | Handelt wie Schwer, setzt aber andere Prioritäten. Taverne, Forschung und der Ausbau zu Städten und Metropolen kommen früher, Kaserne, Markt und Rekrutierung später. Ab vier Spielern baut es früh einen Magierturm. Tauscht am Markt nur, wenn der Handel den geplanten Kauf abschließt. Bei zwei oder drei Spielern gelten eigene Gewichte: Je näher der stärkste Gegner an der Eroberung der Hauptstadt ist, desto wichtiger werden Kaserne, Schießplatz, Mauer und Truppen. |
 | Extrem | Spielt mögliche Aktionen vor jeder Entscheidung mehrfach durch und wählt danach. Siehe [Vorausschau](#vorausschau). |
 
 Die Zufallskomponente bei der Gründung ist auf Leicht am größten und ab Schwer am kleinsten. Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
