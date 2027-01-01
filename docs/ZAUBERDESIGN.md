@@ -15,7 +15,7 @@ Im Normalfall bindet ein Zauber die Hälfte des Zugs und den einzigen Zauberplat
 | Diebstahl | Feldsieg mit zwei Gold und Besetzung des Feldes | Zwei gestohlene Gold verändern den Abstand um vier. Sold schützen und eine eigene Option für Solo vorsehen. |
 | Helden-EP | Taverne bauen oder einen Kampf gewinnen | Sofortigen Stufenaufstieg mit den noch erwarteten Runden- und Sieges-EP der Taverne vergleichen. |
 | Aktionsfreiheit | Dieselben Pläne ohne den Spruch durchspielen | Zeitfalte kostet heute 1 AP und bringt später bis zu 3 AP. Doppelrune hebt eine Sperre auf. Der Spieler braucht weiterhin AP und Rohstoffe. |
-| Ruhm | Ausbau, Forschung oder Abenteuer | Sofortige und spätere Punkte getrennt bewerten. Der zweite Punkt beim Königsfrieden kostet die Freiheit zum Angriff. |
+| Ruhm | Ausbau, Forschung oder Abenteuer | Sofortige und spätere Punkte getrennt bewerten. Der zweite Punkt beim Königsfrieden kostet die Freiheit zum Angriff. Wiederholbarer Ruhm braucht eine Obergrenze, sonst entscheidet er lange Partien. |
 
 ## Was macht einen guten Zauber aus?
 

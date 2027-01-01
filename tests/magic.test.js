@@ -559,3 +559,35 @@ test('dragon banner scales within bounds and king’s peace rewards only volunta
     assert.ok(!p.effects.peace);
   }
 });
+
+test('king’s peace earns two glory, then one and is used up', () => {
+  const { g, p } = realm('white');
+  const peace = spell('white', 4);
+  const glory = () => W.totals(g)[p.id];
+  const round = () => {
+    pass(g);
+    while (g.active !== p.id) pass(g);
+    p.bag.white = 9;
+    p.tech.magic = 0;
+  };
+  const before = glory();
+  p.bag.white = 9;
+  play(g, peace);
+  assert.equal(glory(), before + 1);
+  round();
+  assert.equal(W.spellPlan(g, p, peace).problem, 'Bereits aktiv.');
+  round();
+  assert.equal(glory(), before + 2);
+
+  assert.match(W.spellPlan(g, p, peace).label, /\+1 Ruhm/);
+  play(g, peace);
+  assert.ok(!p.effects.peace);
+  round();
+  round();
+  assert.equal(glory(), before + 3);
+
+  const saved = structuredClone(g);
+  assert.match(W.spellPlan(g, p, peace).problem, /2-mal/);
+  assert.throws(() => W.act(g, peace), /2-mal/);
+  assert.deepEqual(g, saved);
+});

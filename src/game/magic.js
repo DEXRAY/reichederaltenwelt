@@ -129,7 +129,7 @@ const GameMagic = (() => {
       [
         'Königsfrieden',
         9,
-        '+1 Ruhm sofort und +1 am Ende des nächsten eigenen Zugs, wenn du bis dahin keinen Kampf beginnst. Verteidigen ist erlaubt.',
+        'Höchstens zweimal pro Partie. Beim ersten Mal +1 Ruhm sofort und +1 am Ende des nächsten eigenen Zugs, wenn du bis dahin keinen Kampf beginnst. Verteidigen ist erlaubt. Beim zweiten Mal nur +1 Ruhm.',
         'peace',
       ],
     ],
@@ -232,6 +232,8 @@ const GameMagic = (() => {
     return options.filter(Boolean);
   }
 
+  // Without a limit, humans could turn mana into glory for the rest of a long game.
+  const peaceLimit = 2;
   // The actual spell, UI, host and AI share one plan. No draws or mutations in this function.
   function spellPlan(g, p, { key, index, variant, enemy }) {
     check(
@@ -393,9 +395,18 @@ const GameMagic = (() => {
           plan.label = 'Miliz aufwerten · +3 EP';
         }
         break;
-      case 'peace':
-        schedule('peace', { until: g.round + 1 });
+      case 'peace': {
+        // Every cast leaves one honor, so they also count the casts.
+        const casts = p.honors[name] || 0;
+        if (casts >= peaceLimit) block('Schon ' + peaceLimit + '-mal gewirkt, mehr geht nicht.');
+        else if (e.peace) block('Bereits aktiv.');
+        if (casts) plan.label = '+1 Ruhm, zum letzten Mal';
+        else {
+          schedule('peace', { until: g.round + 1 });
+          plan.result = '+1 Ruhm. Ohne eigenen Angriff bis Ende des nächsten Zugs +1 weiterer.';
+        }
         break;
+      }
       case 'sacrifice': {
         const i = strongestFirst.findLast((j) => p.army[j]);
         if (i == null) block('Keine Einheit zum Opfern.');
@@ -442,7 +453,7 @@ const GameMagic = (() => {
         break;
     }
     if (delta.some(Boolean) && !plan.problem) plan.due = upkeep({ ...p, army: addUnits(p.army, delta) });
-    plan.result = plan.label === 'Wirken' ? description : plan.label;
+    plan.result ??= plan.label === 'Wirken' ? description : plan.label;
     return plan;
   }
 

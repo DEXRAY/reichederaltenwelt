@@ -66,8 +66,8 @@ Alle Versuche liefen mit „Sehr schwer“.
 
 ## Offen
 
-- **Menschen und Königsfrieden.** Mit Extrem werden Menschen mit Ruhmziel und Spielerzahl viel zu stark, zu sechst bis 48 Ruhm gewinnen sie das 3,4-Fache ihres Anteils. Der Zauber bringt für 9 Mana 2 Ruhm und lässt sich beliebig oft wiederholen, kein anderes Volk hat eine solche Quelle. In 15 Partien zu sechst bis 48 Ruhm (`--quick`) kamen daraus im Schnitt 6,0 von 43,6 Ruhm, die anderen Völker lagen bei 36,5 bis 38,9. Ohne diese Quelle lägen Menschen also gleichauf.
-- **Orks** sind mit Extrem zu sechst sehr schwach (0,20), zu zweit und zu viert nicht. Erst nach einer Änderung am Königsfrieden erneut beurteilen, denn zu starke Menschen drücken alle anderen.
+- **Menschen und Königsfrieden.** Bis 1.46 brachte der Zauber beliebig oft 2 Ruhm. Mit Extrem gewannen Menschen dadurch zu sechst bis 48 Ruhm das 3,4-Fache ihres Anteils. Seit 1.47 bringt er beim ersten Mal 2 Ruhm, beim zweiten Mal 1 und ist danach gesperrt. Auf 15 gleichen Karten zu sechst bis 48 Ruhm (`--quick`) sank der Ruhm daraus von 6,0 auf 2,5. Menschen kamen im Schnitt auf 41,8 statt 43,6 Ruhm, die anderen Völker auf 39,4 bis 42,0 statt 36,5 bis 38,9. Ihr Anteil an den Siegen fiel von 3,67 auf 2,00, bei so wenigen Partien ist das nur ein Hinweis. Die Messung über alle Modi steht für 1.47 noch aus.
+- **Orks** sind mit Extrem zu sechst sehr schwach (0,20), zu zweit und zu viert nicht. Mit 1.47 erneut beurteilen, denn die zu starken Menschen drückten alle anderen.
 - Schattenelfen liegen mit Extrem bei 0,82, also innerhalb der Schwankung. Mit „Schwer“ und „Sehr schwer“ sind sie klar zu schwach, das liegt zum Teil am Spiel dieser Stufen. Fallen sie mit Extrem deutlich unter 1, anders ausgleichen als mit Ruhm zum Start.
 - Ob `--quick` dieselbe Balance zeigt wie die volle Vorausschau, ist noch zu vergleichen: `node scripts/levels.js extreme:extreme:75 --players 2,4,6 --target 24,36,48 --quick --threads 14`.
 - Mit „Sehr schwer“ enden zu dritt bis 48 Ruhm etwa 80 % der Partien mit einem Militärsieg, zu zweit etwa 70 %.

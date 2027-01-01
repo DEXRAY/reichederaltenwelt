@@ -139,7 +139,7 @@ Im Menü steht der tatsächliche Preis. Bei zwei Knöpfen wirkt ein Klick direkt
 | Gnadenlicht | 4 | Wähle 2 Schutzpunkte gegen künftige Kampfverluste oder heile mit 2 Punkten die stärksten eigenen Verwundeten des letzten Kampfes. |
 | Banner der Eintracht | 5 | Im nächsten Kampf erhältst du +20 Kampfkraft je vertretener eigener Truppenart, höchstens +60. Das gilt auch bei der Verteidigung. |
 | Ritterschlag | 7 | Rufe 1 Ritter oder erhebe 1 eigene Miliz zum Ritter und erhalte zusätzlich 3 Helden-EP. |
-| Königsfrieden | 9 | Erhalte sofort 1 Ruhm. Beginnst du bis zum Ende deines nächsten Zugs keinen Kampf, erhältst du dann 1 weiteren Ruhm. Verteidigen ist erlaubt. |
+| Königsfrieden | 9 | Höchstens zweimal pro Partie. Beim ersten Mal erhältst du sofort 1 Ruhm. Beginnst du bis zum Ende deines nächsten Zugs keinen Kampf, erhältst du dann 1 weiteren Ruhm. Verteidigen ist erlaubt. Beim zweiten Mal gibt es nur den sofortigen Ruhm. |
 
 ### Schatten · Schattenelfen
 
