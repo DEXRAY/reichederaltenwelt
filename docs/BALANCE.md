@@ -39,29 +39,26 @@ Anteil an den Siegen, 1 ist ausgeglichen. Alle Plätze spielen dieselbe Stufe bi
 | 6 | alle | 1,30 | 1,53 | 1,41 | 0,41 | 0,35 | 0,16 |
 | alle | alle | 1,04 | 1,28 | 1,34 | 0,78 | 0,56 | 0,07 |
 
-Maßgeblich ist Extrem, hier über 9 Modi mit Version 1.46 und je 25 Partien (`node scripts/levels.js extreme:extreme:25 --players 2,4,6 --target 24,36,48`):
+Maßgeblich ist Extrem. Version 1.47 über 9 Modi mit je 75 Partien (`node scripts/levels.js extreme:extreme:75 --players 2,4,6 --target 24,36,48 --quick --threads 14`, 17 Minuten):
 
 | Spieler | Ruhm | Menschen | Elfen | Zwerge | Orks | Schattenelfen | ± |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| alle | 24 | 0,80 | 1,20 | 1,33 | 0,80 | 0,87 | 0,42 |
-| alle | 36 | 1,40 | 0,93 | 1,13 | 0,80 | 0,73 | 0,42 |
-| alle | 48 | 2,13 | 0,60 | 0,93 | 0,47 | 0,87 | 0,42 |
-| 2 | alle | 0,93 | 1,27 | 1,00 | 0,87 | 0,93 | 0,36 |
-| 4 | alle | 1,33 | 0,73 | 0,93 | 1,00 | 1,00 | 0,44 |
-| 6 | alle | 2,07 | 0,73 | 1,47 | 0,20 | 0,53 | 0,46 |
-| alle | alle | 1,44 | 0,91 | 1,13 | 0,69 | 0,82 | 0,24 |
+| alle | 24 | 1,09 | 1,00 | 1,04 | 0,98 | 0,89 | 0,24 |
+| alle | 36 | 1,18 | 1,42 | 0,87 | 0,80 | 0,73 | 0,24 |
+| alle | 48 | 1,22 | 1,33 | 1,16 | 0,69 | 0,60 | 0,24 |
+| 2 | alle | 0,98 | 1,13 | 1,11 | 1,00 | 0,78 | 0,21 |
+| 4 | alle | 1,20 | 1,40 | 0,91 | 0,80 | 0,69 | 0,25 |
+| 6 | alle | 1,31 | 1,22 | 1,04 | 0,67 | 0,76 | 0,27 |
+| alle | alle | 1,16 | 1,25 | 1,02 | 0,82 | 0,74 | 0,14 |
 
-Dieselben Karten mit `--quick`, ebenfalls Version 1.46:
+Diese Werte sind vorläufig: Danach wurde ein Fehler bei Extrem gefunden. Nach der Korrektur dieselbe Messung wiederholen und die Tabelle ersetzen.
 
-| Spieler | Ruhm | Menschen | Elfen | Zwerge | Orks | Schattenelfen | ± |
+Version 1.46 auf denselben 225 Karten (je 25 Partien), einmal mit voller Vorausschau und einmal mit `--quick`. Keiner der 80 Werte beider Tabellen lag weiter auseinander, als der Zufall erklärt:
+
+| Spieler, Ruhm | Vorausschau | Menschen | Elfen | Zwerge | Orks | Schattenelfen | ± |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| alle | 24 | 0,93 | 1,07 | 0,93 | 1,00 | 1,07 | 0,42 |
-| alle | 36 | 1,40 | 1,20 | 0,73 | 1,00 | 0,67 | 0,42 |
-| alle | 48 | 1,67 | 0,80 | 1,20 | 0,80 | 0,53 | 0,42 |
-| 2 | alle | 1,07 | 0,93 | 0,87 | 1,27 | 0,87 | 0,36 |
-| 4 | alle | 1,13 | 1,27 | 1,13 | 0,93 | 0,53 | 0,44 |
-| 6 | alle | 1,80 | 0,87 | 0,87 | 0,60 | 0,87 | 0,46 |
-| alle | alle | 1,33 | 1,02 | 0,96 | 0,93 | 0,76 | 0,24 |
+| alle, alle | voll | 1,44 | 0,91 | 1,13 | 0,69 | 0,82 | 0,24 |
+| alle, alle | `--quick` | 1,33 | 1,02 | 0,96 | 0,93 | 0,76 | 0,24 |
 
 Mit Extrem schwanken die Werte bei 300 Partien um etwa ± 0,2, bei 75 Partien zu viert um ± 0,45. Nach 1.42 bekamen Menschen ihren Volksruhm schon ab der ersten Stadt und Schattenelfen erst ab Turm II. Seit 1.44 haben sich weder Völker noch Entscheidungen der Computer geändert, die Werte aus 1.46 gelten also auch für 1.44.
 
