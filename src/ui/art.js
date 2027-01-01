@@ -293,7 +293,7 @@ const Art = (() => {
             ? World.roads(g, p)
             : mode === 'village'
               ? World.sites(g, p)
-              : mode === 'siege'
+              : mode === 'move'
                 ? World.sieges(g, p)
                 : [];
     // Corner 3 is directly below the roll. Reserve space for its roof and for a hero on this tile.
@@ -406,18 +406,15 @@ const Art = (() => {
         const body = settlement(town, x, y, colorOf(town.control ?? town.owner));
         const label =
           World.tier[town.level] + (town.capital ? ' · Hauptstadt' : '') + ' · ' + World.townName(g, k);
-        if (mode === 'siege' && targets.includes(k))
+        // A hero in front of a hostile capital attacks it as directly as a tile.
+        if (mode === 'move' && targets.includes(k))
           return interactive(
-            'pick',
+            'siege',
             k,
-            'Hauptstadt angreifen · ' + World.tier[town.level],
-            `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ffe14644" stroke="#fff38d" stroke-width="3"/>` +
-              body,
-          );
-        if (mode === 'move' && g.homes.includes(k))
-          return (
-            body +
-            `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`
+            'Hauptstadt belagern · ' + World.townName(g, k),
+            `<rect x="${x - 26}" y="${y - 24}" width="56" height="46" rx="8" fill="#ff742b80" stroke="#ff592f" stroke-width="4"/>` +
+              body +
+              `<circle data-target="siege-${k}" cx="${x}" cy="${y}" r="32" fill="transparent" pointer-events="none"/>`,
           );
         return !game || g.setup || mode ? body : interactive('town', k, label, body);
       })

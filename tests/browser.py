@@ -940,8 +940,12 @@ def siege(page):
     load_state(page, g)
     click(page, "move")
     assert "Siegchance" in page.locator('.hero-panel [data-do=siege]').locator("..").inner_text()
-    click(page, "siege")
-    click(page, "pick")
+    # The list and the capital on the map both lead straight to the preview, without choosing twice.
+    for area in (".hero-panel", ".map"):
+        page.locator(f"{area} [data-do=siege]").click()
+        assert page.locator("dialog h2").inner_text().lower().startswith("belagerung · ")
+        if area == ".hero-panel":
+            click(page, "close")
     assert "Bei Niederlage" in page.locator(".forecast").inner_text()
     page.evaluate("Math.random = () => 0.6")
     assert "Kampfmagier bei Belagerung" in page.locator(".power-table").inner_text()

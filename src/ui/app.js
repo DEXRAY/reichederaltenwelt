@@ -492,8 +492,14 @@
         planRoad();
         break;
       case 'village':
-      case 'siege':
         setMode(act);
+        break;
+      case 'siege':
+        modal(
+          'Belagerung · ' + W.townName(view.game, key),
+          battle(p, view.game.players[view.game.vertices[key].town.control], key),
+          true,
+        );
         break;
       case 'move':
         if (used('move')) return;
@@ -574,8 +580,7 @@
               cost(W.villageCost(view.game, p)) +
               command({ type: 'village', key }, 'Dorf gründen · 1 AP'),
           );
-        } else if (view.mode === 'siege')
-          modal('Hauptstadt', battle(p, view.game.players[view.game.vertices[key].town.control], key), true);
+        }
         break;
     }
   }

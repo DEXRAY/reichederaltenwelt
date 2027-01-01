@@ -276,7 +276,6 @@ function createBoard(view, ui, online, panels, heroPanel, camera) {
         'Dorf gründen',
         'Wähle ein goldenes Plus an deinem Straßennetz. Rote Kreuze markieren gesperrte Plätze. Halte mindestens zwei Straßen Abstand zu jeder Siedlung. Pro Kreuzung sind höchstens zwei Siedlungen erlaubt.',
       ],
-      siege: ['Belagern', 'Wähle eine markierte Hauptstadt.'],
     }[view.mode];
     return `<div class="instructions"><h2>${data[0]}</h2><p>${data[1]}</p>
       ${btn('cancel', 'Abbrechen')}</div>`;

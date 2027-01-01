@@ -79,7 +79,7 @@ function createHeroPanel(view, ui) {
     for (const key of sieges) {
       const t = view.game.vertices[key].town;
       addTarget(
-        'Hauptstadt von ' + name(view.game.players[t.owner]),
+        W.townName(view.game, key) + ' · Hauptstadt von ' + name(view.game.players[t.owner]),
         view.game.players[t.control],
         btn('siege', 'Belagern', key),
         key,
