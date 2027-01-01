@@ -203,8 +203,7 @@ const ComputerStrategy = (() => {
       const option = W.spellPlan(g, p, cmd);
       if (option.problem || option.due?.food > bag.food) return;
       if (option.due?.gold > bag.gold) priority -= 50;
-      // Königsfrieden already has its glory in the priority.
-      if (option.gloryLeft && option.id !== 'peace') priority += w.glory;
+      if (option.gloryLeft) priority += w.glory;
       plan(priority, cmd, option.cost, option.due);
     }
     // Orcs earn glory for the first victory with each war spell, so they also prepare fights they would win.

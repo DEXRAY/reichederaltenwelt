@@ -4,7 +4,7 @@ const W = require('../src/game/game.js');
 const Sites = require('../src/ai/evaluation.js');
 const Computer = require('../src/ai/computer.js');
 const ComputerTeam = require('../src/ai/team.js');
-const { candidates } = require('../src/ai/strategy.js');
+const { candidates, priorities } = require('../src/ai/strategy.js');
 const Atlas = require('../src/game/atlas.js');
 const { rng } = require('../scripts/random.js');
 
@@ -112,7 +112,9 @@ test('a hero marches home overland around the water', () => {
         .filter((i) => !W.guarded(g.cells[i]) && i !== enemy.pos)
         .map((i) => steps.get(i)),
     );
-    const march = candidates(g, p).plans.find(({ priority, cmd }) => cmd.type === 'move' && priority === 190);
+    const march = candidates(g, p).plans.find(
+      ({ priority, cmd }) => cmd.type === 'move' && priority === priorities['home.march'],
+    );
     assert.equal(!!march, nearest < steps.get(c.id), 'from ' + c.id);
     if (!march) continue;
     assert.equal(steps.get(march.cmd.index), nearest, 'from ' + c.id);
