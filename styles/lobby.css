@@ -193,6 +193,7 @@ h2 {
   height: 2.08em;
 }
 .numbers button[aria-pressed='true'],
+.goals button[aria-pressed='true'],
 .primary {
   background: linear-gradient(#ffdf8a, #ecb64e 75%, #d89a39);
   box-shadow:
@@ -299,6 +300,22 @@ select {
   margin-left: auto;
   padding: 0 0.4em;
   text-align: center;
+}
+.goals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.52em;
+  margin-block: 0.6em 0.55em;
+}
+.goals button {
+  flex-direction: column;
+  gap: 0.1em;
+  font: 700 1em var(--head);
+  padding: 0.4em 0.1em;
+}
+.goals small {
+  color: inherit;
+  font: 600 0.84em Source;
 }
 .name-field input:focus + .icon {
   opacity: 0;

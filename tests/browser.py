@@ -858,6 +858,33 @@ def glory_sources(page):
             for realm in page.locator(".standing").all()]
 
 
+def goal_presets(page):
+    page.reload()
+    goal = page.get_by_label("Ruhmpunkte zum Sieg")
+    chosen = page.locator('.goals [aria-pressed="true"]')
+    info = page.locator(".goal-info")
+    assert chosen.count() == 1 and "Aufstieg" in chosen.inner_text()
+    for title, target in [("Legende", "48"), ("Blütezeit", "36")]:
+        page.locator(".goals button", has_text=title).click()
+        assert goal.input_value() == target
+        assert chosen.count() == 1 and title in chosen.inner_text()
+    # Typing keeps the focus. Any other goal leaves the presets unselected.
+    goal.fill("")
+    goal.press_sequentially("30")
+    assert goal.evaluate("el => el === document.activeElement")
+    assert chosen.count() == 0 and "Eigenes Ruhmziel" in info.inner_text()
+    goal.fill("48")
+    click(page, "online")
+    assert goal.input_value() == "48" and "Legende" in chosen.inner_text()
+    page.locator(".goals button", has_text="Blütezeit").click()
+    click(page, "local")
+    assert goal.input_value() == "36" and "Blütezeit" in chosen.inner_text()
+    begin(page, ["-5,-5", "5,5", "5,-5", "-5,5"])
+    assert state(page)["target"] == 36
+    # Leave no unfinished game behind, starting the next one would ask to replace it.
+    page.evaluate("key => localStorage.removeItem(key)", SAVE)
+
+
 def solo_bonuses(page):
     page.reload()
     checkbox = page.get_by_role("checkbox", name="Rangboni aktivieren")
@@ -1345,6 +1372,7 @@ def main():
         ruins(page)
         siege(page)
         solo(page)
+        goal_presets(page)
         solo_bonuses(page)
         overview(page)
         dashboard(page)

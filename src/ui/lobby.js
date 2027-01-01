@@ -63,10 +63,7 @@ function createLobby(view, ui) {
           <div class="numbers" role="group" aria-label="Spieleranzahl">
             ${[1, 2, 3, 4, 5, 6].map((n) => `<button data-do="count" data-key="${n}" aria-pressed="${n === view.count}">${n}</button>`).join('')}
           </div>
-          <label class="labelrow goal">${icon('crown')} Ruhmpunkte zum Sieg
-            <input id="target" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" required value="${esc(view.targetInput)}">
-          </label>
-          <p class="goal-info">Die Wertung erfolgt ab dem ersten Rundenende.</p>
+          ${goalEntry()}
           ${
             view.count === 1
               ? `<label class="solo-bonuses">
@@ -114,12 +111,56 @@ function createLobby(view, ui) {
     app.querySelector('.lobby').append(release);
   }
 
-  function onlineEntry() {
-    return `<div class="online-entry">
-      <h2>${line}Onlinepartie${line}</h2>
+  // Suggested lengths of a game. The field beside them still accepts any other goal.
+  const goals = [
+    {
+      target: W.target,
+      title: 'Aufstieg',
+      length: 'kurz',
+      info: 'Jeder frühe Ausbau zählt. Die stärksten Ruinen bleiben meist unberührt.',
+    },
+    {
+      target: 36,
+      title: 'Blütezeit',
+      length: 'mittel',
+      info: 'Mehr Raum für große Städte, Magie und Feldzüge.',
+    },
+    {
+      target: 48,
+      title: 'Legende',
+      length: 'lang',
+      info: 'Auch für die stärksten Ruinen und den Drachen bleibt Zeit.',
+    },
+  ];
+  const isGoal = ({ target }) => target === Number(view.targetInput);
+  const goalInfo = () =>
+    (goals.find(isGoal)?.info ?? 'Eigenes Ruhmziel.') + ' Die Wertung erfolgt ab dem ersten Rundenende.';
+  function goalEntry() {
+    return `<div class="goal-entry">
       <label class="labelrow goal">${icon('crown')} Ruhmpunkte zum Sieg
         <input id="target" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" required value="${esc(view.targetInput)}">
       </label>
+      <div class="goals" role="group" aria-label="Partielänge">
+        ${goals.map((goal) => `<button type="button" data-do="goal" data-key="${goal.target}" aria-pressed="${isGoal(goal)}">${goal.title}<small>${goal.target} · ${goal.length}</small></button>`).join('')}
+      </div>
+      <p class="goal-info" aria-live="polite">${goalInfo()}</p>
+    </div>`;
+  }
+  // Update in place, so the field keeps its focus while typing.
+  function setGoal(text) {
+    view.targetInput = text;
+    const input = app.querySelector('#target');
+    if (input.value !== text) input.value = text;
+    app
+      .querySelectorAll('.goals button')
+      .forEach((button, i) => button.setAttribute('aria-pressed', isGoal(goals[i])));
+    app.querySelector('.goal-info').textContent = goalInfo();
+  }
+
+  function onlineEntry() {
+    return `<div class="online-entry">
+      <h2>${line}Onlinepartie${line}</h2>
+      ${goalEntry()}
       ${btn('online-create', icon('swords') + 'Raum eröffnen', '', 'primary')}
       <p class="muted">2 bis 6 Spieler ziehen gleichzeitig. Als Host bleibst du während der Partie verbunden.</p>
       <h3>Mit Code beitreten</h3>
@@ -163,5 +204,5 @@ function createLobby(view, ui) {
     );
   }
 
-  return { heraldry, bindHeraldry, setup, readHeraldry };
+  return { heraldry, bindHeraldry, setup, setGoal, readHeraldry };
 }

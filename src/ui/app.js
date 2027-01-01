@@ -54,7 +54,7 @@
     resourceName,
   } = ui;
   const lobby = createLobby(view, ui);
-  const { setup, heraldry, bindHeraldry, readHeraldry } = lobby;
+  const { setup, setGoal, heraldry, bindHeraldry, readHeraldry } = lobby;
   const online = createOnlineLobby(view, ui, lobby, (keepDialog) => render(keepDialog));
   const { openRoom, onlineClick, roomScreen, sendOnline } = online;
   const panels = createDashboard(view, ui, save);
@@ -152,7 +152,7 @@
   app.addEventListener('input', (e) => {
     const d = e.target.dataset;
     if (e.target.id === 'solo-bonuses') view.soloBonuses = e.target.checked;
-    if (e.target.id === 'target') view.targetInput = e.target.value;
+    if (e.target.id === 'target') setGoal(e.target.value);
     if (view.roomDraft && e.target.id === 'online-name') view.roomDraft.name = e.target.value;
     if (view.roomDraft && e.target.id === 'online-race') {
       view.roomDraft.race = Number(e.target.value);
@@ -238,6 +238,9 @@
           view.board = W.map(view.count);
           setup();
         }
+        break;
+      case 'goal':
+        setGoal(key);
         break;
       case 'shuffle':
         view.board = W.map(view.count);

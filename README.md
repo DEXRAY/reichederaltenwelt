@@ -12,7 +12,7 @@ Klickt vor dem Start auf den Schild neben dem Spielernamen. Wählt eine der sech
 
 ### Lokal spielen
 
-1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** eine ganze Zahl ab 1 fest (Standard 24). Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
+1. Wählt unter **Lokal** 1 bis 6 Spieler und legt unter **Ruhmpunkte zum Sieg** die Länge der Partie fest. Zur Auswahl stehen **Aufstieg** (24, Standard), **Blütezeit** (36) und **Legende** (48). Ihr könnt auch jede andere ganze Zahl ab 1 eintragen. Tragt eure Namen ein und wählt jeweils ein Volk. Die Karte lässt sich vor dem Start neu mischen.
 2. Wählt **Partie starten**. Setzt in der ausgelosten Reihenfolge jeweils einen goldenen Eckpunkt und daran eine freie Straße. Bestätigt beides gemeinsam. Auch im Solospiel setzt du zweimal.
 3. Jeder hat pro Runde normalerweise zwei unterschiedliche Aktionen und kann zusätzlich einmal kostenlos handeln. Fehlt Holz oder Stein für eine Straße, kannst du über „Straße bauen“ den Rohstoff ertauschen, wenn dein Handel frei ist. Bestätigt den Tausch am Markt mit **Tauschen** oder lasst den Handelspartner das Angebot annehmen.
 4. Im Hotseat gebt ihr nach der zweiten Hauptaktion oder **Runde passen** den Rechner weiter. Am Ende jeder Runde wird der Sieg geprüft.
