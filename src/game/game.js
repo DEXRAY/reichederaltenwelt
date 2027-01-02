@@ -27,6 +27,7 @@ const World = (() => {
     startSites,
     speed,
     reach,
+    nextReach,
     encounter,
     guarded,
     memory,
@@ -40,6 +41,7 @@ const World = (() => {
     target,
     check,
     difficulties,
+    computerName,
     version,
     turnDefaults,
     races,
@@ -82,7 +84,7 @@ const World = (() => {
   } = typeof module === 'undefined' ? GameEconomy : require('./economy.js');
   const {
     upkeepStatus,
-    casualties,
+    starving,
     reinforce,
     moraleText,
     units,
@@ -267,15 +269,17 @@ const World = (() => {
       for (const p of g.players) {
         // Both costs are fixed before desertion. Only the next round uses this payment's morale.
         const { gold, food, missingGold, missingFood, penalty } = upkeepStatus(p);
+        const starved = starving(p);
         discardSurplus(g, p);
         p.bag.gold -= gold - missingGold;
         p.bag.food -= food - missingFood;
         p.moralePenalty = penalty;
         const reports = [];
         if (missingFood) {
-          const starved = casualties(p, missingFood);
-          reports.push(p.name + ' verliert ' + starved + ' Einh. durch Hunger.');
-          dispatch(g, { type: 'hunger', to: p.id, losses: starved });
+          const lost = armyText(starved, p);
+          p.army = p.army.map((n, i) => n - starved[i]);
+          reports.push(p.name + ' verliert ' + lost + ' durch Hunger.');
+          dispatch(g, { type: 'hunger', to: p.id, lost });
         }
         if (missingGold)
           reports.push(
@@ -552,6 +556,7 @@ const World = (() => {
     villageCost,
     version,
     difficulties,
+    computerName,
     target,
     dominionGain,
     expeditions,
@@ -630,6 +635,7 @@ const World = (() => {
     longestRoad,
     speed,
     reach,
+    nextReach,
     sieges,
     scores,
     totals,
@@ -642,6 +648,7 @@ const World = (() => {
     mageSiege,
     size,
     shortage,
+    starving,
     foodRisks,
     encounter,
     guarded,

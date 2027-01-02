@@ -161,18 +161,18 @@ small {
 .score {
   gap: 0.35em;
   color: var(--gold);
-  margin-left: auto;
-  font-size: 1.15em;
+  font-size: 1.1em;
+  flex: none;
 }
 .ap {
-  margin: 0.85em 0;
-  gap: 0.85em;
+  margin-left: auto;
+  gap: 0.5em;
+  flex: none;
 }
 .ap span {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: end;
-  margin-left: auto;
 }
 .ap i {
   width: 0.68em;
@@ -193,6 +193,7 @@ small {
   width: 100%;
   text-align: left;
   justify-content: start;
+  margin-top: 0.4em;
   padding: 0.68em 0.81em;
   gap: 0.95em;
 }
@@ -328,22 +329,53 @@ small {
   border-radius: 6px;
   font-size: 0.92em;
 }
-.side .danger,
 .surplus {
   margin-top: 0.55em;
+}
+/* Food in stock against the demand, then the units it will cost. */
+.hunger {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  padding: 0.3em 0.6em 0.3em 0.35em;
+  background: linear-gradient(90deg, #7a3129, #3a2227 62%, #1b2530);
+  border: 1px solid #a65a47;
+  border-radius: 7px;
+  color: #ffe3d3;
+  font-size: 0.88em;
+  line-height: 1.25;
+}
+.side .hunger {
+  margin-top: 0.4em;
+}
+.hunger b {
+  color: #fff;
+  font-weight: 650;
+}
+.ration {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 0.12em 0.55em 0.12em 0.3em;
+  background: #0003;
+  border-radius: 1em;
+  color: #ffb19a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ration .item {
+  width: 1.45em;
+  height: 1.45em;
+  margin-right: 0.25em;
+}
+.ration small {
+  color: var(--pale);
+  font-weight: 400;
 }
 .surplus {
   border-color: var(--gold-line);
   background: #413327;
   color: var(--pale);
-}
-.side .ap {
-  margin: 0.65em 0;
-}
-.used {
-  margin: -0.22em 0 0.55em;
-  font-size: 0.88em;
-  color: var(--gold);
 }
 .good {
   color: #82d8a6;

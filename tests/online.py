@@ -263,7 +263,7 @@ def contested_road(host, guest):
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 3")
     assert host_game(host)["players"][1]["effects"]["ready"]["bonus"] == 20
-    assert "Ernte" not in guest.locator("#dispatch-body").inner_text()
+    assert "Ernte" not in guest.locator(".dispatch").inner_text()
     host.reload()
     edges = host.evaluate("""() => {
         const data = JSON.parse(localStorage['reiche-online'])
@@ -342,7 +342,7 @@ def computer_game(new_page):
     command(host, "pass")
     expect(guest.locator(".season")).to_contain_text("Runde 2")
     click(guest, "history")
-    expect(guest.locator("dialog")).to_contain_text("Computer 1 –")
+    expect(guest.locator("dialog")).to_contain_text(game["players"][2]["name"] + " –")
     host.close()
     guest.close()
 

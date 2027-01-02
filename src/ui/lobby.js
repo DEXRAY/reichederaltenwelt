@@ -3,6 +3,7 @@
 
 function createLobby(view, ui, workshop) {
   const { line, W, btn, icon, esc, app, tool, corners, bonusInfo, name, levels, raceInfo, dialog } = ui;
+  const { bonusLine, symbols, note } = ui;
 
   const brand = `<div class="brand">
     <div class="crown">${line}<img src="assets/icons/crown.svg" alt="">${line}</div>
@@ -81,19 +82,18 @@ function createLobby(view, ui, workshop) {
             <div class="seat">
               ${btn('heraldry', Art.crest(s.color, s.emblem), i, 'shield-picker', false, 'Farbe und Wappen · Spieler ' + (i + 1))}
               <label class="name-field"><input aria-label="Name Spieler ${i + 1}" maxlength="18" data-seat="${i}" value="${name(s)}" placeholder="Spieler ${i + 1}" autocomplete="off">${icon('edit')}</label>
-              <label class="select-field"><select aria-label="Volk Spieler ${i + 1}" data-race="${i}" aria-describedby="race-${i}">
+              <label class="select-field"><select aria-label="Volk Spieler ${i + 1}" data-race="${i}" aria-describedby="mana-${i} race-${i}">
                 ${W.races.map((r, j) => `<option value="${j}" ${s.race === j ? 'selected' : ''}>${r.name}</option>`).join('')}
               </select>${icon('down')}</label>
               ${
                 i === 0
                   ? ''
-                  : `<label class="controller">Spielertyp
-                <select aria-label="Spielertyp Spieler ${i + 1}" data-computer="${i}">
-                  <option value="">Mensch</option>${levels(s.computer, 'Computer · ')}
-                </select>
-              </label>`
+                  : `<label class="select-field controller"><select aria-label="Spielertyp Spieler ${i + 1}" data-computer="${i}">
+                  <option value="">Mensch</option>${levels(s.computer, 'KI ')}
+                </select>${icon('down')}</label>`
               }
-              <small class="race-info" id="race-${i}" aria-live="polite">${raceInfo(W.races[s.race])}</small>
+              <div class="seat-mana" id="mana-${i}">${startMana(s)}</div>
+              <small class="race-info" id="race-${i}" aria-live="polite" ${s.computer ? 'hidden' : ''}>${symbols(W.races[s.race].bonus)}</small>
             </div>`,
             )
             .join('')}</div>
@@ -110,6 +110,21 @@ function createLobby(view, ui, workshop) {
         ${view.onlineMenu ? '' : `<div class="world-tools">${btn('shuffle', icon('shuffle') + 'Karte mischen', '', 'shuffle')}${btn('map', icon('edit') + 'Karte ändern', '', 'shuffle')}</div>`}
       </section>`;
     app.querySelector('.lobby').append(release);
+  }
+
+  // People see the starting mana, which also names their schools, and the bonus below it.
+  // For a computer all of that waits behind the book symbol.
+  const startMana = ({ race, computer }) =>
+    computer
+      ? note(W.races[race].name, raceInfo(W.races[race]))
+      : `<span class="race-start" title="Startmana und Zauberschulen">${bonusLine(W.races[race])}</span>`;
+  // Update in place, so the changed field keeps its focus.
+  function showRace(i) {
+    const seat = view.seats[i];
+    app.querySelector('#mana-' + i).innerHTML = startMana(seat);
+    const bonus = app.querySelector('#race-' + i);
+    bonus.innerHTML = symbols(W.races[seat.race].bonus);
+    bonus.hidden = !!seat.computer;
   }
 
   // Suggested lengths of a game. The field beside them still accepts any other goal.
@@ -205,5 +220,5 @@ function createLobby(view, ui, workshop) {
     );
   }
 
-  return { heraldry, bindHeraldry, setup, setGoal, readHeraldry };
+  return { heraldry, bindHeraldry, setup, setGoal, showRace, readHeraldry };
 }

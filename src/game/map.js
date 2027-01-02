@@ -385,6 +385,15 @@ const GameMap = (() => {
       .map(Number)
       .filter((i) => i !== p.pos || guarded(g.cells[i]));
   }
+  // Reach of a hero's next action. After this round's action it follows in the next round, when a thicket
+  // has just begun or ended.
+  function nextReach(g, p) {
+    const acted = p.done || !p.ap || actionUsed(p, 'move');
+    const { thicket } = p.effects;
+    if (!acted || !thicket) return reach(g, { ...p, used: [] });
+    const phase = thicket.phase === 'pending' ? 'active' : 'immune';
+    return reach(g, { ...p, used: [], effects: { ...p.effects, thicket: { ...thicket, phase } } });
+  }
   function sieges(g, p) {
     if (actionUsed(p, 'move')) return [];
     return g.homes.filter((k) => g.vertices[k].town.control !== p.id && g.vertices[k].cells.includes(p.pos));
@@ -428,6 +437,7 @@ const GameMap = (() => {
     encounter,
     guarded,
     reach,
+    nextReach,
     map,
     grid,
     hexes,

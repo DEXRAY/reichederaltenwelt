@@ -298,8 +298,8 @@ const Art = (() => {
     const fields = game && !g.setup && World.productiveFields(g, p);
     const moves = game && !g.setup ? World.reach(g, p) : [];
     const planning = mode === 'road' || mode === 'village';
-    // The reach of the rival given as draft, once their hero can act again.
-    const danger = mode === 'range' ? World.reach(g, { ...g.players[draft], used: [] }) : [];
+    // The reach of the rival given as draft, for their next hero action.
+    const danger = mode === 'range' ? World.nextReach(g, g.players[draft]) : [];
     const targets =
       mode === 'startSite'
         ? World.startSites(g)

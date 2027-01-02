@@ -23,7 +23,7 @@ Das [Zauberbuch](docs/REGELN.md#magie) erklärt Kosten, Varianten und Dauer. Gr�
 
 ### Mit Computerspielern spielen
 
-**Hotseat** · Wähle unter **Lokal** mindestens zwei Plätze aus. Platz 1 ist für dich reserviert. Ab Platz 2 kannst du unter **Spielertyp** für jeden Platz einen Menschen oder einen Computer mit eigener Spielstärke wählen. Name und Volk sind frei wählbar. Computer ziehen automatisch. Die nächste Übergabe zeigt alle ausgeführten Computerzüge zum Aufklappen.
+**Hotseat** · Wähle unter **Lokal** mindestens zwei Plätze aus. Platz 1 ist für dich reserviert. Ab Platz 2 kannst du unter dem Namen für jeden Platz einen Menschen oder einen Computer (KI) mit eigener Spielstärke wählen. Startmana und Boni eines Computervolks stehen hinter dem Buchsymbol. Volk und Name sind frei wählbar. Ohne eigenen Namen heißt ein Computer nach Spielstärke und Volk, etwa Lehrling Torek oder Königin Faye. Computer ziehen automatisch. Die nächste Übergabe zeigt alle ausgeführten Computerzüge zum Aufklappen.
 
 **Online** · Der Host wählt im Raum **+ Computer hinzufügen**, legt Volk und Spielstärke fest und bestätigt mit **Computer hinzufügen**. Über **Ändern** kann er den Platz bis zum Start bearbeiten oder entfernen. Computer sind sofort bereit. Auch ein Host allein kann gegen Computer spielen. Insgesamt stehen sechs Plätze für Menschen und Computer zur Verfügung.
 
@@ -62,15 +62,15 @@ Ein kleines **Buchsymbol** blendet die Regel zu einer Stelle ein, etwa zum Kampf
 
 ### Spielerübersicht und Botenbericht
 
-Am unteren Bildschirmrand bleibt die **Spielerübersicht** mit einer Zeile pro Reich sichtbar. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle oder den **Botenbericht** unabhängig ein und aus. Auf kleinen Bildschirmen sind beide anfangs eingeklappt, damit Karte und Aktionen Platz haben. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
+Am unteren Bildschirmrand zeigt die **Spielerübersicht** über die ganze Breite eine Zeile pro Reich, auch mit Truppen nach Art, Rohstoffen und aktiven Effekten. Auf breiten Bildschirmen kommen Siedlungsstufen und Mana hinzu. Die goldene Markierung zeigt im Hotseat das aktive Reich und online dein eigenes. Über **Spalten** wählst du, welche Werte du neben Reich und Ruhm sehen möchtest. Mit einem Klick auf die Überschrift klappst du die Tabelle ein und aus. Auf kleinen Bildschirmen ist sie anfangs eingeklappt, damit Karte und Aktionen Platz haben. Die Partie speichert diese Einstellungen für jeden Spieler getrennt.
 
-Der **Botenbericht** fasst zusammen, was dein Reich betrifft:
+In der Seitenleiste neben der Karte stehen unter deinem Helden Ertrag, Unterhalt und die vier dringendsten Meldungen, Nachteile zuerst. Der Knopf **Botenbericht** zählt neue Ereignisse. Ab einer Siegchance von 50 % für einen Angreifer trägt er das Zeichen **Gefahr**. Dahinter steht ausführlich, was dein Reich betrifft:
 
-- **Ertrag** zeigt die Zugänge der aktuellen Runde als Summe je Ressource, dazu entgangene Erträge. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin mit.
-- **Lage** zeigt, was gerade gilt: Gegner, die deinen Helden oder deine Hauptstadt mit Aussicht auf Erfolg erreichen, besetzte Hauptstädte, die Mehrheit der Hauptstädte, wirkende Zauber mit ihren Urhebern, die Moralstrafe und dein Heer. Unterhalt, fehlender Sold und fehlende Nahrung stehen in der Seitenleiste und unter **Details**. Vorteile sind grün, Nachteile rot. Ab einer Siegchance von 50 % für den Angreifer meldet die Überschrift **Gefahr**.
-- **Diese Runde** und **Letzte Runde** listen getrennt deine Angriffe und Zauber, Angriffe und Zauber gegen dich, Verluste durch Hunger und jede eroberte Hauptstadt. **Neu** markiert, was andere seit dem Ende deines letzten Zuges getan haben.
+- **Ertrag** zeigt die Zugänge der aktuellen Runde als Summe und nach Quellen, dazu entgangene Erträge. Bereits ausgegebene Rohstoffe und Mana zählen weiterhin mit.
+- **Lage** zeigt, was gerade gilt: Gegner, die deinen Helden oder deine Hauptstadt mit Aussicht auf Erfolg erreichen, besetzte Hauptstädte, die Mehrheit der Hauptstädte, wirkende Zauber mit ihren Urhebern, die Moralstrafe, fehlenden Sold oder fehlende Nahrung sowie Heer und Unterhalt. Vorteile sind grün, Nachteile rot.
+- **Diese Runde** und **Letzte Runde** listen getrennt deine Angriffe und Zauber, Angriffe und Zauber gegen dich, Verluste durch Hunger und jede eroberte Hauptstadt, jeweils mit Kampfwerten und Verlusten beider Seiten. **Neu** markiert, was andere seit dem Ende deines letzten Zuges getan haben.
 
-Über **Details** öffnest du die Ertragsquellen sowie Kampfwerte und Verluste beider Seiten. In Runde 1 siehst du dort Startvorrat, Volksmana und die Erträge des zweiten Startdorfs getrennt. Die **Chronik** ist das Protokoll aller Reiche. Sie enthält jede Runde in der Reihenfolge der Züge, das Neueste steht unten. **Chronik kopieren** legt sie mit Spielversion, Völkern und Ruhm als Text in die Zwischenablage, zum Beispiel für Fragen an eine KI.
+In Runde 1 siehst du beim Ertrag Startvorrat, Volksmana und die Erträge des zweiten Startdorfs getrennt. Die **Chronik** ist das Protokoll aller Reiche. Sie enthält jede Runde in der Reihenfolge der Züge, das Neueste steht unten. **Chronik kopieren** legt sie mit Spielversion, Völkern und Ruhm als Text in die Zwischenablage, zum Beispiel für Fragen an eine KI.
 
 Die vollständige **Spielerübersicht** öffnest du oben im Spiel, beim Zugwechsel und am Spielende. Im Mehrspielermodus stehen die Herrschaftspunkte neben dem Ruhm. Die Armeestärke entspricht der Kampfkraft im Heldenprofil. Dörfer, Städte und Metropolen zählen jeweils nur in ihrer aktuellen Stufe. Die Tabelle zeigt außerdem die höchste Magierturmstufe, alle Vorräte, Manafarben und aktiven Effekte. Auf kleinen Bildschirmen kannst du durch die Tabelle wischen.
 

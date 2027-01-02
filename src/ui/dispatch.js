@@ -2,12 +2,28 @@
 'use strict';
 
 function createDispatch(view, ui) {
-  const { W, amount, btn, name, icon, item, terms, upkeepAmounts, resourceName, modal, esc, muted, threats } =
-    ui;
+  const {
+    W,
+    amount,
+    btn,
+    name,
+    icon,
+    item,
+    terms,
+    upkeepAmounts,
+    starvingText,
+    resourceName,
+    modal,
+    esc,
+    muted,
+    threats,
+  } = ui;
   const units = (n) => n + (n === 1 ? ' Einheit' : ' Einheiten');
-  const line = (tone, symbol, text, extra = '') =>
-    `<li class="${tone}">${symbol}<span>${text}${extra}</span></li>`;
-  const list = (lines) => `<ul class="report-list">${lines.join('')}</ul>`;
+  const line = (tone, symbol, text, extra = '') => ({
+    tone,
+    html: `<li class="${tone}">${symbol}<span>${text}${extra}</span></li>`,
+  });
+  const list = (lines) => `<ul class="report-list">${lines.map(({ html }) => html).join('')}</ul>`;
   const gains = (items) =>
     Object.entries(items)
       .filter(([, n]) => n > 0)
@@ -40,7 +56,7 @@ function createDispatch(view, ui) {
   }
 
   // Everything that holds right now: capitals, dominion, spells and morale.
-  // The side panel next to the summary already shows the upkeep, so only the detailed report repeats it.
+  // The side panel already shows the troops and their upkeep, so only the detailed report repeats them.
   function conditions(p, detailed = false) {
     const until = (text) => (detailed ? text : text.replace(/ bis Rundenende/, '').replace(/\.$/, ''));
     const g = view.game;
@@ -108,17 +124,18 @@ function createDispatch(view, ui) {
         line(
           'bad',
           item('food'),
-          `Es ${missingFood === 1 ? 'fehlt' : 'fehlen'} ${missingFood} Nahrung · Am Rundenende droht Verlust von ${units(missingFood)}`,
+          `Es ${missingFood === 1 ? 'fehlt' : 'fehlen'} ${missingFood} Nahrung · Am Rundenende ${starvingText(p)}`,
         ),
       );
-    lines.push(
-      line(
-        '',
-        icon('shield'),
-        (detailed ? `${units(W.size(p))} · Unterhalt ${upkeepAmounts(p)}<br>` : '') + W.armyText(p.army, p),
-      ),
-    );
-    return list(lines);
+    if (detailed)
+      lines.push(
+        line(
+          '',
+          icon('shield'),
+          `${units(W.size(p))} · Unterhalt ${upkeepAmounts(p)}<br>${W.armyText(p.army, p)}`,
+        ),
+      );
+    return lines;
   }
 
   const townOwner = (entry) => view.game.vertices[entry.town].town.owner;
@@ -171,8 +188,7 @@ function createDispatch(view, ui) {
     const fresh = isNew(p, entry) ? ' <b class="new">Neu</b>' : '';
     let parts;
     if (entry.type === 'battle') parts = battleLine(p, entry, detailed);
-    else if (entry.type === 'hunger')
-      parts = ['bad', item('food'), `Hunger · ${units(entry.losses)} verloren`];
+    else if (entry.type === 'hunger') parts = ['bad', item('food'), `Hunger · ${entry.lost} verloren`];
     else {
       const title = W.spells[entry.key][entry.index][0];
       const mine = entry.from === p.id;
@@ -190,7 +206,7 @@ function createDispatch(view, ui) {
     const [tone, symbol, text, extra = ''] = parts;
     return line(tone, symbol, text, detailed ? fresh + extra : extra + fresh);
   }
-  function eventRounds(p, detailed = false) {
+  function eventRounds(p) {
     const all = events(p);
     const { round } = view.game;
     return [round, round - 1]
@@ -199,32 +215,39 @@ function createDispatch(view, ui) {
         const entries = all.filter((entry) => entry.round === r);
         const title = r === round ? 'Diese Runde' : 'Letzte Runde';
         return `<div class="${r === round ? 'now' : 'before'}"><strong>${title}</strong>
-        ${entries.length ? list(entries.map((entry) => eventLine(p, entry, detailed))) : muted('Keine Kämpfe oder Zauber.')}</div>`;
+        ${entries.length ? list(entries.map((entry) => eventLine(p, entry, true))) : muted('Keine Kämpfe oder Zauber.')}</div>`;
       })
       .join('');
   }
 
-  const title = (p) => {
-    const fresh = events(p).filter((entry) => isNew(p, entry)).length;
+  // The side panel has room for the most urgent lines. The button leads to everything else.
+  const shown = 4;
+  function card(p) {
+    const fresh = events(p).filter((entry) => isNew(p, entry));
+    const now = conditions(p);
+    const lines = [...now, ...fresh.map((entry) => eventLine(p, entry, false))];
+    lines.sort((a, b) => (b.tone === 'bad') - (a.tone === 'bad'));
     const alarm = threats(p).some((threat) => threat.alarm);
-    return `${icon('log')}Botenbericht<span class="round"> · Runde ${view.game.round}</span><span>${name(p)}</span>${alarm ? '<b class="new alarm">Gefahr</b>' : ''}${fresh ? `<b class="new">${fresh} neu</b>` : ''}`;
-  };
-  const summary = (p) => `${incomeTotal(p)}
-    <div class="conditions"><strong>Lage</strong>${conditions(p)}</div>
-    <div class="events">${eventRounds(p)}</div>`;
-  const actions = () => btn('dispatch', 'Details') + btn('history', 'Chronik');
+    return `<section class="dispatch">
+      ${btn('dispatch', `${icon('log')}<span>Botenbericht</span>${alarm ? '<b class="new alarm">Gefahr</b>' : ''}${fresh.length ? `<b class="new">${fresh.length} neu</b>` : ''}`)}
+      <div class="supply">${incomeTotal(p)}<p>Unterhalt ${upkeepAmounts(p)}</p></div>
+      ${lines.length ? list(lines.slice(0, shown)) : ''}
+      ${lines.length > shown ? muted(`Alle ${lines.length} Meldungen im Bericht`) : ''}
+    </section>`;
+  }
   function details() {
     const p = ui.player();
     modal(
       'Botenbericht · Runde ' + view.game.round,
       `<div class="report">${incomeTotal(p)}${incomeSources(p)}
-        <h3>Lage</h3>${conditions(p, true)}
-        <h3>Ereignisse</h3>${eventRounds(p, true)}
-        ${p.dominion ? muted(`Herrschaftspunkte ${p.dominion} · ${terms.Ruhm} ${W.scores(view.game)[p.id].total} · Ziel ${view.game.target}`) : ''}</div>`,
+        <h3>Lage</h3>${list(conditions(p, true))}
+        <h3>Ereignisse</h3>${eventRounds(p)}
+        ${p.dominion ? muted(`Herrschaftspunkte ${p.dominion} · ${terms.Ruhm} ${W.scores(view.game)[p.id].total} · Ziel ${view.game.target}`) : ''}
+        ${btn('history', icon('log') + 'Chronik')}</div>`,
       true,
     );
     view.refreshDialog = details;
   }
 
-  return { title, summary, actions, details };
+  return { card, details };
 }

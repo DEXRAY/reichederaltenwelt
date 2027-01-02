@@ -213,16 +213,47 @@ h2 {
 }
 .seats {
   display: grid;
-  gap: 0.7em;
+  gap: 0.55em;
 }
 .seat {
   display: grid;
   align-items: center;
   grid-template-columns: auto minmax(0, 1fr) max(42%, 8.15em);
-  gap: 0.28em 0.6em;
+  gap: 0.32em 0.6em;
+}
+/* Who plays stands below the name, the mana of a human realm below its selection. */
+.seat > button {
+  grid-row: span 2;
+}
+.seat-mana {
+  grid-column: 3;
+}
+.seat-mana > .race-start {
+  flex-wrap: nowrap;
+  margin: 0;
+  font-size: 0.88em;
+}
+.seat:not(:has(.controller)) .seat-mana {
+  grid-column: 2 / -1;
+}
+/* A computer shows only its difficulty and the book symbol there. */
+.seat:has(.rule-mark) .controller {
+  grid-area: 2 / 2 / auto / -1;
+  margin-right: 2.35rem;
+}
+.seat:has(.rule-mark) .seat-mana {
+  grid-row: 2;
+  justify-self: end;
+}
+.seat .rule-mark {
+  margin: 0;
+}
+/* Keep the larger target off the selection above. */
+.seat .rule-mark::after {
+  inset: -0.25rem;
 }
 .race-info {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
   font-size: 0.83em;
   font-weight: 450;
 }
@@ -245,7 +276,7 @@ h2 {
 }
 .seat + .seat {
   border-top: 1px solid #53657085;
-  padding-top: 0.64em;
+  padding-top: 0.55em;
 }
 .name-field,
 .select-field {
@@ -419,9 +450,6 @@ select {
   }
   .release {
     margin-top: 0.65em;
-  }
-  .race-info {
-    grid-column: 1 / -1;
   }
   .goal-info {
     margin-bottom: 0.8em;

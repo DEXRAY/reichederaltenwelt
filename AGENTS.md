@@ -27,7 +27,7 @@ Browser-Strategiespiel ohne Build-Schritt. `index.html` lädt die Skripte direkt
 | Ruhm, Rangboni, Sieg | `src/game/scoring.js` | `scoring`, `expansion` |
 | Computerspieler (`evaluation.js` bewertet Standorte und enthält die Stufen, `strategy.js` plant mit einer Prioritätentabelle für alle Stufen und Karten, `search.js` rechnet für Extrem voraus, `computer.js` wählt, `team.js` verteilt die Vorausschau im Browser auf Threads) | `src/ai/` | `computer` |
 | Onlinespiel (`room.js` Host-Regeln, `network.js` Verbindung) | `src/multiplayer/` | `room`, `online.py` |
-| Botenbericht: `dispatch` in `rules.js` speichert Ereignisse, `src/ui/dispatch.js` zeigt sie | `src/game/`, `src/ui/` | `dispatch`, `browser.py` |
+| Botenbericht: `dispatch` in `rules.js` speichert Ereignisse, `src/ui/dispatch.js` zeigt sie kurz neben der Karte (`card`) und ganz im Fenster (`details`) | `src/game/`, `src/ui/` | `dispatch`, `browser.py` |
 | Chronik: `log` in `rules.js` speichert alle Züge in Reihenfolge, `src/ui/chronicle.js` zeigt und kopiert sie | `src/game/`, `src/ui/` | `game`, `browser.py` |
 | Ansichten, Zustand in `view`, Partie in `view.game` | `src/ui/app.js`, gemeinsame Elemente in `components.js`, Layout in `styles/` | `browser.py` |
 | Regelhinweise hinter dem Buchsymbol (`rule` für feste Texte, `note` für eigene) | `src/ui/hints.js`, `styles/hints.css` | `browser.py` |

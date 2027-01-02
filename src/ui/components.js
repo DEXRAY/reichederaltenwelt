@@ -24,7 +24,7 @@ function createComponents(view) {
           `<option value="${key}" ${selected === key ? 'selected' : ''}>${prefix}${title}</option>`,
       )
       .join('');
-  const defaultName = (i, computer) => (computer ? 'Computer ' : 'Spieler ') + (i + 1);
+  const defaultName = (i, seat) => (seat.computer ? W.computerName(seat, i) : 'Spieler ' + (i + 1));
 
   const player = () => view.game.players[view.game.active];
   const btn = (act, body, key = '', cls = '', disabled = false, title = '') =>
@@ -177,8 +177,6 @@ function createComponents(view) {
         .map((e) => e.detail),
     ].filter(Boolean);
 
-  const effects = (p) => [...buffs(p), ...debuffs(p)].join(' · ');
-
   const used = (type) => W.actionUsed(player(), type);
 
   function upkeepAmounts(p) {
@@ -191,11 +189,17 @@ function createComponents(view) {
       ? `<p class="short">Fehlender Sold ${missingGold} von ${gold} Gold · Nächste Runde ${W.moraleText(penalty)}</p>`
       : '';
   }
+  const starvingText = (p) => {
+    const lost = W.starving(p);
+    return `${lost.reduce((a, b) => a + b) === 1 ? 'verhungert' : 'verhungern'} ${W.armyText(lost, p).replaceAll(' × ', '&nbsp;×&nbsp;')}`;
+  };
+  // Stock against demand, and exactly who pays for the difference.
   function foodWarning(p) {
-    const missing = W.shortage(p);
-    return missing
-      ? `<p class="danger" role="alert">Nahrungsdefizit von ${missing}. Am Rundenende droht der Verlust von ${missing} ${missing === 1 ? 'Einheit' : 'Einheiten'}.</p>`
-      : '';
+    if (!W.shortage(p)) return '';
+    const { food } = W.upkeepStatus(p);
+    return `<p class="hunger" role="alert" title="Am Rundenende ${food} Nahrung nötig, ${p.bag.food} vorhanden. Die schwächsten Einheiten verhungern zuerst.">
+      <span class="ration" aria-label="${p.bag.food} von ${food} Nahrung">${item('food')}${p.bag.food}<small>/${food}</small></span>
+      <span>Am Rundenende <b>${starvingText(p)}</b></span></p>`;
   }
 
   function activeMagic(p) {
@@ -301,7 +305,7 @@ function createComponents(view) {
     locate,
     slots,
     foodWarning,
-    effects,
+    starvingText,
     defaultName,
     blocked,
   };

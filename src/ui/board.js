@@ -6,14 +6,11 @@ function createBoard(view, ui, online, panels, heroPanel, camera) {
     tool,
     W,
     btn,
-    powerSplit,
     heroXp,
     terms,
     icon,
-    upkeepAmounts,
     foodWarning,
     payWarning,
-    effects,
     muted,
     player,
     item,
@@ -32,7 +29,7 @@ function createBoard(view, ui, online, panels, heroPanel, camera) {
     resourceName,
   } = ui;
   const { onlineBar, endPanel } = online;
-  const { stockButton, dashboard, revealCurrentRow, standings, ranking } = panels;
+  const { stockButton, dashboard, dispatchCard, revealCurrentRow, standings, ranking } = panels;
 
   const season = () => ['Frühling', 'Sommer', 'Herbst', 'Winter'][(view.game.round - 1) % 4];
 
@@ -41,17 +38,6 @@ function createBoard(view, ui, online, panels, heroPanel, camera) {
     '<small class="gold">Startvorrat</small>';
 
   const overviewButton = tool('overview', 'users', 'Spielerübersicht', true);
-  const actionNames = {
-    move: 'Held ziehen',
-    attack: 'Angreifen',
-    road: 'Straße',
-    village: 'Dorf',
-    upgrade: 'Ausbau',
-    building: 'Gebäude',
-    research: 'Forschen',
-    spell: 'Zaubern',
-    recruit: 'Rekrutieren',
-  };
 
   // Say on the button itself what an action still lacks. It stays clickable, as its dialog helps further.
   const noOption = {
@@ -71,25 +57,19 @@ function createBoard(view, ui, online, panels, heroPanel, camera) {
   }
   const mapControls = (hero) => `<div class="map-controls">
     ${hero ? tool('zoom-hero', 'target', 'Zu meinem Helden') : ''}${tool('zoom-in', 'plus', 'Karte vergrößern')}${tool('zoom-out', 'minus', 'Karte verkleinern')}${tool('zoom-all', 'full', 'Ganze Karte')}</div>`;
-  function status(p) {
-    const race = W.races[p.race];
-    const action = p.used
-      .map((type) => actionNames[type])
-      .filter(Boolean)
-      .join(' · ');
-    return `<div class="ap">Aktionen <span>${Array.from({ length: p.maxAp }, (_, i) => i + 1)
+  const actionPoints = (p) =>
+    `<div class="ap" title="Aktionspunkte"><span>${Array.from({ length: p.maxAp }, (_, i) => i + 1)
       .map((n) => `<i class="${p.ap >= n ? 'on' : ''}"></i>`)
-      .join('')}</span><b>${p.ap} / ${p.maxAp}</b></div>
-      ${action ? `<p class="used">Genutzt · ${action}</p>` : ''}
-      ${btn(
-        'profile',
-        `<span>${race.hero} · Stufe ${W.level(p)}<small>${W.size(p)} ${W.size(p) === 1 ? 'Einheit' : 'Einheiten'} · ${heroXp(p)}</small><small>${powerSplit(p)}</small></span>
+      .join('')}</span><b>${p.ap} / ${p.maxAp}</b></div>`;
+  function status(p) {
+    return `${btn(
+      'profile',
+      `<span>${W.races[p.race].hero} · Stufe ${W.level(p)} · ${heroXp(p)}<small>${W.armyText(p.army, p)}</small></span>
       <span class="stat" title="Kampfkraft">${terms.Kampfkraft}${W.strength(p)}</span><span class="stat" title="Bewegung">${icon('move')}${W.speed(p)}</span>`,
-        p.id,
-        'profile',
-      )}
-      <div class="supply">Unterhalt ${upkeepAmounts(p)}</div>
-      ${foodWarning(p)}${payWarning(p)}${effects(p) ? muted(effects(p)) : ''}`;
+      p.id,
+      'profile',
+    )}
+      ${foodWarning(p)}${payWarning(p)}${dispatchCard(p)}`;
   }
   function openingFields(key) {
     const tiles = view.game.vertices[key].cells.map((i) => view.game.cells[i]);
@@ -183,7 +163,8 @@ function createBoard(view, ui, online, panels, heroPanel, camera) {
           ${corners}
           <div class="side-body">
           <div class="identity">${crest(p.id)}
-            <div><h2>${name(p)}</h2><small>${race.name}</small></div>
+            <div><h2 title="${name(p)}">${name(p)}</h2><small>${race.name}</small></div>
+            ${actionPoints(p)}
             ${btn('scores', icon('crown') + scores[p.id].total + '/' + view.game.target, '', 'score', false, 'Ruhm und Rangliste')}
           </div>
           ${view.mode === 'move' ? '' : status(p)}

@@ -171,11 +171,8 @@ const GameArmy = (() => {
     }
     return lost;
   }
-  function casualties(p, n) {
-    const lost = lossesByType(p.army, n);
-    p.army = p.army.map((count, i) => count - lost[i]);
-    return sum(lost);
-  }
+  // Who starves at the end of the round if nothing changes, for the warning and the actual loss alike.
+  const starving = (p) => lossesByType(p.army, shortage(p));
 
   // A garrison nobody attacked this round calls one missing guard back, the weakest first.
   function reinforce(g) {
@@ -215,7 +212,7 @@ const GameArmy = (() => {
     moraleText,
     lossesByType,
     armyText,
-    casualties,
+    starving,
     reinforce,
     strongestFirst,
     weakestFirst,

@@ -80,6 +80,12 @@ function createDashboard(view, ui, save) {
       (p) => duelCell(p),
     ],
     ['army', 'Truppen', 'Heer', W.size],
+    ...['Miliz', 'Bogen', 'Ritter', 'Magier'].map((short, i) => [
+      'unit' + i,
+      W.units[i].name,
+      short,
+      (p) => p.army[i] || '–',
+    ]),
     ['upkeep', 'Unterhalt in Gold und Nahrung', 'Unterhalt', upkeepAmounts],
     ['roads', 'Straßen', 'Straßen', (p) => W.roadCount(view.game, p)],
     ['longest', 'Längste Straße', 'Längste', (p) => W.longestRoad(view.game, p)],
@@ -96,22 +102,15 @@ function createDashboard(view, ui, save) {
     ['buffs', 'Buffs', 'Buffs', (p) => buffs(p).join('<br>') || '–'],
     ['debuffs', 'Debuffs', 'Debuffs', (p) => debuffs(p).join('<br>') || '–'],
   ];
-  const defaultColumns = [
-    'dominion',
-    'level',
-    'power',
-    'duel',
-    'army',
-    'upkeep',
-    'roads',
-    'longest',
-    'towns',
-    'buildings',
-  ];
+  // The panel spans the whole window. Only wide screens have room for every tier and mana color as well.
+  const defaultColumns = () => {
+    const optional = innerWidth < 1800 ? ['tier', ...Object.keys(W.schools)] : [];
+    return columns.map(([id]) => id).filter((id) => !optional.some((key) => id.startsWith(key)));
+  };
   const availableColumns = () =>
     columns.filter(([id]) => !['dominion', 'duel'].includes(id) || view.game.players.length > 1);
   function realmTable(scores, compact = false) {
-    const chosen = player().view?.columns ?? defaultColumns;
+    const chosen = player().view?.columns ?? defaultColumns();
     const visible = availableColumns().filter(([id]) => !compact || id === 'score' || chosen.includes(id));
     const heads = visible
       .map(([, title, short]) => `<th scope="col" title="${title}" aria-label="${title}">${short}</th>`)
@@ -121,7 +120,13 @@ function createDashboard(view, ui, save) {
         const towns = W.towns(view.game, p).map((k) => view.game.vertices[k].town);
         const score = scores[p.id];
         const cells = visible
-          .map(([id, , , value]) => `<td class="col-${id}">${value(p, towns, score)}</td>`)
+          .map(([id, , , value]) => {
+            const text = value(p, towns, score);
+            if (!compact || !id.endsWith('buffs')) return `<td class="col-${id}">${text}</td>`;
+            // The panel keeps one line per realm and cuts long effects.
+            const effects = text.replaceAll('<br>', ' · ');
+            return `<td class="col-${id}" title="${effects}">${effects}</td>`;
+          })
           .join('');
         return `<tr class="${p === player() && !view.game.win ? 'current' : ''}"><th scope="row" title="${name(p)} · ${W.races[p.race].name}${computerLabel(p)}">${crest(p.id)}<span>${name(p)}</span>${compact ? '' : '<small>' + W.races[p.race].name + computerLabel(p) + '</small>'}</th>${cells}</tr>`;
       })
@@ -134,7 +139,7 @@ function createDashboard(view, ui, save) {
     view.refreshDialog = overview;
   }
   function configure(p) {
-    const selected = p.view?.columns ?? defaultColumns;
+    const selected = p.view?.columns ?? defaultColumns();
     modal(
       'Spalten für ' + name(p),
       muted('Reich und Ruhm bleiben in der Kurzansicht sichtbar.') +
@@ -152,18 +157,14 @@ function createDashboard(view, ui, save) {
     );
   }
 
-  // Small screens start with the map. Both panels open on demand there and remember it.
-  const folded = (p, key) => p.view?.[key] ?? innerWidth <= 850;
+  // Small screens start with the map. The comparison opens on demand there and remembers it.
+  const folded = (p) => p.view?.folded ?? innerWidth <= 850;
   function dashboard(p, scores) {
-    const panel = (key, title, body, extra = '') => {
-      const open = !folded(p, key);
-      return `<section class="dock-panel ${key}">
-       <div class="dock-head"><button type="button" data-do="fold" data-key="${key}" aria-expanded="${open}" aria-controls="${key}-body">${icon('down')}${title}</button>${extra}</div>
-       <div class="dock-body" id="${key}-body" tabindex="0" ${open ? '' : 'hidden'}>${body}</div>
-      </section>`;
-    };
-    return `<div class="dock">${panel('comparison', icon('users') + 'Spielerübersicht', realmTable(scores, true), btn('columns', 'Spalten') + btn('scores', icon('crown') + 'Wertung'))}
-      ${panel('dispatch', dispatch.title(p), dispatch.summary(p), dispatch.actions())}</div>`;
+    const open = !folded(p);
+    return `<section class="dock">
+      <div class="dock-head"><button type="button" data-do="fold" aria-expanded="${open}" aria-controls="comparison-body">${icon('down')}${icon('users')}Spielerübersicht</button>${btn('columns', 'Spalten')}${btn('scores', icon('crown') + 'Wertung')}</div>
+      <div class="dock-body" id="comparison-body" tabindex="0" ${open ? '' : 'hidden'}>${realmTable(scores, true)}</div>
+    </section>`;
   }
   function updateView(p, changes) {
     p.view = { ...p.view, ...changes };
@@ -211,6 +212,7 @@ function createDashboard(view, ui, save) {
     configure,
     defaultColumns,
     overview,
+    dispatchCard: dispatch.card,
     dispatchDetails: dispatch.details,
   };
 }

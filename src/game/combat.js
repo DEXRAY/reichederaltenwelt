@@ -21,7 +21,7 @@ const GameCombat = (() => {
   } = typeof module === 'undefined' ? GameArmy : require('./army.js');
   const { sum, tier, die, signed, check, goods, terrain, resources, dispatch } =
     typeof module === 'undefined' ? GameRules : require('./rules.js');
-  const { monsterBonus, retreat, control, encounter, guarded, reach, remapped } =
+  const { monsterBonus, retreat, control, encounter, guarded, reach, nextReach, remapped } =
     typeof module === 'undefined' ? GameMap : require('./map.js');
   const { buildingCounts, tavernBonus } =
     typeof module === 'undefined' ? GameBuildings : require('./buildings.js');
@@ -432,7 +432,7 @@ const GameCombat = (() => {
     const edge = attack - defense;
     return { attack, defense, rating: edge > 0.25 ? 'strong' : edge < -0.25 ? 'weak' : 'even' };
   }
-  // What each rival can do with a fresh hero action. The values are their chances of winning, 0 if out of reach.
+  // What each rival can do with their next hero action. The values are their chances of winning, 0 if out of reach.
   // A march only brings them to the capital, the siege itself follows one round later.
   function threats(g, p) {
     const { town, cells } = g.vertices[p.home];
@@ -440,7 +440,7 @@ const GameCombat = (() => {
     return g.players
       .filter((o) => o !== p)
       .map((o) => {
-        const range = reach(g, { ...o, used: [] });
+        const range = nextReach(g, o);
         const siege = town.control === p.id ? forecast(g, o, p, p.home).chance : 0;
         const present = cells.includes(o.pos);
         return {

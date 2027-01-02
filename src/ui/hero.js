@@ -40,7 +40,7 @@ function createHeroPanel(view, ui) {
     const p = player();
     return `<div class="hero-panel">
       <div class="hero-heading"><strong>${W.races[p.race].hero} · Stufe ${W.level(p)}</strong>${btn('cancel', 'Zurück')}</div>
-      <p class="stat">${terms.Kampfkraft} ${W.strength(p)} · ${icon('move')} ${W.speed(p)} · ${p.ap} AP</p>
+      <p class="stat">${terms.Kampfkraft} ${W.strength(p)} · ${icon('move')} ${W.speed(p)}</p>
       <p>${powerSplit(p)}</p>
       <p>${W.armyText(p.army, p)}</p>
       ${view.game.round === 1 ? muted('Wähle ein helles Feld oder ein Angriffsziel.') : ''}

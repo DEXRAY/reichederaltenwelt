@@ -64,12 +64,14 @@ def begin(page, keys):
 def market(frame):
     race = frame.locator('[data-race="0"]')
     race.select_option(label="Schattenelfen")
-    assert "+2" in frame.locator("#race-0").inner_text()
-    assert frame.locator('#race-0 [title="Schattenmana"]').count() == 1
+    assert "+2" in frame.locator("#mana-0").inner_text()
+    assert frame.locator('#mana-0 [title="Schattenmana"]').count() == 1
     assert "Schattenzauber" in frame.locator("#race-0").inner_text()
     race.select_option(label="Menschen")
-    for label in ["Kampfkraft","Licht","Natur","Arkan","Ruhm","Stadt","Metropole"]:
+    for label in ["Kampfkraft","Ruhm","Stadt","Metropole"]:
         assert frame.locator(f'#race-0 [title="{label}"]').count()
+    for label in ["Lichtmana","Naturmana","Arkanmana"]:
+        assert frame.locator(f'#mana-0 [title="{label}"]').count()
     click(frame,"heraldry")
     frame.locator('[data-choice=color][value="1"]').click()
     frame.locator('[data-choice=emblem][value="5"]').click()
@@ -177,6 +179,16 @@ def rule_hints(page):
         expect(opened).to_have_count(1)
         page.keyboard.press("Enter")
         expect(opened).to_have_count(0)
+        page.locator("dialog [data-do=close]").first.click()
+        click(page, "move")
+        page.locator(".hero-panel .rule-mark").first.click()
+        expect(opened).to_have_count(1)
+        page.keyboard.press("Escape")
+        expect(opened).to_have_count(0)
+        assert page.locator(".hero-panel").is_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator(".hero-panel")).to_have_count(0)
+        click(page, "spell")
         # A missing tower is named once per spell, not again below every button.
         rows = page.locator("dialog .spell-list .row")
         for i in range(rows.count()):
@@ -199,15 +211,15 @@ def rival_odds(page):
     # The same rating appears on the map, in the table and in the report.
     assert page.locator('.map use[href="#rating-weak"]').count() == 1
     assert "5 / 95\xa0%" in page.locator("#comparison-body .col-duel .duel-cell").inner_text()
-    lines = [text.replace("\xa0", " ") for text in page.locator("#dispatch-body .conditions .bad").all_inner_texts()]
+    lines = [text.replace("\xa0", " ") for text in page.locator(".dispatch .bad").all_inner_texts()]
     assert any("Boran <I> erreicht deinen Helden · Siegchance 95 %" in text for text in lines), lines
     assert any("kann deine Hauptstadt belagern" in text for text in lines), lines
-    assert "Gefahr" in page.locator("[data-do=fold][data-key=dispatch]").inner_text()
+    assert "Gefahr" in page.locator(".dispatch > button").inner_text()
     # Far away the tile leads with the hero, and the reach can be drawn on the map.
     far = max(g["cells"], key=lambda c: abs(c["x"] - g["cells"][home[0]]["x"]) + abs(c["y"] - g["cells"][home[0]]["y"]))
     rival["pos"] = far["id"]
     load_state(page, g)
-    assert "Gefahr" not in page.locator("[data-do=fold][data-key=dispatch]").inner_text()
+    assert "Gefahr" not in page.locator(".dispatch > button").inner_text()
     page.locator(f'.map [data-do=cell][data-key="{far["id"]}"]').click()
     dialog = page.locator("dialog")
     assert dialog.locator("h2").inner_text().lower() == "held von boran <i>"
@@ -239,18 +251,20 @@ def map_camera(page):
     whole = board.bounding_box()
     # A plain drag over the whole map moves nothing, the wheel zooms to the pointer.
     under = "([x, y]) => document.elementFromPoint(x, y).closest('[data-do]')?.dataset.key"
-    tile = page.evaluate(under, [x + 90, y])
-    page.mouse.move(x + 90, y)
+    # The middle of a tile, two of eleven columns to the right of the center.
+    aim = x + whole["width"] * 2 / 11
+    tile = page.evaluate(under, [aim, y])
+    page.mouse.move(aim, y)
     for _ in range(3):
         page.mouse.wheel(0, -300)
     page.wait_for_timeout(50)
     page.wait_for_function(settled)
     enlarged = board.bounding_box()
     assert enlarged["width"] > whole["width"] * 2.5
-    assert page.evaluate(under, [x + 90, y]) == tile
+    assert page.evaluate(under, [aim, y]) == tile
     # Dragging moves the map without opening the tile below, a click still does.
     page.mouse.down()
-    page.mouse.move(x + 40, y - 30, steps=4)
+    page.mouse.move(aim - 50, y - 30, steps=4)
     page.wait_for_timeout(80)
     page.mouse.up()
     page.wait_for_function(settled)
@@ -296,11 +310,13 @@ def touch_map(browser, html, game):
     load_state(page, game)
     atlas, board, field = page.locator(".atlas"), page.locator(".map"), page.locator(".field")
     # The map comes first, the panels below wait folded, and every button is big enough for a finger.
-    assert page.locator("#comparison-body").is_hidden() and page.locator("#dispatch-body").is_hidden()
+    assert page.locator("#comparison-body").is_hidden()
+    above = page.locator(".dispatch > button").bounding_box()
+    assert above["y"] < page.locator(".main-actions").bounding_box()["y"] < page.locator(".dispatch .supply").bounding_box()["y"]
     whole, side = board.bounding_box(), page.locator(".side").bounding_box()
     assert whole["y"] + whole["height"] <= side["y"] + 1
     expect(page.locator(".main-actions [data-do=research]")).to_be_in_viewport(ratio=1)
-    for button in page.locator(".actions button, .dock-head button:visible, .map-controls button:visible, nav button:visible").all():
+    for button in page.locator(".actions button, .dispatch > button, .dock-head button:visible, .map-controls button:visible, nav button:visible").all():
         box = button.bounding_box()
         assert min(box["width"], box["height"]) >= 41.9, (button.get_attribute("data-do"), box)
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
@@ -375,7 +391,7 @@ def field_blockade(page):
         click(page, "pass")
         command(page, "pass")
         click(page, "ready")
-    assert "3 Nahrung entgangen" in page.locator("#dispatch-body .receipts").inner_text()
+    assert "3 Nahrung entgangen" in page.locator(".dispatch .receipts").inner_text()
     click(page, "dispatch")
     log = page.locator("dialog .sources").inner_text()
     assert "Bauernhof" in log and "3 Nahrung entgangen" in log
@@ -460,8 +476,10 @@ def turns(page):
     assert page.locator("#modal-heading").inner_text() == "Nahrung knapp"
     assert state(page) == after
     click(page, "confirm")
-    assert "1 Einheit" in page.locator(".side .danger").inner_text()
-    assert "4 Einheiten" in page.locator(".profile").inner_text()
+    warning = page.locator(".side .hunger")
+    assert "verhungert 1\xa0×\xa0Miliz" in warning.inner_text()
+    assert warning.locator(".ration").get_attribute("aria-label") == "0 von 1 Nahrung"
+    assert "4 × Miliz" in page.locator(".profile").inner_text()
     click(page, "pass")
     command(page, "pass")
     click(page, "confirm")
@@ -1086,15 +1104,15 @@ def solo(page):
     load_state(page,g)
     # The side panel warns about unpaid troops, the report does not repeat it.
     assert "Nächste Runde Moral −25 %" in page.locator(".side").inner_text()
-    assert "Moral" not in page.locator("#dispatch-body").inner_text()
+    assert "Moral" not in page.locator(".dispatch").inner_text()
     click(page, "pass")
     command(page, "pass")
     page.reload()
     click(page, "resume")
     assert "2 / 3" in page.locator(".ranking").inner_text()
     click(page, "ready")
-    assert "Ernte" not in page.locator("#dispatch-body").inner_text()
-    assert "Moral −25 % für alle Truppen" in page.locator("#dispatch-body").inner_text()
+    assert "Ernte" not in page.locator(".dispatch").inner_text()
+    assert "Moral −25 % für alle Truppen" in page.locator(".dispatch").inner_text()
     assert state(page)["players"][0]["moralePenalty"] == 0.25
     click(page, "scores")
     assert "Sieg ab 3 Ruhm" in page.locator("dialog").inner_text()
@@ -1407,28 +1425,34 @@ def dispatches(page):
         dict(battle, id=4, round=7, to=0, town=me["home"], won=True, **{"from": 1}),
         dict(type="spell", id=5, round=7, to=2, key="dark", index=2, result="1 Gold stehlen", **{"from": 1}),
         dict(type="spell", id=6, round=7, to=0, key="white", index=1, result="2 Schutzpunkte", **{"from": 0}),
-        dict(type="hunger", id=7, round=6, to=0, losses=1),
+        dict(type="hunger", id=7, round=6, to=0, lost="1 × Miliz"),
     ]
     g["dispatchCount"] = 7
     load_state(page, g)
-    body = page.locator("#dispatch-body")
-    conditions = body.locator(".conditions").inner_text()
+    # The side panel shows the four most urgent lines and leaves the rest to the report.
+    card = page.locator(".dispatch")
+    assert card.locator("li").count() == 4 and card.locator("li.good").count() == 0
+    assert "Deine Hauptstadt ist besetzt von Boran" in card.locator("li").first.inner_text()
+    assert "Meldungen im Bericht" in card.inner_text()
+    assert "2 neu" in card.locator("button").inner_text()
+    assert page.locator(".side-body").evaluate("e => e.scrollWidth <= e.clientWidth")
+    click(page, "dispatch")
+    body = page.locator("dialog .report")
+    conditions = body.locator(".report-list").first.inner_text()
     assert "10/14 EP" in page.locator(".profile").inner_text()
     assert "Deine Hauptstadt ist besetzt von Boran" in conditions
     assert "Du hältst die Hauptstadt von Cira <I>" in conditions
-    assert "Wandelwald · von Cira <I>" in body.locator(".conditions .bad", has_text="Wandelwald").inner_text()
-    assert body.locator(".conditions .good", has_text="Gnadenlicht").count() == 1
+    assert "Wandelwald · von Cira <I>" in body.locator(".bad", has_text="Wandelwald").first.inner_text()
+    assert body.locator(".report-list").first.locator(".good", has_text="Gnadenlicht").count() == 1
     assert "Moral −25 %" in conditions
     now, before = body.locator(".now").inner_text(), body.locator(".before").inner_text()
-    assert "Boran erobert deine Hauptstadt · 1 Einheit verloren" in now
-    assert "Du eroberst die Hauptstadt von Cira <I> · 2 Einheiten verloren" in now
+    assert "Boran erobert deine Hauptstadt" in now
+    assert "Du eroberst die Hauptstadt von Cira <I>" in now
     assert "Du wirkst Gnadenlicht" in now and "Grabzehnt" not in now
     assert "Cira <I> greift dich an · abgewehrt" in before
     assert "Wandelwald von Cira <I> · Gestrüpp" in before
-    assert "Hunger · 1 Einheit verloren" in before
-    assert "2 neu" in page.locator("[data-do=fold][data-key=dispatch]").inner_text()
+    assert "Hunger · 1 × Miliz verloren" in before
     assert body.locator(".new").count() == 2
-    click(page, "dispatch")
     report = page.locator("dialog .report").inner_text()
     assert "90 gegen 120 · Deine Verluste 1 × Ritter · Verluste Gegenseite 2 × Miliz · +1 EP" in report
     assert "120 gegen 90 · Deine Verluste 2 × Miliz · Verluste Gegenseite 1 × Ritter · +4 EP" in report
@@ -1489,19 +1513,20 @@ def dashboard(page):
     dispatches(page)
     chronicle(page)
     table = page.locator("#comparison-body")
-    log = page.locator("#dispatch-body")
-    comparison = page.locator("[data-do=fold][data-key=comparison]")
-    report = page.locator("[data-do=fold][data-key=dispatch]")
+    log = page.locator(".dispatch")
+    comparison = page.locator("[data-do=fold]")
     assert table.locator("tbody tr").count() == 6
-    # The side panel shows the upkeep, the report only the troops.
-    assert "2 × Miliz" in log.locator(".conditions").inner_text()
-    assert log.locator(".conditions .amount").count() == 0
+    # The comparison spans the window and shows its details without scrolling.
+    assert page.locator(".dock").bounding_box()["width"] == page.evaluate("innerWidth")
+    assert table.evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert table.locator("tr.current .col-unit0").inner_text() == "2"
+    assert "2 × Miliz" in page.locator(".profile").inner_text()
     assert page.locator('.supply .amount[title="Gold"]').inner_text() == "1"
     assert page.locator('.supply .amount[title="Nahrung"]').inner_text() == "0"
     click(page, "columns")
-    page.locator('.column-options input[value=wood]').check()
+    page.locator('.column-options input[value=green]').check()
     click(page, "apply-columns")
-    assert table.locator("tr.current .col-wood").inner_text() == str(first["bag"]["wood"])
+    assert table.locator("tr.current .col-green").inner_text() == str(first["bag"]["green"])
     assert "Ernte" not in log.inner_text()
     assert "Wald · Wurf 5" not in log.inner_text()
     click(page, "dispatch")
@@ -1510,18 +1535,16 @@ def dashboard(page):
     gained = sum(r["items"].get("wood", 0) for r in state(page)["players"][0]["gains"])
     assert log.locator('.receipts > .amount[title="Holz"]').inner_text() == f"+{gained}"
     comparison.click()
-    assert table.is_hidden() and log.is_visible()
-    report.click()
-    assert log.is_hidden() and state(page)["players"][0]["ap"] == 2
+    assert table.is_hidden() and log.is_visible() and state(page)["players"][0]["ap"] == 2
+    expect(comparison).to_be_focused()
     page.reload()
     click(page, "resume")
-    assert table.is_hidden() and log.is_hidden()
+    assert table.is_hidden()
     click(page, "pass")
     command(page, "pass")
     click(page, "ready")
-    assert log.is_visible() and table.is_visible() and not table.locator(".col-wood").count()
+    assert log.is_visible() and table.is_visible() and not table.locator(".col-green").count()
     assert "Wandelwald · von Alva <I>" in log.inner_text()
-    assert "Ernte" not in log.inner_text()
     page.set_viewport_size({"width": 360, "height": 640})
     for _ in range(4):
         click(page, "pass")
@@ -1536,9 +1559,8 @@ def dashboard(page):
     click(page, "pass")
     command(page, "pass")
     click(page, "ready")
-    assert table.is_hidden() and log.is_hidden()
+    assert table.is_hidden() and log.locator("button").is_visible()
     comparison.click()
-    report.click()
     assert table.locator("tr.current .col-wood").count() == 1
     assert "Ernte" not in log.inner_text()
 
@@ -1568,9 +1590,34 @@ def computer_players(page):
     assert page.locator('[data-computer]').count() == 3
     for i, level in enumerate(["easy", "medium", "hard"], 1):
         page.select_option(f'[data-computer="{i}"]', level)
+    # Suggested names follow the difficulty and the realm.
+    assert page.input_value('[data-seat="3"]') == "Berserker Zarg"
     page.select_option('[data-race="3"]', "4")
+    assert page.input_value('[data-seat="3"]') == "Hexe Syra"
+    # A computer takes two lines. Its realm bonus waits behind the book symbol, people read theirs.
+    bonus = page.locator("#race-3")
+    assert bonus.is_hidden() and page.locator("#race-0").is_visible()
+    # Scrolling closes an open rule, so let it finish before the click.
+    page.locator("#mana-3 .rule-mark").scroll_into_view_if_needed()
+    page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+    page.locator("#mana-3 .rule-mark").click()
+    realm = page.locator("#mana-3 .rule-text")
+    assert "Schattenzauber" in realm.inner_text() and "+2" in realm.inner_text()
+    assert realm.evaluate("e => getComputedStyle(e).display") == "block"
+    page.keyboard.press("Escape")
+    page.select_option('[data-computer="3"]', "")
+    assert bonus.is_visible() and not page.locator("#mana-3 .rule-mark").count()
+    assert "+2" in page.locator("#mana-3").inner_text()
+    page.select_option('[data-computer="3"]', "hard")
+    for size in ({"width": 360, "height": 640}, {"width": 1280, "height": 720}):
+        page.set_viewport_size(size)
+        assert page.locator(".seat").last.bounding_box()["height"] < 100
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        ends = [page.locator(s).bounding_box() for s in ("#mana-3 .rule-mark", '[data-race="3"]')]
+        assert ends[0]["x"] + ends[0]["width"] <= ends[1]["x"] + ends[1]["width"] + 1
     page.fill('[data-seat="2"]', "Erika")
     page.select_option('[data-computer="2"]', "")
+    page.select_option('[data-race="2"]', "0")
     assert page.input_value('[data-seat="2"]') == "Erika"
     page.select_option('[data-computer="2"]', "medium")
     page.locator('[data-do=count][data-key="1"]').click()
@@ -1609,7 +1656,7 @@ def computer_players(page):
         assert "KI " + level in page.locator("dialog").inner_text()
     click(page, "close")
     click(page, "history")
-    assert "Computer 4" in page.locator("dialog").inner_text()
+    assert "Hexe Syra" in page.locator("dialog").inner_text()
     click(page, "close")
 
 
@@ -1621,7 +1668,7 @@ def thinking_computer(page):
     begin(page, [None,None])
     click(page, "pass")
     command(page, "pass")
-    expect(page.locator("#thinking")).to_have_text("Computer 2 überlegt …")
+    expect(page.locator("#thinking")).to_have_text("Königin Faye überlegt …")
     assert page.evaluate("document.querySelector('#app').inert")
     assert page.workers
     saved = state(page)
@@ -1633,7 +1680,7 @@ def thinking_computer(page):
     assert not page.evaluate("document.querySelector('#app').inert")
     assert state(page)["round"] == 2
     page.locator(".computer-reports summary").click()
-    assert "Computer 2" in page.locator(".computer-reports").inner_text()
+    assert "Königin Faye" in page.locator(".computer-reports").inner_text()
 
 
 def incompatible_saves(page):
