@@ -77,9 +77,9 @@ const GameScoring = (() => {
       case 0:
         return Math.min(3, towns(g, p).filter((k) => g.vertices[k].town.level >= 2).length);
       case 1: {
-        // One point each for 5, 7 and 9 forests and mana springs.
+        // One point each for 3, 5 and 7 forests and mana springs.
         const fields = [...productiveFields(g, p).keys()].filter((id) => groves.includes(g.cells[id].type));
-        return Math.min(3, Math.max(0, Math.floor((fields.length - 3) / 2)));
+        return Math.min(3, Math.max(0, Math.floor((fields.length - 1) / 2)));
       }
       case 2:
         return Object.values(p.tech).filter((n) => n === 3).length;

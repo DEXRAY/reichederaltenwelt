@@ -88,11 +88,8 @@ const GameEconomy = (() => {
     g.events = [];
     for (const p of g.players) {
       Object.assign(p, turnDefaults());
-      if (g.round % 2 === 0) {
-        const types = fieldTypes(g, p);
-        if (p.race === 2 && types.has('ore')) credit(p, 'Zwerge · Gebirge', 'ore');
-        if (p.race === 3 && types.has('food')) credit(p, 'Orks · Kornfeld', 'food');
-      }
+      if (g.round % 2 === 0 && p.race === 2 && fieldTypes(g, p).has('ore'))
+        credit(p, 'Zwerge · Gebirge', 'ore');
       const counts = buildingCounts(g, p);
       buildingIncome(g, p, g.round, (label, key) => credit(p, label, key));
       if (g.round % 2 === 0 && counts.barracks && size(p) < 5) p.army[0]++;

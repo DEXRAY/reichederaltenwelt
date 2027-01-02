@@ -180,7 +180,7 @@ test('each tower produces just the affinity mana, independently of other colors 
   }
 });
 
-test('dwarves and orcs receive a good of their field in even rounds', () => {
+test('only dwarves receive a good of their field, in even rounds', () => {
   const g = game(5);
   for (const c of g.cells) if (c.roll) c.roll = 12;
   const bonus = () =>
@@ -192,10 +192,9 @@ test('dwarves and orcs receive a good of their field in even rounds', () => {
     g.cells[id].type = type;
   };
   fields(2, 'ore');
-  fields(3, 'food');
   for (const _ of g.players) pass(g);
   assert.equal(g.round, 2);
-  assert.deepEqual(bonus(), [[], [], [{ ore: 1 }], [{ food: 1 }], []]);
+  assert.deepEqual(bonus(), [[], [], [{ ore: 1 }], [], []]);
   for (const _ of g.players) pass(g);
   assert.deepEqual(bonus(), [[], [], [], [], []]);
 });

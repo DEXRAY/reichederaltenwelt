@@ -174,7 +174,7 @@ test('each people earns extra points for its own path', () => {
     Object.assign(g.cells[i], { roll: 6, type: j % 3 ? 'wood' : 'mana' });
     return W.racialGlory(g, elf);
   });
-  assert.deepEqual(glory, [0, 0, 0, 0, 1, 1, 2, 2, 3]);
+  assert.deepEqual(glory, [0, 0, 1, 1, 2, 2, 3, 3, 3]);
   dwarf.tech = { war: 3, economy: 3, magic: 3 };
   // The first, second and fourth victory count, over ruins of any rank or realms. The dragon is no ruin.
   orc.honors = { Drachenhort: 5 };

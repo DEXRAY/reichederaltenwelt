@@ -42,7 +42,7 @@ Alle starten mit je 1 Holz, Stein, Nahrung, Erz und Gold sowie 2 Mana der Volksf
 | Menschen | 2 Licht, 1 Natur, 1 Arkan | +10 Kampfkraft |
 | Elfen | 2 Natur, 1 Feuer, 1 Licht | +1 Bewegung |
 | Zwerge | 2 Arkan, 1 Licht, 1 Schatten | +10 Kampfkraft, Gebirge kosten 1 Schritt, in geraden Runden +1 Erz mit Gebirge |
-| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung, in geraden Runden +1 Nahrung mit Kornfeld, je besiegter Ruine 2 Waren des Feldes, in das sie sich verwandelt |
+| Orks | 2 Feuer, 1 Schatten, 1 Natur | +10 Kampfkraft und 1 zusätzliche Miliz je Rekrutierung, je besiegter Ruine 2 Waren des Feldes, in das sie sich verwandelt |
 | Schattenelfen | 2 Schatten, 1 Arkan, 1 Feuer | Die Hauptstadt startet mit einem Magierturm. Schattenzauber kosten 1 Mana weniger, mindestens 1. Magierturm II schon im Dorf, III schon in der Stadt |
 
 ### Ruhm der Völker
@@ -52,7 +52,7 @@ Jedes Volk kann auf seinem eigenen Weg bis zu 6 zusätzliche Ruhmpunkte verdiene
 | Volk | Spielweise | Zauber |
 | --- | --- | --- |
 | Menschen | Erste, zweite und dritte Stadt oder Metropole | Königsfrieden, bis zu 3 Ruhm durch zweimaliges Wirken |
-| Elfen | 5, 7 und 9 erschlossene Wälder und Manaquellen. Jedes Feld an einer eigenen Siedlung zählt einmal | Erster Erntemond, erste und zweite Wilde Jagd |
+| Elfen | 3, 5 und 7 erschlossene Wälder und Manaquellen. Jedes Feld an einer eigenen Siedlung zählt einmal | Erster Erntemond, erste und zweite Wilde Jagd |
 | Zwerge | Jeder abgeschlossene Forschungszweig | Erste Spiegelschmiede, erste und zweite Zeitfalte |
 | Orks | Erster, zweiter und vierter Sieg. Es zählen besiegte Ruinen und gewonnene Angriffe auf andere Reiche, der Drache nicht | Je der erste Sieg mit Brandpfeilen, Flammensprung und Drachenbanner |
 | Schattenelfen | Erster Magierturm III | Erster Knochenruf, Grabzehnt und Seelenraub, erster und zweiter Pakt der Nacht |

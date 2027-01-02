@@ -51,7 +51,7 @@ const GameRules = (() => {
       mana: 'green',
       power: 0,
       bonus:
-        '+1 Bewegung. +1 Ruhm bei 5, 7 und 9 erschlossenen Wäldern und Manaquellen, für den ersten Erntemond und die ersten 2 Wilden Jagden.',
+        '+1 Bewegung. +1 Ruhm bei 3, 5 und 7 erschlossenen Wäldern und Manaquellen, für den ersten Erntemond und die ersten 2 Wilden Jagden.',
     },
     {
       name: 'Zwerge',
@@ -75,7 +75,7 @@ const GameRules = (() => {
       mana: 'red',
       power: 10,
       bonus:
-        '+10 Kampfkraft und +1 Miliz je Rekrutierung. Mit Kornfeld +1 Nahrung in geraden Runden. Jede besiegte Ruine bringt 2 Waren ihres neuen Feldes. +1 Ruhm für den 1., 2. und 4. Sieg über eine Ruine oder ein Reich sowie für den ersten Sieg mit Brandpfeilen, Flammensprung und Drachenbanner.',
+        '+10 Kampfkraft und +1 Miliz je Rekrutierung. Jede besiegte Ruine bringt 2 Waren ihres neuen Feldes. +1 Ruhm für den 1., 2. und 4. Sieg über eine Ruine oder ein Reich sowie für den ersten Sieg mit Brandpfeilen, Flammensprung und Drachenbanner.',
     },
     {
       name: 'Schattenelfen',
