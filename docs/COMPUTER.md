@@ -33,16 +33,16 @@ Niedrigere Stufen übersehen jede Möglichkeit mit einer festen Wahrscheinlichke
 
 Die Prioritäten stammen aus Zehntausenden Partien zwischen Computern auf allen Kartentypen. Jeder Platz spielte mit leicht veränderten Zahlen, und was häufiger gewann, zählt seitdem mehr. Das Verfahren steht unter [Werte der Computer lernen](AUSWERTUNG.md#werte-der-computer-lernen). Wichtig sind danach vor allem neue Dörfer, Ruinen, Städte, Forschung und Tavernen. Heere, Blockaden und Feldzüge auf fremde Hauptstädte bringen den Computern wenig.
 
-So oft gewinnt ein Platz gegen lauter Gegner einer anderen Stufe, 1 wäre gleich stark. Gemessen auf allen acht Beispielkarten mit 2, 3, 4 und 6 Spielern bis 24 und 48 Ruhm, je 320 Partien. Ausnahmen: Mittel gegen Leicht auf zwei Karten mit 480 Partien, Extrem auf fünf Karten mit 2 und 4 Spielern, 120 Partien und `--quick`.
+So oft gewinnt ein Platz gegen lauter Gegner einer anderen Stufe, 1 wäre gleich stark. Gemessen auf allen acht Beispielkarten mit 2, 3, 4 und 6 Spielern bis 24 und 48 Ruhm, je 320 Partien. Ausnahme: Extrem auf fünf Karten mit 2 und 4 Spielern bis 24 Ruhm, 120 Partien und `--quick`.
 
 | Vergleich | Anteil | ± |
 | --- | --- | --- |
-| Mittel gegen Leicht | 2,09 | 0,19 |
-| Schwer gegen Mittel | 2,27 | 0,22 |
-| Sehr schwer gegen Schwer | 2,01 | 0,22 |
-| Extrem gegen Sehr schwer | 1,42 | 0,25 |
+| Mittel gegen Leicht | 2,08 | 0,22 |
+| Schwer gegen Mittel | 2,38 | 0,22 |
+| Sehr schwer gegen Schwer | 1,88 | 0,22 |
+| Extrem gegen Sehr schwer | 1,72 | 0,28 |
 
-Mit der früheren Logik gewann Mittel seltener als Leicht (0,74). Gegen dieselbe Stufe von damals gewinnt Leicht jetzt 1,28-mal so oft wie fair, Mittel 2,69-mal, Schwer 2,68-mal und Sehr schwer 2,57-mal. Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
+Die Kampfergebnisse bleiben auf allen Stufen zufallsabhängig.
 
 ## Vorausschau
 

@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.62';
+  const version = '1.63';
   const difficulties = {
     easy: 'Leicht',
     medium: 'Mittel',
