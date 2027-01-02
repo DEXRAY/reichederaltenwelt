@@ -64,12 +64,14 @@ def begin(page, keys):
 def market(frame):
     race = frame.locator('[data-race="0"]')
     race.select_option(label="Schattenelfen")
-    assert "+2" in frame.locator("#race-0").inner_text()
-    assert frame.locator('#race-0 [title="Schattenmana"]').count() == 1
+    assert "+2" in frame.locator("#mana-0").inner_text()
+    assert frame.locator('#mana-0 [title="Schattenmana"]').count() == 1
     assert "Schattenzauber" in frame.locator("#race-0").inner_text()
     race.select_option(label="Menschen")
-    for label in ["Kampfkraft","Licht","Natur","Arkan","Ruhm","Stadt","Metropole"]:
+    for label in ["Kampfkraft","Ruhm","Stadt","Metropole"]:
         assert frame.locator(f'#race-0 [title="{label}"]').count()
+    for label in ["Lichtmana","Naturmana","Arkanmana"]:
+        assert frame.locator(f'#mana-0 [title="{label}"]').count()
     click(frame,"heraldry")
     frame.locator('[data-choice=color][value="1"]').click()
     frame.locator('[data-choice=emblem][value="5"]').click()
@@ -1592,6 +1594,27 @@ def computer_players(page):
     assert page.input_value('[data-seat="3"]') == "Berserker Zarg"
     page.select_option('[data-race="3"]', "4")
     assert page.input_value('[data-seat="3"]') == "Hexe Syra"
+    # A computer takes two lines. Its realm bonus waits behind the book symbol, people read theirs.
+    bonus = page.locator("#race-3")
+    assert bonus.is_hidden() and page.locator("#race-0").is_visible()
+    # Scrolling closes an open rule, so let it finish before the click.
+    page.locator("#mana-3 .rule-mark").scroll_into_view_if_needed()
+    page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+    page.locator("#mana-3 .rule-mark").click()
+    realm = page.locator("#mana-3 .rule-text")
+    assert "Schattenzauber" in realm.inner_text() and "+2" in realm.inner_text()
+    assert realm.evaluate("e => getComputedStyle(e).display") == "block"
+    page.keyboard.press("Escape")
+    page.select_option('[data-computer="3"]', "")
+    assert bonus.is_visible() and not page.locator("#mana-3 .rule-mark").count()
+    assert "+2" in page.locator("#mana-3").inner_text()
+    page.select_option('[data-computer="3"]', "hard")
+    for size in ({"width": 360, "height": 640}, {"width": 1280, "height": 720}):
+        page.set_viewport_size(size)
+        assert page.locator(".seat").last.bounding_box()["height"] < 100
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        ends = [page.locator(s).bounding_box() for s in ("#mana-3 .rule-mark", '[data-race="3"]')]
+        assert ends[0]["x"] + ends[0]["width"] <= ends[1]["x"] + ends[1]["width"] + 1
     page.fill('[data-seat="2"]', "Erika")
     page.select_option('[data-computer="2"]', "")
     page.select_option('[data-race="2"]', "0")

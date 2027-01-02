@@ -23,7 +23,7 @@ Das [Zauberbuch](docs/REGELN.md#magie) erklärt Kosten, Varianten und Dauer. Gr�
 
 ### Mit Computerspielern spielen
 
-**Hotseat** · Wähle unter **Lokal** mindestens zwei Plätze aus. Platz 1 ist für dich reserviert. Ab Platz 2 kannst du unter **Spielertyp** für jeden Platz einen Menschen oder einen Computer mit eigener Spielstärke wählen. Volk und Name sind frei wählbar. Ohne eigenen Namen heißt ein Computer nach Spielstärke und Volk, etwa Lehrling Torek oder Königin Faye. Computer ziehen automatisch. Die nächste Übergabe zeigt alle ausgeführten Computerzüge zum Aufklappen.
+**Hotseat** · Wähle unter **Lokal** mindestens zwei Plätze aus. Platz 1 ist für dich reserviert. Ab Platz 2 kannst du unter dem Namen für jeden Platz einen Menschen oder einen Computer (KI) mit eigener Spielstärke wählen. Startmana und Boni eines Computervolks stehen hinter dem Buchsymbol. Volk und Name sind frei wählbar. Ohne eigenen Namen heißt ein Computer nach Spielstärke und Volk, etwa Lehrling Torek oder Königin Faye. Computer ziehen automatisch. Die nächste Übergabe zeigt alle ausgeführten Computerzüge zum Aufklappen.
 
 **Online** · Der Host wählt im Raum **+ Computer hinzufügen**, legt Volk und Spielstärke fest und bestätigt mit **Computer hinzufügen**. Über **Ändern** kann er den Platz bis zum Start bearbeiten oder entfernen. Computer sind sofort bereit. Auch ein Host allein kann gegen Computer spielen. Insgesamt stehen sechs Plätze für Menschen und Computer zur Verfügung.
 

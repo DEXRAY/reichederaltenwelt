@@ -61,7 +61,7 @@
   } = ui;
   const workshop = createWorkshop(ui);
   const lobby = createLobby(view, ui, workshop);
-  const { setup, setGoal, heraldry, bindHeraldry, readHeraldry } = lobby;
+  const { setup, setGoal, showRace, heraldry, bindHeraldry, readHeraldry } = lobby;
   const online = createOnlineLobby(view, ui, lobby, workshop, (keepDialog) => render(keepDialog));
   const { openRoom, onlineClick, roomScreen, sendOnline } = online;
   const panels = createDashboard(view, ui, save);
@@ -113,6 +113,7 @@
     const seat = view.seats[i];
     const suggested = !seat.name.trim() || seat.name === defaultName(i, seat);
     Object.assign(seat, change);
+    showRace(i);
     if (!suggested) return;
     seat.name = defaultName(i, seat);
     app.querySelector(`[data-seat="${i}"]`).value = seat.name;
@@ -176,11 +177,7 @@
     }
     if (d.seat !== undefined) view.seats[d.seat].name = e.target.value;
     if (d.computer !== undefined) changeSeat(Number(d.computer), { computer: e.target.value });
-    if (d.race !== undefined) {
-      changeSeat(Number(d.race), { race: Number(e.target.value) });
-      const race = W.races[e.target.value];
-      document.getElementById('race-' + d.race).innerHTML = raceInfo(race);
-    }
+    if (d.race !== undefined) changeSeat(Number(d.race), { race: Number(e.target.value) });
   });
   app.addEventListener('focusin', (e) => {
     if (e.target.hasAttribute('data-seat')) e.target.select();
