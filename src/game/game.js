@@ -444,7 +444,7 @@ const World = (() => {
     }
     p.used.push(action);
     if (repeated) delete p.effects.rune;
-    if (type !== 'trade') p.ap -= type === 'spell' ? spellAP(key, index) : 1;
+    if (type !== 'trade' && type !== 'recruit') p.ap -= type === 'spell' ? spellAP(key, index) : 1;
     return message;
   }
   function act(g, cmd, random = Math.random) {

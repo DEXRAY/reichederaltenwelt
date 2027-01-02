@@ -41,7 +41,6 @@ const ComputerStrategy = (() => {
     'research.last': 20,
     'research.dwarves': 28,
     troops: 40,
-    'troops.archers': 35,
     'recruit.invaded': 65,
     'recruit.early': -70,
     'recruit.size': 0,
@@ -62,48 +61,50 @@ const ComputerStrategy = (() => {
   // Fights below these margins wait for a better moment, and a longer way has to be worth it.
   const margins = { ruin: -25, march: -10, duel: 5, siege: 0 };
 
-  // Compare whole orders. Only the best affordable formation competes with the
-  // other actions, so unlocking more combinations doesn't bias the choice.
-  function planRecruitment(g, p, invader, plan, w) {
+  // Spend what the next plans leave over on the order that adds the most power.
+  function planRecruitment(g, p, invader, plans, plan, w) {
     const limits = W.recruitment(g, p);
     const counts = W.units.map(() => 0);
-    const basis =
+    const urgency =
+      w.troops +
       (invader ? w['recruit.invaded'] : 0) +
       (p.race === 3 ? 10 : 0) +
       w['recruit.early'] * Math.max(0, 1 - g.round / 20) +
       w['recruit.size'] * Math.max(0, W.size(p) - 5);
-    const value = (i) =>
-      basis + (i ? w.troops + 5 * Math.min(i, 2) + (p.army[1] < 3 ? w['troops.archers'] : 0) : 0);
+    // Recruiting takes no action, so only the goods for the two most urgent other plans limit it.
+    const bag = { ...p.bag };
+    const goals = new Set();
+    for (const { priority, cmd, cost } of [...plans].sort((a, b) => b.priority - a.priority)) {
+      if (priority <= urgency || goals.size >= 2) break;
+      const type = W.actionType(g, cmd);
+      if (goals.has(type)) continue;
+      goals.add(type);
+      for (const [k, n] of Object.entries(cost)) bag[k] -= n;
+    }
+    const enough = (cost) => Object.entries(cost).every(([k, n]) => !n || bag[k] >= n);
     let best;
 
     // Visit each order once, strongest types first. Adding another unit cannot
     // reduce the price or the upkeep, so a failed budget check ends that branch.
-    function extend(start, priority) {
+    function extend(start) {
       for (let j = start; j < W.strongestFirst.length; j++) {
         const i = W.strongestFirst[j];
-        const score = Math.max(priority, value(i));
         for (counts[i] = 1; counts[i] <= limits[i].limit; counts[i]++) {
-          const { cost, army, total } = W.recruitPlan(p, counts);
+          const { cost, army } = W.recruitPlan(p, counts);
           const after = { ...p, army };
           const due = W.upkeep(after);
-          if (p.bag.food < due.food) break;
-          if (!W.enough(p, cost)) {
-            // A missing component can still guide market trades and resource moves.
-            if (total === 1) plan(score, { type: 'recruit', counts: [...counts] }, cost, due);
-            break;
-          }
-          if (p.bag.gold - cost.gold < due.gold) break;
+          if (bag.food < due.food || !enough(cost) || bag.gold - cost.gold < due.gold) break;
           const power = W.strength(after) + (invader ? W.archerDefense * counts[1] : 0);
           if (!best || power > best.power || (power === best.power && cost.gold < best.cost.gold)) {
-            best = { power, cost, due, counts: [...counts], score: score + Math.min(20, 5 * (total - 1)) };
+            best = { power, cost, due, counts: [...counts] };
           }
-          extend(j + 1, score);
+          extend(j + 1);
         }
         counts[i] = 0;
       }
     }
-    extend(0, -Infinity);
-    if (best) plan(best.score, { type: 'recruit', counts: best.counts }, best.cost, best.due);
+    extend(0);
+    if (best) plan(1000, { type: 'recruit', counts: best.counts }, best.cost, best.due);
   }
 
   function candidates(g, p) {
@@ -153,7 +154,7 @@ const ComputerStrategy = (() => {
     }
     build('barracks', w.barracks + (invader ? w['barracks.invaded'] : 0) + (owned.length >= 2 ? 25 : 0));
     if (counts.barracks) build('range', w.range);
-    if (counts.range && owned.length >= 2) {
+    if (counts.barracks && owned.length >= 2) {
       // Knights are the shortest way to the strong ruins as soon as a city can train them.
       build('forge', owned.some((key) => g.vertices[key].town.level >= 2) ? w['forge.city'] : w.forge);
       if (counts.forge) build('stable', w.stable);
@@ -177,7 +178,6 @@ const ComputerStrategy = (() => {
       const bonus = (tech[key] === 2 ? w['research.last'] : 0) + (race === 2 ? w['research.dwarves'] : 0);
       plan(research[key] + bonus, { type: 'research', key }, W.price(p, key));
     }
-    if (!used('recruit')) planRecruitment(g, p, invader, plan, w);
 
     const reach = W.reach(g, p);
     const free = reach.filter((i) => !W.guarded(g.cells[i]) && !opponents.some((o) => o.pos === i));
@@ -314,6 +314,7 @@ const ComputerStrategy = (() => {
       if (bag.gold < 4) spell(40, 'dark', 2, 'steal', rival);
       if (invader) spell(70, 'green', 2, 'thicket', rival);
     }
+    if (!used('recruit')) planRecruitment(g, p, invader, plans, plan, w);
     const blockades = blockadeValues(g, p, free, totals);
     return { plans, free, move, upkeep, markets: counts.market, blockades, w };
   }

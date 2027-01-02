@@ -141,12 +141,14 @@ const GameArmy = (() => {
   const heroPower = (p) => level(p) * 10 + races[p.race].power;
   const strength = (p) => heroPower(p) + armyPower(p);
 
+  // The realm feeds a small guard for free. Everything beyond is paid in groups of three.
+  const freeSupply = 3;
   // Knights and battle mages each require two supply, protection or healing points.
   const unitWeight = (i) => (i === 2 || i === 3 ? 2 : 1);
   function supply(p) {
     let weight = 0;
     for (let i = 0; i < p.army.length; i++) weight += p.army[i] * unitWeight(i);
-    const total = Math.ceil(weight / 3);
+    const total = Math.ceil(Math.max(0, weight - freeSupply) / 3);
     return p.tech.war >= 2 ? Math.ceil((total * 2) / 3) : total;
   }
   function upkeep(p) {
@@ -196,6 +198,7 @@ const GameArmy = (() => {
 
   return {
     upkeep,
+    freeSupply,
     size,
     front,
     frontSize,
