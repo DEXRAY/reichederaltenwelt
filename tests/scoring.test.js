@@ -90,6 +90,7 @@ test('optional solo rankings match an unchanged opponent and count towards victo
   assert.deepEqual(W.scores(solo)[0], W.scores(multiplayer)[0]);
   const restored = W.restore(JSON.parse(JSON.stringify(solo)));
   play(restored, { type: 'recruit', counts: [1, 0, 0, 0] });
+  pass(restored);
   assert.equal(restored.win.reason, 'Ruhmessieg');
 });
 

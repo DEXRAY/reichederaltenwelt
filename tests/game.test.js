@@ -7,12 +7,14 @@ const { low, game, play, pass } = require('./helpers.js');
 test('two different actions per turn, then pass the seat, including at the round boundary', () => {
   for (let n = 1; n <= 6; n++) {
     const g = game(n);
-    for (const p of g.players) p.bag.gold = 3;
+    for (const p of g.players) p.bag.gold = 9;
     for (let i = 0; i < 2 * n; i++) {
       const p = g.players[i % n];
       assert.equal(g.active, p.id);
       assert.equal(p.ap, 2);
       W.act(g, { type: 'recruit', counts: [1, 0, 0, 0] });
+      assert.equal(p.ap, 2); // Recruiting is free, like trading.
+      W.act(g, { type: 'research', key: i < n ? 'economy' : 'war' });
       assert.equal(g.handoff, null);
       assert.equal(g.active, p.id);
       assert.equal(p.ap, 1);
@@ -73,6 +75,12 @@ test('the turn log keeps every round in order of execution', () => {
   while (g.round < 60) pass(g);
   assert.ok(g.history.length > 100);
   const rounds = g.history.map((h) => h.round);
-  assert.deepEqual([...new Set(rounds)], [...Array(60)].map((_, i) => i + 1));
-  assert.deepEqual(rounds, rounds.toSorted((x, y) => x - y));
+  assert.deepEqual(
+    [...new Set(rounds)],
+    [...Array(60)].map((_, i) => i + 1),
+  );
+  assert.deepEqual(
+    rounds,
+    rounds.toSorted((x, y) => x - y),
+  );
 });

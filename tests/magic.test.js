@@ -134,7 +134,7 @@ test('tower levels require local upgrades and expansion, reuse one slot and unlo
   assert.equal(t.build.length, 4);
   assert.equal(W.maxTower(g, p), 3);
   assert.equal(W.scores(g)[0].parts['Magierturm III'], 3);
-  assert.equal(p.bag.gold, 1);
+  assert.equal(p.bag.gold, 2);
   pass(g);
   assert.throws(() => play(g, tower), /voll/);
   for (let r = g.round; !g.win && r <= 10; r++) {

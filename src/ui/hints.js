@@ -34,7 +34,7 @@ function createHints(ui) {
     ],
     supply: () => [
       'Unterhalt',
-      'Am Rundenende kostet jede angefangene Gruppe von drei Einheiten einen Rohstoff, je zur Hälfte Gold und Nahrung. Ritter und Kampfmagier zählen doppelt.',
+      `${W.freeSupply} Einheiten versorgt dein Reich umsonst. Jede weitere angefangene Dreiergruppe kostet am Rundenende einen Rohstoff, je zur Hälfte Gold und Nahrung. Ritter und Kampfmagier zählen doppelt.`,
     ],
     tower: () => [
       'Magierturm',

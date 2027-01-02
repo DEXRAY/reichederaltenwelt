@@ -41,7 +41,7 @@ test('production applies three rolls to everyone, seven triggers a shared event'
   for (const p of g.players) {
     const type = g.cells[g.vertices[p.home].cells[0]].type;
     assert.equal(p.bag[type], before[p.id][type] + 2);
-    assert.equal(p.bag.gold, before[p.id].gold); // Gold rush pays back the first upkeep.
+    assert.equal(p.bag.gold, before[p.id].gold + 1); // From the gold rush.
   }
   assert.equal(g.events.length, 1);
 });
@@ -219,7 +219,7 @@ test('warehouse limits apply per resource after upkeep, before the next producti
   const g = game(1),
     [p] = g.players;
   assert.deepEqual(W.capacity(g, p), { goods: 8, mana: 5 });
-  p.army[0] = 4;
+  p.army[0] = 7;
   Object.assign(p.bag, { wood: 11, food: 10, gold: 9, blue: 9, white: 5 });
   assert.deepEqual(W.surplus(g, p), { wood: 3, food: 1, blue: 4 });
   play(g, { type: 'road', edges: [W.roads(g, p)[0]] });

@@ -184,9 +184,9 @@ test('a computer delays a conquest that brings no majority and grows the settlem
   p.pos = g.vertices[enemy.home].cells.find((i) => i !== enemy.pos);
   p.army = [4, 4, 1, 1];
   const siege = () => candidates(g, p).plans.find((x) => x.cmd.type === 'siege' && x.cmd.key === enemy.home);
-  assert.equal(siege().priority, 100);
+  assert.equal(siege().priority, priorities['siege.step']);
   g.vertices[g.players[2].home].town.control = p.id;
-  assert.equal(siege().priority, 320);
+  assert.equal(siege().priority, priorities.siege);
   const upgrades = () => {
     const { plans } = candidates(g, p);
     return Object.fromEntries(
@@ -289,6 +289,7 @@ test('a computer combines surplus goods at market level three and protects upkee
   cpu.used = ['road', 'village', 'upgrade', 'building', 'recruit', 'attack', 'move', 'spell'];
   Object.assign(g.vertices[cpu.home].town, { level: 3, build: ['market', 'market', 'market'] });
   Object.assign(cpu.bag, { wood: 1, stone: 1, ore: 1, gold: 1 });
+  cpu.army = [4, 0, 0, 0]; // One more than the realm feeds for free.
   cpu.bag.food = W.upkeep(cpu).food + 1;
   const cmd = Computer.choose(g, rng(81));
   assert.equal(cmd.partner, 'market');
@@ -407,7 +408,7 @@ function trainedComputer(level) {
   for (const key in p.bag) p.bag[key] = 0;
   Object.assign(p.bag, { gold: 13, wood: 2, food: 3, ore: 1, red: 1 });
   p.army = [10, 0, 0, 0];
-  p.used.push('move', 'trade', 'research', 'building', 'spell');
+  p.used.push('move', 'trade', 'research', 'building', 'spell', 'road');
   return { g, p };
 }
 
@@ -419,12 +420,12 @@ test('every level can recruit all four types in one legal order even with ten tr
     assert.deepEqual(g, before);
     assert.deepEqual(cmd, { type: 'recruit', counts: [2, 2, 1, 1] }, level);
     W.act(g, cmd);
-    assert.equal(p.ap, 1);
+    assert.equal(p.ap, 2);
     assert.deepEqual(p.army, [13, 2, 1, 1]); // Just one additional orc militia per order.
     assert.equal(p.bag.red, 0);
     assert.equal(p.bag.wood + p.bag.ore, 0);
     assert.deepEqual([p.bag.gold, p.bag.food], [4, 3]);
-    assert.deepEqual(W.upkeep(p), { gold: 4, food: 3 });
+    assert.deepEqual(W.upkeep(p), { gold: 3, food: 3 });
     assert.throws(() => W.act(g, cmd), /bereits/);
   }
 });
@@ -432,7 +433,7 @@ test('every level can recruit all four types in one legal order even with ten tr
 test('a computer chooses a smaller mixed order when the rest of the gold is due as wages', () => {
   const { g, p } = trainedComputer('expert');
   p.army = [2, 0, 0, 0];
-  Object.assign(p.bag, { gold: 5, wood: 1, food: 1, red: 0 });
+  Object.assign(p.bag, { gold: 5, wood: 1, food: 0, red: 0 });
   const order = Computer.choose(g);
   assert.deepEqual(order, { type: 'recruit', counts: [0, 1, 1, 0] });
   W.act(g, order);
@@ -440,10 +441,26 @@ test('a computer chooses a smaller mixed order when the rest of the gold is due 
   assert.equal(p.bag.food, W.upkeep(p).food);
 });
 
+test('a computer recruits first and only from what its next plans leave over', () => {
+  const g = local(bot('expert', 0));
+  const cpu = g.players[1];
+  g.active = cpu.id;
+  for (const key in cpu.bag) cpu.bag[key] = 0;
+  cpu.used = ['trade', 'move', 'spell', 'building', 'road'];
+  const price = W.price(cpu, 'economy').gold;
+  cpu.bag.gold = price;
+  assert.notEqual(Computer.choose(g).type, 'recruit');
+  cpu.bag.gold = price + 1;
+  assert.deepEqual(Computer.choose(g), { type: 'recruit', counts: [1, 0, 0, 0] });
+  W.act(g, Computer.choose(g));
+  assert.equal(cpu.ap, 2);
+  assert.equal(Computer.choose(g).type, 'research');
+});
+
 test('every level accounts for food for the free orc militia before recruiting', () => {
   for (const level of ['easy', 'medium', 'hard', 'expert']) {
     const { g, p } = trainedComputer(level);
-    p.army = [2, 0, 0, 0];
+    p.army = [5, 0, 0, 0];
     p.bag.food = 0;
     assert.ok(!candidates(g, p).plans.some(({ cmd }) => cmd.type === 'recruit'));
   }
@@ -481,7 +498,7 @@ test('army demand can change the blockade target when enemy stocks are equal', (
   Object.assign(enemy.bag, { food: 1, stone: 1 });
   enemy.army.fill(0);
   assert.equal(target(), right.id);
-  enemy.army[0] = 4;
+  enemy.army[0] = 7;
   assert.equal(target(), left.id);
 });
 
@@ -518,7 +535,7 @@ test('a computer builds up first and defends its capital against an invader', ()
   const value = (item) =>
     candidates(g, cpu).plans.find(({ cmd }) => cmd.item === item || cmd.type === item)?.priority ?? 0;
   enemy.pos = g.cells.find((c) => !g.vertices[cpu.home].cells.includes(c.id)).id;
-  assert.ok(value('tavern') > value('recruit'));
+  assert.ok(value('tavern') > value('barracks'));
   const calm = { wall: value('wall'), barracks: value('barracks') };
   enemy.pos = g.vertices[cpu.home].cells[0];
   assert.ok(value('wall') > calm.wall);
@@ -545,6 +562,7 @@ test('an extreme computer leaves the game untouched, draws only its own dice and
   enemy.done = true;
   enemy.ap = 0;
   cpu.ap = 1;
+  cpu.used = ['recruit'];
   cpu.tech = { economy: 2, war: 0, magic: 0 };
   Object.assign(cpu.bag, W.price(cpu, 'economy'));
   for (const key of Object.keys(W.goods)) cpu.bag[key] += 2;

@@ -102,7 +102,7 @@ test('passing without enough food deducts upkeep before any next-round productio
   const g = start(),
     p = g.players[0];
   setFields(g, p, ['food']);
-  p.army[0] = 4;
+  p.army[0] = 7;
   p.bag.food = 0;
   const size = W.size(p);
   assert.equal(W.foodRisks(g, pass).length, 1);
@@ -146,7 +146,7 @@ test('computer accepts only a storable net gain from a shortage against a surplu
 });
 test('food for army upkeep stays reserved even when a trade passes the average test', () => {
   const { g, cpu, offer } = tradingPartners();
-  cpu.army = [28, 0, 0, 0];
+  cpu.army = [31, 0, 0, 0];
   assert.equal(W.upkeep(cpu).food, 5);
   assert.throws(() => W.act(g, offer), /Armee braucht/);
   W.act(g, { ...offer, receive: 1 });
@@ -154,7 +154,7 @@ test('food for army upkeep stays reserved even when a trade passes the average t
 });
 test('a computer also reserves gold for wages', () => {
   const { g, cpu, offer, human } = tradingPartners();
-  cpu.army = [25, 0, 0, 0];
+  cpu.army = [28, 0, 0, 0];
   Object.assign(cpu.bag, { food: 3, gold: 6 });
   human.bag.food = 9;
   const trade = { ...offer, take: 'gold', give: 'food' };

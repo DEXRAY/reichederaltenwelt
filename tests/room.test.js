@@ -165,15 +165,15 @@ test('both can alternate actions, finish on their second AP and advance only onc
   for (const p of room.game.players) p.bag.gold = 3;
   play(room, guest, act('research', { key: 'war' }));
   play(room, null, act('research', { key: 'war' }));
-  const recruit = act('recruit', { counts: [1, 0, 0, 0] });
-  play(room, guest, recruit);
+  const road = (i) => act('road', { edges: [W.roads(room.game, room.game.players[i])[0]] });
+  play(room, guest, road(1));
   assert.equal(room.game.players[1].ap, 0);
-  assert.equal(room.game.players[1].bag.wood, 4);
+  assert.equal(room.game.players[1].bag.wood, 3);
   assert.equal(room.game.players[1].done, true);
   assert.match(request(room, guest, act('pass')).error, /beendet/);
   assert.equal(room.game.round, 1);
   let rolls = 0;
-  const final = packet(room, null, recruit);
+  const final = packet(room, null, road(0));
   Room.dispatch(room, null, final, new Set(), () => {
     rolls++;
     return 0;
@@ -210,6 +210,8 @@ test('a second action ends the turn but victory waits for all players', () => {
   room.game.players[0].bag.gold = 3;
   play(room, null, act('research', { key: 'war' }));
   play(room, null, act('recruit', { counts: [1, 0, 0, 0] }));
+  assert.equal(room.game.players[0].done, false);
+  play(room, null, act('road', { edges: [W.roads(room.game, room.game.players[0])[0]] }));
   assert.equal(room.game.players[0].done, true);
   assert.equal(room.game.win, null);
   play(room, guest, act('pass'));
@@ -487,10 +489,10 @@ test('the host executes a mixed computer order once and respects the action afte
   Object.assign(room.game.vertices[p.home].town, { level: 2, build: ['barracks', 'range'] });
   for (const key in p.bag) p.bag[key] = 0;
   Object.assign(p.bag, { wood: 1, food: 2, gold: 5 });
-  p.used = ['trade', 'move', 'research'];
+  p.used = ['trade', 'move', 'research', 'road', 'building'];
   assert.equal(Room.playComputer(room, rng(37)), true);
   assert.deepEqual(room.game.players[1].army, [4, 1, 0, 0]);
-  assert.equal(room.game.players[1].ap, 1);
+  assert.equal(room.game.players[1].ap, 2);
   assert.equal(room.game.players[1].bag.gold, 2);
   const resumed = JSON.parse(JSON.stringify(room));
   assert.equal(Room.playComputer(resumed, rng(37)), true);
