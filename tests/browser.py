@@ -441,6 +441,10 @@ def turns(page):
     assert "Magierturm" in page.locator(".recruitment").inner_text()
     page.locator('[data-unit="0"]').select_option("1")
     command(page, "recruit")
+    # Recruiting is free, so the turn goes on.
+    assert state(page)["active"] == 0 and state(page)["players"][0]["ap"] == 1
+    click(page, "pass")
+    command(page, "pass")
     assert page.locator(".curtain h2").inner_text() == "Spieler 2"
     assert "Straßennetz" not in page.locator(".ranking").inner_text()
     click(page, "ready")
@@ -466,8 +470,8 @@ def turns(page):
         bag = after["players"][i]["bag"]
         assert bag["wood"] == prev["wood"] + delta and bag["gold"] == prev["gold"] - delta
     click(page, "close")
-    # Recruiting a fourth unit crosses the first upkeep threshold.
-    after["players"][1]["army"][0] = 3
+    # A seventh unit is the first one to need food.
+    after["players"][1]["army"][0] = 6
     after["players"][1]["bag"]["food"] = 0
     load_state(page, after)
     click(page, "recruit")
@@ -479,11 +483,11 @@ def turns(page):
     warning = page.locator(".side .hunger")
     assert "verhungert 1\xa0×\xa0Miliz" in warning.inner_text()
     assert warning.locator(".ration").get_attribute("aria-label") == "0 von 1 Nahrung"
-    assert "4 × Miliz" in page.locator(".profile").inner_text()
+    assert "7 × Miliz" in page.locator(".profile").inner_text()
     click(page, "pass")
     command(page, "pass")
     click(page, "confirm")
-    assert sum(state(page)["players"][1]["army"]) == 3
+    assert sum(state(page)["players"][1]["army"]) == 6
     assert state(page)["round"] == 2
     click(page, "ready")
 
@@ -603,7 +607,7 @@ def mixed_recruitment_and_movement(page):
     g = state(page)
     p = g["players"][0]
     p["bag"].update(food=8, wood=3, ore=2, gold=3)
-    p["army"] = [3, 0, 0, 0]
+    p["army"] = [6, 0, 0, 0]
     g["vertices"][p["home"]]["town"].update(level=3, build=["barracks", "range", "forge", "stable"])
     load_state(page, g)
     page.set_viewport_size({"width": 360, "height": 740})
@@ -624,7 +628,7 @@ def mixed_recruitment_and_movement(page):
     assert abs(mark["width"] - mark["height"]) < 1
     hire.click()
     after = state(page)["players"][0]
-    assert after["ap"] == 1 and after["army"] == [4, 1, 0, 0]
+    assert after["ap"] == 2 and after["army"] == [7, 1, 0, 0]
     assert [after["bag"][k] for k in ("food", "wood", "ore", "gold")] == [8, 2, 2, 1]
     assert page.locator(".main-actions [data-do=recruit]").is_disabled()
     page.set_viewport_size({"width": 1280, "height": 720})
@@ -1099,7 +1103,7 @@ def solo(page):
     assert not page.locator("dialog [data-do=aim]").count()
     click(page, "close")
     g = state(page)
-    g["players"][0]["army"] = [7, 0, 0, 0]
+    g["players"][0]["army"] = [10, 0, 0, 0]
     g["players"][0]["bag"].update(wood=3, stone=3, food=5, gold=1)
     load_state(page,g)
     # The side panel warns about unpaid troops, the report does not repeat it.
@@ -1270,6 +1274,7 @@ def spell_choices(page):
     g["vertices"][p["home"]]["town"].update(level=3, tower=3, build=["tower"])
     for rival in g["players"][1:]:
         rival["bag"]["gold"] = 1
+        rival["army"] = [4, 0, 0, 0]
     g["players"][1].update(name="Boran <II>")
     g["players"][1]["bag"]["gold"] = 3
     load_state(page, g)
@@ -1521,7 +1526,7 @@ def dashboard(page):
     assert table.evaluate("e => e.scrollWidth <= e.clientWidth")
     assert table.locator("tr.current .col-unit0").inner_text() == "2"
     assert "2 × Miliz" in page.locator(".profile").inner_text()
-    assert page.locator('.supply .amount[title="Gold"]').inner_text() == "1"
+    assert page.locator('.supply .amount[title="Gold"]').inner_text() == "0"
     assert page.locator('.supply .amount[title="Nahrung"]').inner_text() == "0"
     click(page, "columns")
     page.locator('.column-options input[value=green]').check()

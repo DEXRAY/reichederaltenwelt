@@ -202,6 +202,8 @@ def online(new_page):
     click(guest, "recruit")
     guest.select_option('[data-unit="0"]', "1")
     command(guest, "recruit")
+    click(guest, "pass")
+    command(guest, "pass")
     expect(guest.locator(".end-panel")).to_contain_text("Runde beendet")
     expect(host.locator(".online-bar")).to_contain_text("1/2 fertig")
     expect(guest.locator(".end-panel")).to_contain_text("Noch am Zug · Alrik")
