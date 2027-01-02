@@ -42,8 +42,8 @@ const ComputerSearch = (() => {
   // Learned from self-play with scripts/learn.js: how much each feature above speaks for the later winner, at the
   // beginning and at the end of the race for glory.
   const weights = {
-    early: [0, 0.13, -0.72, 0.18, 0.37, 0.06, 0.03, 0, -0.15, 0.24, 0.05, 0.46, 0, -0.5, 0.4, 0.56],
-    late: [0.32, 0.22, -1.17, 0, 0.07, 0.25, 0.13, 0.04, 0.18, 0.08, 0.93, 0.16, 0, -0.14, 0.45, 0.24],
+    early: [0.03, -0.54, -0.66, 0.2, 0.04, 0.13, 0.03, 0.09, 0, 0.1, 0.15, 0.36, -0.04, -0.19, 0.69, 0.2],
+    late: [0.24, 0.09, -0.43, 0.03, 0.16, 0.32, 0.09, 0, 0.09, 0.2, 0.91, 0.2, 0.02, -0.05, 0.22, 0.27],
   };
   // Estimated chance of every realm to win from here. The chances add up to 1.
   function chances(g) {
