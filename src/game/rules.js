@@ -2,7 +2,7 @@
 const GameRules = (() => {
   'use strict';
 
-  const version = '1.63';
+  const version = '1.64';
   const difficulties = {
     easy: 'Leicht',
     medium: 'Mittel',
@@ -196,6 +196,8 @@ const GameRules = (() => {
     return type;
   }
   const repeatable = (p, type) => !!p.effects.rune?.groups.includes(actionGroup(type));
+  // Trading and recruiting are free once per turn. Every repetition takes an action point.
+  const actionAP = (p, type) => (['trade', 'recruit'].includes(type) && !repeatable(p, type) ? 0 : 1);
   function actionUsed(p, type) {
     if (repeatable(p, type)) return false;
     const group = actionGroup(type);
@@ -210,6 +212,7 @@ const GameRules = (() => {
     goods,
     fieldYield,
     actionUsed,
+    actionAP,
     actionGroup,
     repeatable,
     races,

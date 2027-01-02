@@ -50,6 +50,7 @@ const World = (() => {
     dispatch,
     dominionGain,
     actionUsed,
+    actionAP,
     repeatable,
     roadCost,
     goods,
@@ -443,9 +444,9 @@ const World = (() => {
       default:
         throw new Error('Unbekannte Aktion.');
     }
+    p.ap -= type === 'spell' ? spellAP(key, index) : actionAP(p, action);
     p.used.push(action);
     if (repeated) delete p.effects.rune;
-    if (type !== 'trade' && type !== 'recruit') p.ap -= type === 'spell' ? spellAP(key, index) : 1;
     return message;
   }
   function act(g, cmd, random = Math.random) {
@@ -645,6 +646,7 @@ const World = (() => {
     restore,
     actionType,
     actionUsed,
+    actionAP,
     repeatable,
     archerDefense,
     mageSiege,

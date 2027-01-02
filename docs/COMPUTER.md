@@ -77,7 +77,7 @@ Blockaden um jeden Preis lohnen sich nicht. In den Lernpartien gewannen Computer
 
 ## Rekrutierung
 
-Weil eine Rekrutierung keine Aktion kostet, kommt sie im Zug zuerst. Der Computer legt dafür die Kosten seiner zwei wichtigsten anderen Vorhaben zurück und rüstet mit dem Rest auf. Was ihm weniger wichtig ist als Truppen, zählt dabei nicht mit. Bei einer bedrohten Hauptstadt werden Truppen dringender, in den ersten Runden sind sie weniger dringend.
+Weil die erste Rekrutierung keine Aktion kostet, kommt sie im Zug zuerst. Der Computer legt dafür die Kosten seiner zwei wichtigsten anderen Vorhaben zurück und rüstet mit dem Rest auf. Was ihm weniger wichtig ist als Truppen, zählt dabei nicht mit. Bei einer bedrohten Hauptstadt werden Truppen dringender, in den ersten Runden sind sie weniger dringend. Eine Wiederholung mit der Doppelrune kostet 1 AP und muss sich gegen die anderen Vorhaben durchsetzen.
 
 Er vergleicht einzelne Truppen und gemischte Aufträge bis zu den Ausbildungslimits seiner Gebäude. Das gilt auch für Armeen mit mehr Einheiten, als an der [Front](REGELN.md#kämpfe-und-abenteuer) Platz haben. Was in der Reserve landet, zählt dabei nur mit +5. Er berechnet für den gesamten Auftrag die Kosten, die neue Kampfkraft und den Unterhalt. Bei den Orks zählt die zusätzliche Miliz einmal pro Auftrag. Bei einer Bedrohung der Hauptstadt erhält der Verteidigungsbonus der Bogenschützen zusätzliches Gewicht.
 

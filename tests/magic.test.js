@@ -187,6 +187,21 @@ test('one rune unlocks several affordable groups but never an extra hero action,
   invalid(g, { type: 'road', edges: [W.roads(g, p)[0]] }, /bereits/);
 });
 
+test('a repeated recruitment takes an action point while the first one of the turn stays free', () => {
+  const { g, p } = realm('blue', 2);
+  const order = { type: 'recruit', counts: [1, 0, 0, 0] };
+  assert.equal(W.actionAP(p, 'recruit'), 0);
+  play(g, order);
+  assert.equal(p.ap, 2);
+  play(g, spell('blue', 2));
+  assert.equal(p.ap, 2);
+  assert.equal(W.actionAP(p, 'recruit'), 1);
+  assert.equal(W.actionAP(p, 'trade'), 0);
+  play(g, order);
+  assert.equal(p.ap, 1);
+  invalid(g, order, /bereits/);
+});
+
 test('time grants exactly three later turns and leaves normal per-action limits in place', () => {
   const { g, p } = realm('blue');
   play(g, spell('blue', 4));

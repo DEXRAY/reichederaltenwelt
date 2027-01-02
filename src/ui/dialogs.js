@@ -107,6 +107,7 @@ function createDialogs(view, ui, submit) {
     const plural = ['Miliz', 'Bogenschützen'];
     const p = player();
     const limits = W.recruitment(view.game, p);
+    const ap = W.actionAP(p, 'recruit');
     function unitRow(unit, index) {
       const { limit, missing } = limits[index];
       const available = limit && W.enough(p, W.recruitCost(p, index));
@@ -136,7 +137,8 @@ function createDialogs(view, ui, submit) {
       'Rekrutieren',
       balance(Object.assign({}, ...W.units.map((_, i) => W.recruitCost(p, i)))) +
         muted(
-          'Wähle eine oder mehrere Truppenarten. Das kostet keinen Aktionspunkt.' +
+          'Wähle eine oder mehrere Truppenarten. ' +
+            (ap ? 'Die Wiederholung kostet 1 Aktionspunkt.' : 'Das kostet keinen Aktionspunkt.') +
             (p.tech.war ? ` Berufssoldaten bringen +${W.trainingBonus} Stärke je Einheit.` : '') +
             (p.race === 3 ? ' Orks erhalten pro Rekrutierung 1 Miliz zusätzlich.' : '') +
             rule('front'),
@@ -166,7 +168,7 @@ function createDialogs(view, ui, submit) {
         </div>` +
         command(
           { type: 'recruit', counts },
-          plan.total ? `${plan.total} anwerben · 0 AP` : 'Anwerben · 0 AP',
+          (plan.total ? plan.total + ' anwerben' : 'Anwerben') + ` · ${ap} AP`,
           !plan.total || !affordable,
         );
     }

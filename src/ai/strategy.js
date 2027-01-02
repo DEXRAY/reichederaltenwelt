@@ -71,7 +71,8 @@ const ComputerStrategy = (() => {
       (p.race === 3 ? 10 : 0) +
       w['recruit.early'] * Math.max(0, 1 - g.round / 20) +
       w['recruit.size'] * Math.max(0, W.size(p) - 5);
-    // Recruiting takes no action, so only the goods for the two most urgent other plans limit it.
+    // The first order of a turn takes no action, so only the goods for the two most urgent other
+    // plans limit it.
     const bag = { ...p.bag };
     const goals = new Set();
     for (const { priority, cmd, cost } of [...plans].sort((a, b) => b.priority - a.priority)) {
@@ -104,7 +105,9 @@ const ComputerStrategy = (() => {
       }
     }
     extend(0);
-    if (best) plan(1000, { type: 'recruit', counts: best.counts }, best.cost, best.due);
+    // A repetition takes an action and has to compete with the other plans.
+    const priority = W.actionAP(p, 'recruit') ? urgency : 1000;
+    if (best) plan(priority, { type: 'recruit', counts: best.counts }, best.cost, best.due);
   }
 
   function candidates(g, p) {

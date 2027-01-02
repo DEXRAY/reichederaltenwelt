@@ -457,6 +457,22 @@ test('a computer recruits first and only from what its next plans leave over', (
   assert.equal(Computer.choose(g).type, 'research');
 });
 
+test('a computer weighs a repeated recruitment against its other plans as it takes an action', () => {
+  const g = local(bot('expert', 2));
+  const cpu = g.players[1];
+  g.active = cpu.id;
+  for (const key in cpu.bag) cpu.bag[key] = 9;
+  cpu.used = ['trade', 'move', 'spell', 'road', 'building', 'recruit'];
+  cpu.effects.rune = { groups: ['build', 'recruit'], caster: cpu.id };
+  const recruiting = candidates(g, cpu).plans.find(({ cmd }) => cmd.type === 'recruit');
+  assert.ok(recruiting.priority < 1000);
+  const next = Computer.choose(g);
+  assert.ok(['building', 'upgrade', 'village', 'tower'].includes(next.type));
+  W.act(g, next);
+  assert.equal(cpu.ap, 1);
+  assert.ok(!cpu.effects.rune);
+});
+
 test('every level accounts for food for the free orc militia before recruiting', () => {
   for (const level of ['easy', 'medium', 'hard', 'expert']) {
     const { g, p } = trainedComputer(level);
