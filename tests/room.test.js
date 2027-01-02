@@ -84,6 +84,17 @@ test('host starts only with 2–6 connected, ready players and each controls the
   assert.throws(() => Room.create('123', session, 24, map));
 });
 
+test('a guest who joins after a removal gets a name that nobody else uses', () => {
+  const room = Room.create('0032', session, 27, map);
+  const names = () => room.members.map((m) => m.name);
+  join(room, guest);
+  join(room, third);
+  assert.deepEqual(names(), ['Spieler 1', 'Spieler 2', 'Spieler 3']);
+  assert.ifError(request(room, null, { kind: 'remove', id: 1 }, new Set([third])).error);
+  join(room, 'c'.repeat(32));
+  assert.deepEqual(names(), ['Spieler 1', 'Spieler 3', 'Spieler 4']);
+});
+
 test('wrong version, session or seat never joins or changes the room, credentials stay private', () => {
   const room = game();
   const before = structuredClone(room);

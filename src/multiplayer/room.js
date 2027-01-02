@@ -18,6 +18,9 @@ const Room = ((W, AI, Maps) => {
     const name = W.computerName(seat, i);
     return others.some((m) => m.name === name) ? freeName(others, seat, i + 1) : name;
   };
+  // Seats move up when somebody is removed, so their number alone may repeat a name.
+  const freeNumber = (others, i) =>
+    others.some((m) => m.name === 'Spieler ' + i) ? freeNumber(others, i + 1) : 'Spieler ' + i;
   const connectedSeat = (m, links) => m.token === null || !!m.computer || links.has(m.token);
   const humanSeat = (room, token) => room.members.findIndex((m) => !m.computer && m.token === token);
   function freeColor(members) {
@@ -35,12 +38,12 @@ const Room = ((W, AI, Maps) => {
     if (other) other.color = member.color;
     Object.assign(member, { color, emblem });
   }
-  function seat(token, id) {
+  function seat(token, id, others = []) {
     return {
       token,
       color: id,
       emblem: id,
-      name: 'Spieler ' + (id + 1),
+      name: freeNumber(others, id + 1),
       race: id % W.races.length,
       ready: false,
       receipt: { seq: 0 },
@@ -74,7 +77,7 @@ const Room = ((W, AI, Maps) => {
     requireValid(!room.game, 'Diese Partie läuft schon. Nutze den Wiedereinstieg im ursprünglichen Browser.');
     requireValid(room.members.length < 6, 'Der Raum ist voll.');
     const id = room.members.length;
-    room.members.push({ ...seat(token, id), color: freeColor(room.members) });
+    room.members.push({ ...seat(token, id, room.members), color: freeColor(room.members) });
     room.revision++;
     return id;
   }
